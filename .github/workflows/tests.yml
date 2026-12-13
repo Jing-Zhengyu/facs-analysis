@@ -25,9 +25,10 @@ jobs:
           # Windows matches the primary development environment.
           - os: windows-latest
             experimental: false
-          # Linux is staged as non-blocking until it has a green baseline.
+          # Linux keeps the suite portable; remove this entry only if the
+          # project intentionally drops cross-platform support.
           - os: ubuntu-latest
-            experimental: true
+            experimental: false
     continue-on-error: ${{ matrix.experimental }}
     defaults:
       run:
