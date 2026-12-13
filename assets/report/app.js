@@ -768,11 +768,28 @@ function planForEntry(sample){
  return entry?.plan||g.plan;}
 function setGatesApplyToAll(on){
  const group=WS.activeGroup(state);if(!group||on===!WS.usesEntryPlans(state,group))return;
- const before=snapshot(),entry=state.workspace.entries.find(e=>e.id===state.ui.sampleId);
+ const members=state.workspace.entries.filter(item=>item.groupId===group.id);
+ const entry=members.find(item=>item.id===state.ui.sampleId);
+ if(on && !entry){
+  multiViewOptions();
+  message('请先选择一个样本作为本组的共享方案',true);
+  return;
+ }
+ if(on && members.length>1){
+  const overrides=members.filter(item=>item!==entry && item.plan).length;
+  const details=overrides ? '其中 '+overrides+' 个其他样本保存了单独方案，这些方案将被覆盖。' : '';
+  const prompt='将「'+entry.name+'」的分析方案应用到「'+group.name+'」的全部 '+members.length+' 个样本？'
+   +'\n\n共享内容包括圈门、补偿和通道变换。'+details+'切换后可撤销。';
+  if(!window.confirm(prompt)){
+   multiViewOptions();
+   return;
+  }
+ }
+ const before=snapshot();
  group.gatesApplyToAll=on;
  if(on){
   group.plan=clone(state.plan);
-  for(const item of state.workspace.entries)if(item.groupId===group.id)delete item.plan;
+  for(const item of members)delete item.plan;
   state.plan=group.plan;
  }else if(entry){
   entry.plan=clone(group.plan);state.plan=entry.plan;
@@ -2958,10 +2975,92 @@ function renderNoSampleSelection(){
  $('view-count').textContent='';$('breadcrumbs').textContent='';$('sampling-note').textContent='';$('stat-space-note').textContent='';
  setPlotControlsDisabled(true);sampleRows();applyBoardLayout();
 }
-// A blank workbench has no embedded sources: guide the user to import FCS and
-// hide the restore action. Copies are ordinary files and save like any report.
-function installBlankWorkspaceHints(){if(meta.samples.length)return;const restore=$('restore-samples');if(restore){restore.hidden=true;restore.disabled=true;}const empty=$('empty-workspace');if(empty){const heading=empty.querySelector('h2'),hint=empty.querySelector('p');if(heading)heading.textContent='尚无分析样本';if(hint)hint.textContent='点击左侧“导入 FCS”，或把 FCS 文件/文件夹拖入页面。导入后可圈门、出图；保存时使用“保存 / 导出 → 另存为 HTML”生成独立文件。';}}
-function paintEmptyWorkspace(){$('plots-workspace').hidden=true;$('empty-workspace').hidden=false;$('plot-loading').hidden=true;$('plot-error').hidden=true;sampleRows();$('gate-tree').innerHTML='';$('drawer-content').innerHTML='<p class="empty-help">添加或恢复样本后，圈门树与统计会显示在这里。</p>';$('stat-count').textContent='—';$('stat-percent').textContent='—';$('intensity-stats').innerHTML='';$('view-count').textContent='0 个分析条目';$('sampling-note').textContent='原始文件和内嵌事件保持不变';for(const id of ['copy-sample','delete-samples','sample-actions','precise-new','up-population','not-gate','open-umap'])$(id).disabled=true;}
+// Generate a deterministic FCS in memory. The sample uses the same parser,
+// source registry, history and saved event blocks as a user-selected file.
+function syntheticDemoFile() {
+ const channels = ['FSC-A', 'SSC-A', 'FSC-H', 'BFP-A', 'GFP-A'];
+ const count = 12000, dataStart = 1024;
+ const bytes = new Uint8Array(dataStart + count * channels.length * 4);
+ const fields = [
+  '$TOT', count, '$PAR', channels.length, '$MODE', 'L', '$DATATYPE', 'F',
+  '$BYTEORD', '1,2,3,4', '$NEXTDATA', 0, '$BEGINDATA', dataStart, '$ENDDATA', bytes.length - 1,
+  '$BEGINANALYSIS', 0, '$ENDANALYSIS', 0, '$BEGINSTEXT', 0, '$ENDSTEXT', 0, '$CYT', 'Synthetic demo'
+ ];
+ channels.forEach((name, index) => {
+  const key = '$P' + (index + 1);
+  fields.push(key+'N', name, key+'B', 32, key+'E', '0,0', key+'R', 262144);
+ });
+ const text = '|' + fields.join('|') + '|';
+ const offsets = [58, 58 + text.length - 1, dataStart, bytes.length - 1, 0, 0];
+ bytes.set(new TextEncoder().encode('FCS3.1    ' + offsets.map(n => String(n).padStart(8)).join('') + text));
+ const view = new DataView(bytes.buffer, dataStart);
+ let seed = 1340;
+ function random() {
+  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+  return seed / 4294967296;
+ }
+ function normal() {
+  let sum = -6;
+  for (let i = 0; i < 12; i++) sum += random();
+  return sum;
+ }
+ for (let i = 0; i < count; i++) {
+  const population = random(), size = normal();
+  const small = population < 0.12, large = population > 0.72;
+  const fsc = small ? 22000 + size * 5500 : large ? 146000 + size * 19000 : 87000 + size * 12500;
+  const ssc = small ? 12000 + normal() * 3500 : large ? 110000 + size * 9500 + normal() * 18000 : 35000 + size * 4500 + normal() * 7000;
+  const height = fsc * (random() < 0.08 ? 0.48 : 0.88) + normal() * 2900;
+  const blue = !small && random() < 0.66;
+  const green = !small && random() < (blue ? 0.55 : 0.08);
+  const bfp = blue ? 19000 * Math.exp(normal() * 0.5) : 120 + normal() * 55;
+  const gfp = green ? 33000 * Math.exp(normal() * 0.45) : 160 + normal() * 65;
+  [fsc, ssc, height, bfp, gfp].forEach((value, j) => {
+   view.setFloat32((i * channels.length + j) * 4, Math.min(262143, Math.max(0, Math.round(value))), true);
+  });
+ }
+ return Object.assign(new Blob([bytes], {type:'application/octet-stream'}), {name:'Synthetic-Demo.fcs'});
+}
+async function loadDemo(button) {
+ if (button.disabled || state.workspace.entries.length || meta.samples.length) return;
+ const progress = importController?.getProgress();
+ if (!importController || importController.busy || (progress && progress.imported < progress.total)) {
+  message('请先等待工作台就绪，或处理未完成的导入。');
+  return;
+ }
+ button.disabled = true;
+ try {
+  const stage = await importController.stageFiles([syntheticDemoFile()], {groupName:'模拟示例'});
+  await importController.commitStaged(stage);
+  message('已加载模拟示例 · 12,000 个事件。可切换 BFP-A 和 GFP-A 查看荧光分布。');
+ } catch (error) {
+  if (error.name !== 'AbortError') message('示例加载失败：' + error.message, true);
+ } finally {
+  button.disabled = false;
+ }
+}
+// Clearing a selection replaces the panel contents. Delegate its actions so
+// they also work once the original buttons are restored.
+$('empty-workspace').addEventListener('click', event => {
+ const button = event.target.closest('button');
+ if (!button || button.disabled) return;
+ if (button.id === 'try-demo') return loadDemo(button);
+ if (button.id === 'welcome-import') $('import-fcs').click();
+ if (button.id === 'welcome-group') $('new-group').click();
+ if (button.id === 'restore-samples' && !state.workspace.entries.length) restorePhysicalSamples();
+});
+function installBlankWorkspaceHints() {
+ const empty = $('empty-workspace');
+ const restore = $('restore-samples');
+ if (!empty || !restore) return;
+ const blank = !meta.samples.length;
+ restore.hidden = restore.disabled = blank;
+ empty.querySelector('h2').textContent = blank ? '开始流式分析' : '工作台中没有分析样本';
+ empty.querySelector('p').textContent = blank ? '拖入 FCS 文件或文件夹，或从本机选择文件。' : '可以撤销删除，或重新从内嵌来源建立样本。原 FCS 和内嵌事件均未删除。';
+}
+function paintEmptyWorkspace(){
+ if (!$('restore-samples') && emptyWorkspaceMarkup) $('empty-workspace').innerHTML=emptyWorkspaceMarkup;
+ installBlankWorkspaceHints();
+ $('plots-workspace').hidden=true;$('empty-workspace').hidden=false;$('plot-loading').hidden=true;$('plot-error').hidden=true;sampleRows();$('gate-tree').innerHTML='';$('drawer-content').innerHTML='<p class="empty-help">添加或恢复样本后，圈门树与统计会显示在这里。</p>';$('stat-count').textContent='—';$('stat-percent').textContent='—';$('intensity-stats').innerHTML='';$('view-count').textContent='0 个分析条目';$('sampling-note').textContent='原始文件和内嵌事件保持不变';for(const id of ['copy-sample','delete-samples','sample-actions','precise-new','up-population','not-gate','open-umap'])$(id).disabled=true;}
 function renderEmptyWorkspace(){activeUmapView=null;umapController?.unmount();setUmapMode(false);reply=null;mapping=null;++drawerSeq;paintEmptyWorkspace();boardController?.render();compensationController?.refreshStatus();}
 function capturePlot(gateId){if(activeUmapView&&typeof gateId!=='string')return clone(activeUmapView);const explicit=typeof gateId==='string',g=explicit&&gateId!=='root'?gate(gateId):null;if(explicit&&gateId!=='root'&&!g)throw new Error('群体不存在');const v=g?definitionView(g):explicit&&gateId==='root'?(state.ui.views.root||currentView()):currentView();return {kind:activeBranch()?'subset':'fcs',...(activeBranch()?{branchId:activeBranch().id,runId:activeBranch().runId,sourceId:sample().sourceId}:{}),entryId:state.ui.sampleId,groupId:WS.activeGroup(state).id,gate:explicit?gateId:state.ui.parent,x:v.x,y:v.y,type:v.type,space:'transformed',ranges:clone(v.ranges||{}),colormap:v.colormap||state.ui.colormap,dotPalette:v.dotPalette||'blue',linePalette:v.linePalette||'auto',densityStyle:densityStyle(v.densityStyle),histMode:v.histMode||state.ui.histMode};}
 
@@ -3300,7 +3399,7 @@ function setupFeatureControllers(){
  boardController=globalThis.FacsPlotBoard.create({host:$('comparison-board'),mainPanel:$('main-plot-panel'),capturePanelUI,onActivate:(cfg,panel)=>loadPanel(cfg,panel),requestView:payload=>call('view',payload),onSampleStep:cyclePanelSample,getSampleChoices:sampleChoices,onSampleSelect:changePanelSample,getParentConfig:parentPanelConfig,layoutSelect:$('plot-layout'),addButton:$('add-current-plot'),getBoard:()=>state.ui.plotBoard,getPaintVersion:()=>boardPaintVersion,setBoard:(next,context={})=>{if(context.silent){state.ui.plotBoard=next;return;}const before=pendingBoardUndo||clone(state);pendingBoardUndo=null;if(!emptyPanelActive())WS.saveActive(before);state.ui.plotBoard=next;applyBoardLayout();if(!['activate-panel','sample-change','sync-sample-change'].includes(context.reason))pushUndo(before);if(!emptyPanelActive())WS.saveActive(state);queueDraft();if(['clear-panel','clear-panels','swap-panels','drop-panel','sample-change','sync-sample-change'].includes(context.reason))setTimeout(()=>{if(prunePopulationDisplays()){persist();treeRows();if((state.ui.drawer||'strategy')==='strategy')renderFullGateTree(++drawerSeq);}},0);},captureCurrent:()=>capturePlot(),getCopySource:copySource,captureGate:config=>clone(config),getSyncSampleSwitch:()=>!!state.ui.syncSampleSwitch,getRuns:()=>state.embeddings||[],describePlot:cfg=>cfg.kind==='umap'?(allSamples().find(e=>e.id===cfg.entryId)?.name||'来源样本')+' / UMAP':(allSamples().find(s=>s.id===cfg.entryId)?.name||'来源已删除').replace(/\.fcs$/i,'')+' / '+name(cfg.gate),activeAccent:()=>gateTheme().stroke,describePlotParts:cfg=>{const entry=allSamples().find(e=>e.id===cfg.entryId),sample=cfg.kind==='umap'?(entry?.name||'来源样本'):(entry?.name||'来源已删除').replace(/\.fcs$/i,'');return {sample,sampleHtml:entry?entryNameMarkup(sample):html(sample)};},renderPlot:renderBoardPlot,activatePlot:activateBoardPlot,isValid:boardValid,notify:message,sourceRoot:document});
  compensationController=globalThis.FacsCompensation.create({getState:()=>state,getSample:()=>state.ui.sampleId?sample():null,getEntries:()=>groupSamples(),getGroups:()=>[WS.activeGroup(state)],getSampleById:id=>meta.samples.find(s=>s.id===id),request:call,getGroupId:()=>WS.activeGroup(state).id,validate:(id,plan)=>call('validate',{sampleId:id,plan}),commitPlan:(candidate,context)=>{if(state!==context.stateIdentity||state.plan!==context.planIdentity||WS.activeGroup(state).id!==context.groupId||JSON.stringify(state.plan)!==context.planSignature)return false;const before=snapshot();state.plan=candidate;WS.saveActive(state);reply=null;mapping=null;commit(before,'当前组补偿已应用；请重新检查门和对照');return true;},notify:message,document});
  advancedController=globalThis.FacsAdvanced.create({getState:()=>state,getSample:()=>sample(),getEntries:()=>groupSamples(),getSources:()=>meta.samples,getLaunchView:()=>currentView(),jobHost:$('analysis-job-host'),getGroupId:()=>WS.activeGroup(state).id,request:call,createWorker:()=>{const url=URL.createObjectURL(new Blob([$('facs-umap-vendor').textContent,'\n',$('facs-display-labels').textContent,'\n',$('facs-group-umap').textContent,'\n',$('facs-umap-worker').textContent],{type:'text/javascript'}));const w=new Worker(url);URL.revokeObjectURL(url);return w;},getGroups:()=>[WS.activeGroup(state)],onRunsChanged:()=>{if(reply||activeUmapView){if(reply)treeRows();renderDrawer();}},getRuns:()=>state.embeddings||[],saveRun:run=>{const before=snapshot();state.embeddings||=[];state.embeddings.push(run);if(globalThis.FacsEmbeddingGates){const mounted=globalThis.FacsEmbeddingGates.mount(state.embeddingAttachments,run,{parentGate:run.provenance?.gate||'root',parentDisplayId:run.provenance?.parentDisplayId||null});state.embeddingAttachments=mounted.model;}pushUndo(before);persist();},notify:message,download});
- $('comp-status').onclick=()=>{if(state.ui.sampleId)compensationController.open();};$('open-umap').onclick=()=>{if(state.ui.sampleId){if(activeBranch()){leaveSubsetMode();syncPanel(true);refresh();}advancedController.openUmap();}};$('delete-samples').onclick=()=>deleteSamples();$('restore-samples').onclick=restorePhysicalSamples;$('tracking-enabled').onchange=()=>{try{setHighlightMode({mode:'tracking',enabled:$('tracking-enabled').checked});}catch(error){syncTrackingControls();message(error.message,true);}};$('tracking-select').onchange=()=>{try{setHighlightMode({mode:'tracking',enabled:!!$('tracking-select').value,trackingGate:$('tracking-select').value||undefined});}catch(error){syncTrackingControls();message(error.message,true);}};
+ $('comp-status').onclick=()=>{if(state.ui.sampleId)compensationController.open();};$('open-umap').onclick=()=>{if(state.ui.sampleId){if(activeBranch()){leaveSubsetMode();syncPanel(true);refresh();}advancedController.openUmap();}};$('delete-samples').onclick=()=>deleteSamples();$('tracking-enabled').onchange=()=>{try{setHighlightMode({mode:'tracking',enabled:$('tracking-enabled').checked});}catch(error){syncTrackingControls();message(error.message,true);}};$('tracking-select').onchange=()=>{try{setHighlightMode({mode:'tracking',enabled:!!$('tracking-select').value,trackingGate:$('tracking-select').value||undefined});}catch(error){syncTrackingControls();message(error.message,true);}};
 
  $('umap-color-by').onchange=()=>{const mode=$('umap-color-by').value;$('umap-color-marker-field').hidden=mode!=='marker';umapMount?.setColor?.(mode,$('umap-color-marker').value);};$('umap-color-marker').onchange=()=>umapMount?.setColor?.($('umap-color-by').value,$('umap-color-marker').value);
  for(const [id,key]of [['auto-fill-subplots','autoFillSubplots'],['sync-sample-switch','syncSampleSwitch'],['show-population-badge','showPopulationBadge']])$(id).onchange=()=>{const before=snapshot();state.ui[key]=$(id).checked;pushUndo(before);persist();multiViewOptions();applyPopulationBadgeVisibility();if(key==='syncSampleSwitch')boardController?.render();};

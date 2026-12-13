@@ -33,6 +33,75 @@ test('blank.boots-without-events', async () => {
   assert.equal(h.element('active-group-label').textContent, '');
 });
 
+test('blank.welcome-actions-open-the-existing-import-and-group-controls', async () => {
+  const h = blankHarness();
+  await h.setup();
+  let importClicks = 0;
+  h.element('import-fcs').addEventListener('click', () => importClicks++);
+  await h.fire('welcome-import', 'click');
+  assert.equal(importClicks, 1);
+  await h.fire('welcome-group', 'click');
+  assert.equal(h.element('group-dialog').open, true);
+  assert.equal(h.meta.samples.length, 0);
+});
+
+test('blank.demo-opens-undoes-and-reopens-offline', async () => {
+  const h = blankHarness();
+  await h.setup();
+  await h.fire('try-demo', 'click');
+  await h.waitFor(() => h.app.state.workspace.entries.length === 1);
+  await h.ready();
+  assert.equal(h.doc.querySelector('dialog[open]'), null, 'Demo needs no file-selection or import confirmation');
+  assert.equal(h.element('empty-workspace').hidden, true);
+  assert.equal(h.meta.samples.length, 1);
+  const sample = h.meta.samples[0];
+  assert.equal(sample.event_count, 12000);
+  assert.deepEqual(Array.from(sample.channels, ch => ch.pnn), ['FSC-A', 'SSC-A', 'FSC-H', 'BFP-A', 'GFP-A']);
+  assert.equal(h.app.state.workspace.entries[0].sourceId, sample.id);
+  assert.equal(h.app.state.workspace.groups[0].name, '模拟示例');
+  assert.deepEqual([h.app.state.ui.x, h.app.state.ui.y], ['FSC-A', 'SSC-A']);
+  assert.equal((await h.app.tableData())[0].analyzedCount, sample.event_count);
+
+  h.app.history('undo');
+  await h.ready();
+  assert.equal(h.app.state.workspace.entries.length, 0);
+  assert.equal(h.element('empty-workspace').hidden, false);
+  assert.equal(h.element('restore-samples').hidden, false);
+  h.app.history('redo');
+  await h.ready();
+  assert.equal(h.app.state.workspace.entries[0].sourceId, sample.id);
+
+  const saved = await h.saveHTML();
+  assert.ok(scriptBody(saved, 'events-' + sample.id).length > 0);
+  const reopened = createHarness(assetDir, {html: saved});
+  await reopened.setup();
+  assert.equal(reopened.meta.samples.length, 1);
+  assert.equal(reopened.app.state.workspace.entries[0].sourceId, sample.id);
+  assert.equal((await reopened.app.tableData())[0].analyzedCount, sample.event_count);
+});
+
+test('blank.demo-retries-after-registration-fails', async () => {
+  const h = blankHarness();
+  await h.setup();
+  let failed = false;
+  h.interceptRequests((request, send) => {
+    if (!failed && request.action === 'register-sources') {
+      failed = true;
+      h.app.deliver({requestId: request.requestId, error: 'Demo registration failed'});
+    } else send();
+  });
+  await h.fire('try-demo', 'click');
+  await h.waitFor(() => failed && !h.element('try-demo').disabled);
+  assert.equal(h.meta.samples.length, 0);
+  assert.equal(h.app.state.workspace.entries.length, 0);
+  assert.equal(h.element('empty-workspace').hidden, false);
+  await h.fire('try-demo', 'click');
+  await h.waitFor(() => h.app.state.workspace.entries.length === 1);
+  await h.ready();
+  assert.equal(h.meta.samples.length, 1);
+  assert.equal((await h.app.tableData())[0].analyzedCount, 12000);
+});
+
 test('workbench.external-file-drop-highlights-pane-and-group', async () => {
   const h = blankHarness({ids: ['s1']});
   await h.setup();

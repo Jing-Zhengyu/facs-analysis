@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="app-header">
-  <div class="identity"><svg aria-hidden="true" class="app-mark" viewBox="0 0 32 32"><path d="M4 26V6M4 26h24" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="13" cy="19" r="2"/><circle cx="18" cy="14" r="3"/><circle cx="22" cy="10" r="2"/><circle cx="12" cy="12" r="1"/><circle cx="24" cy="19" r="1.3"/></g></svg><div><h1 id="experiment-title">@@TITLE@@</h1><p>流式工作台 <span class="offline-indicator">离线文件</span><span id="app-version" class="app-version" hidden></span></p></div></div>
+  <div class="identity"><svg aria-hidden="true" class="app-mark" viewBox="0 0 32 32"><g id="scatter-mark"><path d="M4 26V6M4 26h24" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="13" cy="19" r="2"/><circle cx="18" cy="14" r="3"/><circle cx="22" cy="10" r="2"/><circle cx="12" cy="12" r="1"/><circle cx="24" cy="19" r="1.3"/></g></g></svg><div><h1 id="experiment-title">@@TITLE@@</h1><p>流式工作台 <span class="offline-indicator">离线文件</span><span id="app-version" class="app-version" hidden></span></p></div></div>
   <div class="header-center"><div class="header-facts"><button id="source-info" class="quiet-button">数据来源</button><button id="comp-status" type="button" class="badge compensation-trigger" title="查看或调整当前组的补偿">补偿设置</button></div>
   <div id="analysis-job-host" class="analysis-job-host" aria-label="后台分析进度"></div></div>
   <div class="header-actions"><button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="settings" aria-label="外观与快捷键" title="外观与快捷键">设置</button><button id="export-trigger" class="primary" popovertarget="export-panel">保存 / 导出</button></div>
@@ -108,7 +108,29 @@
     <div id="plots-workspace" class="plots-workspace" data-layout="single"><div class="board-focus-bar"><button id="exit-board-focus" type="button" class="quiet-button" hidden>返回多图 <kbd>Esc</kbd></button></div><section id="main-plot-panel" class="main-plot-panel" aria-label="当前可编辑图"><div class="plot-panel-title"><button id="current-plot-grip" type="button" draggable="true" data-plot-source="current" title="拖到多图空位" aria-label="拖动当前图到布局">⠿</button><span>当前图</span><button type="button" id="reset-board" class="quiet-button" title="清空比较图位">清空图位</button></div>
     <div id="umap-panel-host" class="umap-panel-host" hidden></div><div id="plot-container" class="plot-container"><canvas id="plot-canvas" aria-label="事件分布图"></canvas><canvas id="gate-canvas" tabindex="0" aria-label="圈门交互画布：使用工具绘制，或用精确边界按钮输入坐标"></canvas><div id="plot-loading" class="plot-loading">正在解压内嵌事件…</div><div id="plot-error" class="plot-error" hidden></div><div id="gate-tooltip" class="gate-tooltip" hidden></div><button id="x-axis" class="axis-label-hit" aria-label="调整 X 轴" title="单击调整通道与坐标轴"></button><button id="y-axis" class="axis-label-hit axis-label-y" aria-label="调整 Y 轴" title="单击调整通道与坐标轴"></button></div>
     </section><div id="comparison-board" class="comparison-board" aria-label="并排观察图位"></div></div>
-    <div id="empty-workspace" class="empty-workspace" hidden><h2>工作台中没有分析样本</h2><p>可以撤销删除，或重新从内嵌来源建立样本。原 FCS 和内嵌事件均未删除。</p><button id="restore-samples" type="button">恢复内嵌样本</button></div>
+    <div id="empty-workspace" class="empty-workspace" hidden>
+      <svg class="welcome-mark" aria-hidden="true" viewBox="0 0 32 32"><use href="#scatter-mark"/></svg>
+      <h2>工作台中没有分析样本</h2>
+      <p>可以撤销删除，或重新从内嵌来源建立样本。原 FCS 和内嵌事件均未删除。</p>
+      <button id="restore-samples" type="button">恢复内嵌样本</button>
+      <div id="welcome-actions">
+        <div class="welcome-buttons">
+          <button id="welcome-import" class="primary" type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v2M3 10h18l-2 10H5Z"/></svg>
+            导入 FCS
+          </button>
+          <button id="try-demo" type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18"/><g fill="currentColor" stroke="none"><circle cx="9" cy="15" r="2"/><circle cx="13" cy="11" r="2.5"/><circle cx="17" cy="6" r="2"/><circle cx="8" cy="8" r="1"/><circle cx="19" cy="13" r="1.5"/></g></svg>
+            试用模拟数据
+          </button>
+        </div>
+        <div class="welcome-privacy">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8.5 11.5l2.5 2.5 4.5-5"/></svg>
+          <span>文件在本机只读处理，草稿保存在浏览器。<br>另存的 HTML 包含事件数据。</span>
+        </div>
+        <button id="welcome-group" type="button" class="quiet-button">先创建样本分组</button>
+      </div>
+    </div>
     <div class="plot-footnote"><span id="sampling-note"></span><span id="cursor-readout" class="tabular"></span></div>
     </div>
     <section class="results-drawer" aria-label="结果视图">
@@ -128,7 +150,8 @@
   </aside>
 </main>
 <footer class="app-footer"><span id="status" role="status" aria-live="polite">正在载入</span><span id="save-status">文件中的版本</span></footer>
-<div id="export-panel" popover="auto" class="action-panel"><h2>保存与导出</h2><button data-export="html"><strong>另存为 HTML</strong><small>只带当前分析引用的事件；适合精简分享</small></button><button data-export="html-archive"><strong>完整归档 HTML</strong><small>保留本报告全部事件来源，包括已从样本栏移除的来源</small></button><button data-export="plan"><strong>当前分析方案 JSON</strong><small>按当前模式导出分组或单样本的门和统计设置</small></button><button data-export="workspace"><strong>全部分组方案 JSON</strong><small>保留分组、逐样本方案与来源引用；需先加载 FCS</small></button><button id="import-plan"><strong>导入分析方案 JSON</strong><small>载入单份方案或工作区；应用前校验来源与通道</small></button><hr><button data-export="csv">当前分组统计 CSV（BFP/GFP 七列）</button><button data-export="csv-full">完整统计 CSV（按表格列）</button><button data-export="png">当前图 PNG（高分辨率）</button><button data-export="svg">当前图 SVG（可含位图）</button><button data-export="strategy">圈门树 SVG（含缩略图）</button></div>
+<div id="export-panel" popover="auto" class="action-panel"><h2>保存与导出</h2><button data-export="html"><strong>另存为 HTML</strong><small>只带当前分析引用的事件；适合精简分享</small></button><button data-export="html-archive"><strong>完整归档 HTML</strong><small>保留本报告全部事件来源，包括已从样本栏移除的来源</small></button><button data-export="plan"><strong>当前分析方案 JSON</strong><small>按当前模式导出分组或单样本的门和统计设置</small></button><button data-export="workspace"><strong>全部分组方案 JSON</strong><small>保留分组、逐样本方案与来源引用；需先加载 FCS</small></button><button id="import-plan"><strong>导入分析方案 JSON</strong><small>载入单份方案或工作区；应用前校验来源与通道</small></button><hr><button data-export="csv"><strong>当前分组统计 CSV（七列）</strong><small>每行一个样本。BFP、GFP 取占父门百分比，缺同名门时分别取 Gate 3、Gate 4。</small></button>
+<button data-export="csv-full"><strong>完整统计 CSV</strong><small>当前分组每行一个样本，含统计表所选列、数据来源和分析范围。</small></button><button data-export="png">当前图 PNG（高分辨率）</button><button data-export="svg">当前图 SVG（可含位图）</button><button data-export="strategy">圈门树 SVG（含缩略图）</button></div>
 
 <input id="plan-file" type="file" accept=".json,application/json" hidden>
 <dialog id="axis-dialog" aria-labelledby="axis-title"><form id="axis-form" novalidate><h2 id="axis-title">坐标轴</h2><p id="axis-preview-status" class="axis-preview-status" role="status" aria-live="polite">只读预览 · 尚未应用</p><label>通道<select id="axis-channel" class="channel-select" autofocus></select></label><label>显示刻度<select id="axis-scale"><option value="linear">线性</option><option value="logicle">Logicle（含负值）</option><option value="log10">对数 log10(x + offset)</option><option value="asinh">arcsinh</option></select></label><div id="scale-parameters"></div><div id="axis-logicle-help" class="axis-logicle-help" hidden><p>T 是映射到归一化坐标 1 的顶端参考强度，不是显示上限。M 控制高正值区的对数十进位数；W 控制近零线性区宽度。显示上下限独立裁定视窗。</p><svg class="axis-transform-diagram" viewBox="0 0 300 76" role="img" aria-label="参数示意：近零线性区过渡到高正值对数区，T 对应归一化坐标 1；示意图不是样本数据"><path d="M14 48H286M14 52v-8M98 52v-8M282 52v-8"/><path d="M20 36h70M106 36h166"/><text x="18" y="22">W · 近零线性区</text><text x="113" y="22">M · 高正值对数区</text><text x="14" y="68">参数示意，非样本数据</text><text x="216" y="68">T → 坐标 1</text></svg></div><div class="field-pair"><label>显示下限（原强度）<input id="axis-min" type="number" step="any"></label><label>显示上限（原强度）<input id="axis-max" type="number" step="any"></label></div><p class="form-hint">显示范围不删除事件。已有 transformed 门锁定其物理通道的变换；可调整显示上下限。预览仅显示候选坐标，应用后才保存。</p><div class="axis-preview"><canvas id="axis-preview-canvas" role="img" aria-label="候选坐标轴下的实际事件与门，只读预览"></canvas></div><p id="axis-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="axis-dialog">取消</button><button type="submit" class="primary">应用坐标轴</button></div></form></dialog>

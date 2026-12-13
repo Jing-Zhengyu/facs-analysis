@@ -615,6 +615,32 @@ test('table.exports-seven-columns-and-full-statistics',async()=>{
  const [fullHeader]=await exportRows('csv-full');
  assert.ok(fullHeader.includes('entry_id')&&fullHeader.includes('source_id'));
 });
+test('groups.confirm-shared-plan-and-recover-overrides',async()=>{
+ const h=createHarness(assetDir,{plan:plan([rect('P')])});
+ await h.setup();
+ const group=activeGroup(h),entries=h.app.state.workspace.entries;
+ group.gatesApplyToAll=false;
+ entries[0].plan=h.app.state.plan;
+ entries[1].plan=plan([rect('Independent')]);
+ const toggle=h.element('apply-gates-all');
+ let warning='';
+ h.host.window.confirm=text=>{warning=text;return false;};
+ toggle.checked=true;
+ await h.fire(toggle,'change');
+ assert.ok(warning.includes(entries[0].name)&&warning.includes(group.name));
+ assert.match(warning,/全部 2 个样本/);
+ assert.match(warning,/1 个其他样本/);
+ assert.equal(toggle.checked,false);
+ assert.equal(entries[1].plan.gates[0].id,'Independent');
+ h.host.window.confirm=()=>true;
+ toggle.checked=true;
+ await h.fire(toggle,'change');
+ assert.equal(group.gatesApplyToAll,true);
+ assert.equal(entries[1].plan,undefined);
+ h.app.history('undo');await h.ready();
+ assert.equal(activeGroup(h).gatesApplyToAll,false);
+ assert.equal(h.app.state.workspace.entries[1].plan.gates[0].id,'Independent');
+});
 test('table.resolves-each-entry-plan-and-missing-gates',async()=>{
  const h=createHarness(assetDir,{plan:plan([rect('P')])});await h.ready();
  const state=h.app.state,group=activeGroup(h);group.gatesApplyToAll=false;

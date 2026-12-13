@@ -18,6 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'report'
 CASES = (
+    'groups.confirm-shared-plan-and-recover-overrides',
     'batch.png-preserves-the-sample-prefix-separator',
     'table.exports-seven-columns-and-full-statistics',
     'navigation.sibling-definition-axes-ranges',

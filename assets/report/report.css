@@ -2346,3 +2346,107 @@ body.layout-fullscreen-open{overflow:hidden}
  .stats-table-wrap table{font-size:11.5px;min-inline-size:560px}
 }
 @media (prefers-reduced-motion: reduce){.stats-view *{transition:none!important;animation:none!important}}
+
+/* The import screen is exclusive to a blank workspace. Keep the normal
+   recovery panel when a report still contains embedded sources. */
+#welcome-actions { display: none; }
+#restore-samples[hidden] ~ #welcome-actions { display: block; }
+.workbench:has(#empty-workspace:not([hidden]) > #restore-samples[hidden]) {
+  display: flex;
+  align-items: stretch;
+}
+.workbench:has(#empty-workspace:not([hidden]) > #restore-samples[hidden]) > .populations-pane,
+.workbench:has(#empty-workspace:not([hidden]) > #restore-samples[hidden]) > .samples-pane:has(#sample-list:empty):has(#import-progress[hidden]),
+.analysis-pane:has(#empty-workspace:not([hidden]) > #restore-samples[hidden])
+  :is(.view-heading, .scope-bar, .plot-toolbar, .plot-footnote, .results-drawer) {
+  display: none;
+}
+.workbench:has(#empty-workspace:not([hidden]) > #restore-samples[hidden]) > .samples-pane {
+  flex: 0 0 var(--samples-rail-width);
+}
+.analysis-pane:has(#empty-workspace:not([hidden]) > #restore-samples[hidden]) {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(16px, 4vw, 56px);
+}
+.plot-region:has(#empty-workspace:not([hidden]) > #restore-samples[hidden]) {
+  inline-size: min(100%, 42rem);
+}
+.empty-workspace:has(> #restore-samples[hidden]) {
+  padding: clamp(28px, 7cqi, 56px) clamp(16px, 5cqi, 44px);
+  border: 1px dashed color-mix(in srgb, var(--accent) 50%, var(--line));
+  border-radius: 16px;
+  box-shadow: 0 6px 28px rgb(18 54 79 / 5%);
+}
+.welcome-mark { display: none; }
+.empty-workspace:has(> #restore-samples[hidden]) .welcome-mark {
+  display: block;
+  inline-size: 68px;
+  block-size: 68px;
+  margin: 0 auto 20px;
+  padding: 8px;
+  border-radius: 18px;
+  color: var(--accent);
+  background: var(--tint);
+}
+.empty-workspace:has(> #restore-samples[hidden]) h2 {
+  font-size: clamp(1.5rem, 5cqi, 2rem);
+  line-height: 1.3;
+  margin: 0 0 12px;
+}
+.empty-workspace:has(> #restore-samples[hidden]) p {
+  font-size: 1rem;
+  line-height: 1.65;
+  margin: 0 auto 26px;
+  text-wrap: balance;
+}
+.welcome-buttons, .welcome-privacy, .welcome-buttons button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.welcome-buttons { flex-wrap: wrap; gap: 14px; }
+.welcome-buttons button {
+  padding: 12px 24px;
+  min-inline-size: 10rem;
+  min-block-size: 48px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+#welcome-actions svg {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.welcome-privacy {
+  align-items: flex-start;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  text-align: start;
+}
+.welcome-privacy svg { color: var(--accent); }
+#welcome-group { margin-top: 18px; color: var(--accent); font-size: 0.875rem; }
+.workbench:has(#sample-list:not(:empty)) #welcome-group { display: none; }
+@media (max-width: 650px) {
+  .workbench:has(#empty-workspace:not([hidden]) > #restore-samples[hidden]) {
+    flex-direction: column;
+  }
+  .workbench:has(#empty-workspace:not([hidden]) > #restore-samples[hidden]) > .samples-pane {
+    flex-basis: auto;
+  }
+}
+@container analysis (max-width: 400px) {
+  .welcome-buttons button { inline-size: 100%; }
+  .welcome-buttons { gap: 10px; }
+}
