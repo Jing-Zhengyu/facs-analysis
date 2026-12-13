@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>@@TITLE@@</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="identity"><svg aria-hidden="true" class="app-mark" viewBox="0 0 32 32"><path d="M4 26V6M4 26h24" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="13" cy="19" r="2"/><circle cx="18" cy="14" r="3"/><circle cx="22" cy="10" r="2"/><circle cx="12" cy="12" r="1"/><circle cx="24" cy="19" r="1.3"/></g></svg><div><h1 id="experiment-title">@@TITLE@@</h1><p>流式工作台 <span class="offline-indicator">离线文件</span><span id="app-version" class="app-version" hidden></span></p></div></div>
+  <div class="header-center"><div class="header-facts"><button id="source-info" class="quiet-button">数据来源</button><button id="comp-status" type="button" class="badge compensation-trigger" title="查看或调整当前组的补偿">补偿设置</button></div>
+  <div id="analysis-job-host" class="analysis-job-host" aria-label="后台分析进度"></div></div>
+  <div class="header-actions"><button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="settings" aria-label="外观与快捷键" title="外观与快捷键">设置</button><button id="export-trigger" class="primary" popovertarget="export-panel">保存 / 导出</button></div>
+</header>
+<div id="restore-banner" class="restore-banner" hidden><span id="restore-banner-text" aria-live="polite">发现这个报告的本地草稿。</span><button id="restore-draft">恢复草稿</button><button id="discard-draft" class="quiet-button">放弃草稿</button></div>
+<main class="workbench">
+  <aside class="samples-pane" aria-label="样本">
+    <div class="pane-heading rail-heading"><h2><button id="toggle-samples-rail" class="rail-toggle quiet-button" type="button" aria-controls="samples-rail-content" aria-expanded="true"><span>样本</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m9.5 4-4 4 4 4"/></svg></button></h2><span id="sample-count" class="rail-heading-meta"></span></div>
+    <div id="samples-rail-content" class="rail-content">
+    <label class="search-wrap"><span class="sr-only">筛选样本</span><input id="sample-search" type="search" placeholder="按样本名筛选" autocomplete="off"></label>
+    <div class="sample-tools"><button id="new-group" type="button">新增分组</button><button id="import-fcs" type="button" title="导入 FCS 文件或文件夹，也可直接拖入">导入 FCS</button><button id="copy-sample" type="button">复制所选</button></div><div class="sample-selection-bar"><span id="selection-count" role="status">已选 1 个</span><button id="delete-samples" type="button" class="quiet-button danger" title="移除所选分析条目，保留原 FCS，可撤销">删除所选</button><button id="clear-sample-selection" type="button" class="quiet-button">清除</button></div><span id="sample-selection-hint" class="sr-only">按 Ctrl 切换多选，Shift 选择连续样本</span>
+    <div id="sample-list" class="sample-list" aria-label="样本分组"></div>
+    <div id="import-progress" class="import-progress" hidden>
+      <span class="import-progress-track" aria-hidden="true"><i id="import-progress-fill"></i></span>
+      <span id="import-progress-text" class="import-progress-text" role="status" aria-live="polite"></span>
+      <button id="import-progress-cancel" type="button" class="quiet-button" title="终止本次导入；已导入的样本保留">终止</button>
+      <button id="import-progress-retry" type="button" class="quiet-button" hidden>重试失败项</button>
+      <button id="import-progress-resume" type="button" class="quiet-button" hidden>继续导入</button>
+      <button id="import-progress-dismiss" type="button" class="quiet-button" hidden>关闭</button>
+      <details id="import-progress-details" hidden><summary>失败详情</summary><ul id="import-progress-failures" hidden></ul></details>
+    </div>
+    <div class="sample-footer"><span id="sample-total"></span><p>同组共享门树；组间独立<br>副本复用原数据，不是新重复<br>[ / ] 在当前组循环切换样本</p></div>
+    </div>
+  </aside>
+  <section class="analysis-pane" aria-label="圈门画布">
+    <div class="view-heading"><div class="population-navigation"><button id="up-population" type="button" title="返回父群体；保留所有门">返回上一级</button><nav id="breadcrumbs" aria-label="群体路径"></nav></div><span id="view-count" class="tabular"></span></div>
+    <div class="scope-bar"><span id="active-group-label"></span><button id="sample-actions" type="button" class="quiet-button">样本设置</button><span>编辑仅影响当前分组</span></div>
+    <div class="plot-region" id="plot-region">
+    <div class="plot-toolbar">
+      <div id="gate-tools" class="plot-toolbar-zone" role="toolbar" focusgroup="toolbar wrap" aria-label="圈门工具" aria-controls="gate-canvas">
+        <div role="group" aria-label="选择与几何门">
+          <button type="button" data-tool="select" aria-pressed="true" title="选择、拖动门 (V)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 3 12 7-6 1-3 6Z"/></svg><span>选择</span></button>
+          <button type="button" data-tool="polygon" aria-pressed="false" title="逐点画多边形，双击或 Enter 闭合 (P)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 6 7-3 7 5-4 9-9-2Z"/></svg><span>多边形</span></button>
+          <button type="button" data-tool="freehand" aria-pressed="false" title="按住一笔手绘，松开自动闭合 (F)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5C1 7 2 15 7 16s11-2 10-7S10 1 6 4C3 6 4 10 7 10"/></svg><span>手绘</span></button>
+          <button type="button" data-tool="rectangle" aria-pressed="false" title="拖动绘制矩形 (R)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12H3Z"/></svg><span>矩形</span></button>
+          <button type="button" data-tool="ellipse" aria-pressed="false" title="拖动绘制椭圆 (E)"><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="7" ry="5" transform="rotate(-25 10 10)"/></svg><span>椭圆</span></button>
+          <button id="not-gate" type="button" data-tool="exclude" aria-pressed="false" title="手绘排除：父群体减去圈内事件 (N)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12H3Z M6 7h8v6H6Z"/><path d="m4 15 12-10"/></svg><span>排除</span></button>
+          <button type="button" data-tool="tracking" aria-pressed="false" title="一笔圈出并跨层级追踪这批事件 (T)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 12C1 7 6 2 12 4s7 10 1 12-9 0-9-4Z"/><path d="M10 1v5M10 14v5M1 10h5M14 10h5"/></svg><span>追踪</span></button>
+          <button id="precise-new" type="button" title="按数值精确建门"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14M7 3v14M13 3v14"/></svg><span>数值</span></button>
+        </div>
+        <span role="separator" aria-orientation="vertical"></span>
+        <div role="group" aria-label="阈值门">
+          <button type="button" data-tool="quadrant" aria-pressed="false" title="点击创建四个不重叠象限 (Q)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16"/></svg><span>象限</span></button>
+          <button type="button" data-tool="range" aria-pressed="false" title="在直方图拖动创建范围 (H)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5v10M16 5v10M4 10h12"/></svg><span>范围</span></button>
+          <button type="button" data-tool="bisect" aria-pressed="false" title="在直方图点击划分正负群体 (B)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M3 12h14"/></svg><span>二分</span></button>
+        </div>
+        <div id="toolbar-dock" class="toolbar-dock" role="group" aria-label="当前位置与数据来源" hidden>
+          <div class="toolbar-dock-group" role="group" aria-label="群体导航">
+            <button id="dock-up-population" type="button" class="quiet-button" title="返回父群体；保留所有门">返回上一级</button>
+            <span id="dock-breadcrumbs" class="dock-breadcrumbs" aria-label="群体路径"></span>
+            <span id="dock-view-count" class="dock-count tabular"></span>
+          </div>
+          <span class="toolbar-dock-divider" role="separator" aria-orientation="vertical"></span>
+          <div class="toolbar-dock-group" role="group" aria-label="分组与样本">
+            <span id="dock-group-label" class="dock-group"></span>
+            <button id="dock-sample-actions" type="button" class="quiet-button">样本设置</button>
+          </div>
+          <span class="toolbar-dock-divider" role="separator" aria-orientation="vertical"></span>
+          <div class="toolbar-dock-group" role="group" aria-label="数据来源与补偿">
+            <button id="dock-source-info" type="button" class="quiet-button">数据来源</button>
+            <button id="dock-comp-status" type="button" class="badge compensation-trigger" title="查看或调整当前组的补偿">补偿设置</button>
+          </div>
+        </div>
+      </div>
+      <div class="plot-options plot-toolbar-zone" role="group" aria-label="图形与布局">
+        <label for="plot-type">图形：<select id="plot-type"><option value="density">伪彩密度</option><option value="contour">等高线</option><option value="dots">点图</option><option value="histogram">直方图</option></select></label>
+        <label id="palette-label" for="colormap">配色：<select id="colormap"><option value="classic">经典流式</option><option value="viridis">Viridis</option><option value="gray">灰阶</option></select></label>
+        <label id="hist-mode-label" for="hist-mode" hidden>纵轴：<select id="hist-mode"><option value="count">事件数</option><option value="mode">峰高归一化 (%)</option></select></label>
+        <div class="plot-toolbar-field"><label class="layout-control" for="plot-layout">布局：</label>
+<select id="plot-layout" name="plot-layout" class="layout-picker">
+  <button type="button"><selectedcontent></selectedcontent></button>
+  <option value="single" selected><svg class="layout-option-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="28" viewBox="0 0 32 28" aria-hidden="true" focusable="false" fill="currentColor"><rect x="2" y="2" width="28" height="24" rx="1"/></svg><span class="layout-option-label">单图</span></option>
+  <option value="dual" hidden><svg class="layout-option-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="28" viewBox="0 0 32 28" aria-hidden="true" focusable="false" fill="currentColor"><rect x="2" y="2" width="13" height="24" rx="1"/><rect x="17" y="2" width="13" height="24" rx="1"/></svg><span class="layout-option-label">双图</span></option>
+  <option value="focus" hidden><svg class="layout-option-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="28" viewBox="0 0 32 28" aria-hidden="true" focusable="false" fill="currentColor"><rect x="2" y="2" width="17" height="24" rx="1"/><rect x="21" y="2" width="9" height="11" rx="1"/><rect x="21" y="15" width="9" height="11" rx="1"/></svg><span class="layout-option-label">主图 + 两小图</span></option>
+  <option value="quad"><svg class="layout-option-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="28" viewBox="0 0 32 28" aria-hidden="true" focusable="false" fill="currentColor"><rect x="2" y="2" width="13" height="11" rx="1"/><rect x="17" y="2" width="13" height="11" rx="1"/><rect x="2" y="15" width="13" height="11" rx="1"/><rect x="17" y="15" width="13" height="11" rx="1"/></svg><span class="layout-option-label">4 图</span></option>
+  <option value="nine"><svg class="layout-option-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="28" viewBox="0 0 32 28" aria-hidden="true" focusable="false" fill="currentColor"><rect x="2" y="2" width="8" height="6.666666666666667" rx="1"/><rect x="12" y="2" width="8" height="6.666666666666667" rx="1"/><rect x="22" y="2" width="8" height="6.666666666666667" rx="1"/><rect x="2" y="10.666666666666668" width="8" height="6.666666666666667" rx="1"/><rect x="12" y="10.666666666666668" width="8" height="6.666666666666667" rx="1"/><rect x="22" y="10.666666666666668" width="8" height="6.666666666666667" rx="1"/><rect x="2" y="19.333333333333336" width="8" height="6.666666666666667" rx="1"/><rect x="12" y="19.333333333333336" width="8" height="6.666666666666667" rx="1"/><rect x="22" y="19.333333333333336" width="8" height="6.666666666666667" rx="1"/></svg><span class="layout-option-label">9 图</span></option>
+  <option value="twelve"><svg class="layout-option-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="28" viewBox="0 0 32 28" aria-hidden="true" focusable="false" fill="currentColor"><rect x="2" y="2" width="5.5" height="6.666666666666667" rx="1"/><rect x="9.5" y="2" width="5.5" height="6.666666666666667" rx="1"/><rect x="17" y="2" width="5.5" height="6.666666666666667" rx="1"/><rect x="24.5" y="2" width="5.5" height="6.666666666666667" rx="1"/><rect x="2" y="10.666666666666668" width="5.5" height="6.666666666666667" rx="1"/><rect x="9.5" y="10.666666666666668" width="5.5" height="6.666666666666667" rx="1"/><rect x="17" y="10.666666666666668" width="5.5" height="6.666666666666667" rx="1"/><rect x="24.5" y="10.666666666666668" width="5.5" height="6.666666666666667" rx="1"/><rect x="2" y="19.333333333333336" width="5.5" height="6.666666666666667" rx="1"/><rect x="9.5" y="19.333333333333336" width="5.5" height="6.666666666666667" rx="1"/><rect x="17" y="19.333333333333336" width="5.5" height="6.666666666666667" rx="1"/><rect x="24.5" y="19.333333333333336" width="5.5" height="6.666666666666667" rx="1"/></svg><span class="layout-option-label">12 图</span></option>
+  <option value="twenty"><svg class="layout-option-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="28" viewBox="0 0 32 28" aria-hidden="true" focusable="false" fill="currentColor"><rect x="2" y="2" width="4" height="4.5" rx="1"/><rect x="8" y="2" width="4" height="4.5" rx="1"/><rect x="14" y="2" width="4" height="4.5" rx="1"/><rect x="20" y="2" width="4" height="4.5" rx="1"/><rect x="26" y="2" width="4" height="4.5" rx="1"/><rect x="2" y="8.5" width="4" height="4.5" rx="1"/><rect x="8" y="8.5" width="4" height="4.5" rx="1"/><rect x="14" y="8.5" width="4" height="4.5" rx="1"/><rect x="20" y="8.5" width="4" height="4.5" rx="1"/><rect x="26" y="8.5" width="4" height="4.5" rx="1"/><rect x="2" y="15" width="4" height="4.5" rx="1"/><rect x="8" y="15" width="4" height="4.5" rx="1"/><rect x="14" y="15" width="4" height="4.5" rx="1"/><rect x="20" y="15" width="4" height="4.5" rx="1"/><rect x="26" y="15" width="4" height="4.5" rx="1"/><rect x="2" y="21.5" width="4" height="4.5" rx="1"/><rect x="8" y="21.5" width="4" height="4.5" rx="1"/><rect x="14" y="21.5" width="4" height="4.5" rx="1"/><rect x="20" y="21.5" width="4" height="4.5" rx="1"/><rect x="26" y="21.5" width="4" height="4.5" rx="1"/></svg><span class="layout-option-label">20 图</span></option>
+  <option value="thirty-six"><svg class="layout-option-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="28" viewBox="0 0 32 28" aria-hidden="true" focusable="false" fill="currentColor"><rect x="2" y="2" width="3" height="2.3333333333333335" rx="1"/><rect x="7" y="2" width="3" height="2.3333333333333335" rx="1"/><rect x="12" y="2" width="3" height="2.3333333333333335" rx="1"/><rect x="17" y="2" width="3" height="2.3333333333333335" rx="1"/><rect x="22" y="2" width="3" height="2.3333333333333335" rx="1"/><rect x="27" y="2" width="3" height="2.3333333333333335" rx="1"/><rect x="2" y="6.333333333333334" width="3" height="2.3333333333333335" rx="1"/><rect x="7" y="6.333333333333334" width="3" height="2.3333333333333335" rx="1"/><rect x="12" y="6.333333333333334" width="3" height="2.3333333333333335" rx="1"/><rect x="17" y="6.333333333333334" width="3" height="2.3333333333333335" rx="1"/><rect x="22" y="6.333333333333334" width="3" height="2.3333333333333335" rx="1"/><rect x="27" y="6.333333333333334" width="3" height="2.3333333333333335" rx="1"/><rect x="2" y="10.666666666666668" width="3" height="2.3333333333333335" rx="1"/><rect x="7" y="10.666666666666668" width="3" height="2.3333333333333335" rx="1"/><rect x="12" y="10.666666666666668" width="3" height="2.3333333333333335" rx="1"/><rect x="17" y="10.666666666666668" width="3" height="2.3333333333333335" rx="1"/><rect x="22" y="10.666666666666668" width="3" height="2.3333333333333335" rx="1"/><rect x="27" y="10.666666666666668" width="3" height="2.3333333333333335" rx="1"/><rect x="2" y="15.000000000000002" width="3" height="2.3333333333333335" rx="1"/><rect x="7" y="15.000000000000002" width="3" height="2.3333333333333335" rx="1"/><rect x="12" y="15.000000000000002" width="3" height="2.3333333333333335" rx="1"/><rect x="17" y="15.000000000000002" width="3" height="2.3333333333333335" rx="1"/><rect x="22" y="15.000000000000002" width="3" height="2.3333333333333335" rx="1"/><rect x="27" y="15.000000000000002" width="3" height="2.3333333333333335" rx="1"/><rect x="2" y="19.333333333333336" width="3" height="2.3333333333333335" rx="1"/><rect x="7" y="19.333333333333336" width="3" height="2.3333333333333335" rx="1"/><rect x="12" y="19.333333333333336" width="3" height="2.3333333333333335" rx="1"/><rect x="17" y="19.333333333333336" width="3" height="2.3333333333333335" rx="1"/><rect x="22" y="19.333333333333336" width="3" height="2.3333333333333335" rx="1"/><rect x="27" y="19.333333333333336" width="3" height="2.3333333333333335" rx="1"/><rect x="2" y="23.66666666666667" width="3" height="2.3333333333333335" rx="1"/><rect x="7" y="23.66666666666667" width="3" height="2.3333333333333335" rx="1"/><rect x="12" y="23.66666666666667" width="3" height="2.3333333333333335" rx="1"/><rect x="17" y="23.66666666666667" width="3" height="2.3333333333333335" rx="1"/><rect x="22" y="23.66666666666667" width="3" height="2.3333333333333335" rx="1"/><rect x="27" y="23.66666666666667" width="3" height="2.3333333333333335" rx="1"/></svg><span class="layout-option-label">36 图</span></option>
+</select></div>
+        <button id="add-current-plot" type="button" class="quiet-button" title="把当前图放入空白位置">添加图</button>
+        <button id="open-umap" type="button" class="quiet-button">UMAP分析</button>
+        <span id="multi-view-options" class="multi-view-options" hidden><label for="apply-gates-all" title="勾选时该分组的圈门方案统一应用到所有样品；取消后可为每个样品单独圈门"><input id="apply-gates-all" type="checkbox" checked> 分群应用到所有样品</label><label for="auto-fill-subplots"><input id="auto-fill-subplots" type="checkbox"> 自动填充子图</label><label for="sync-sample-switch"><input id="sync-sample-switch" type="checkbox"> 同步切换</label><label for="show-population-badge"><input id="show-population-badge" type="checkbox"> 显示门信息</label></span>
+      </div>
+      <div class="plot-highlight-options plot-toolbar-zone" role="group" aria-label="高亮与追踪">
+        <label class="backgate-control" for="backgate"><input type="checkbox" id="backgate"> 高亮所选群体</label>
+        <div id="tracking-controls" hidden><label for="tracking-enabled"><input type="checkbox" id="tracking-enabled"> 追踪</label><label class="sr-only" for="tracking-select">跨层追踪群体</label><select id="tracking-select" aria-label="跨层追踪群体"></select></div>
+        <span id="render-time"></span>
+        <button id="reset-view" type="button" class="quiet-button" title="重置坐标范围">复位</button>
+        <button id="clear-gates" type="button" class="quiet-button" title="删除当前分组的全部门；可用撤销恢复">清空圈门</button>
+      </div>
+    </div>
+    <div class="umap-panel-options" hidden><span id="umap-color-controls" class="umap-inline-controls" hidden><label for="umap-color-by">上色<select id="umap-color-by"><option value="cluster">Cluster</option><option value="marker">表达量</option><option value="sample">样本</option></select></label><label id="umap-color-marker-field" for="umap-color-marker">通道<select id="umap-color-marker"></select></label></span></div>
+    <div id="plots-workspace" class="plots-workspace" data-layout="single"><div class="board-focus-bar"><button id="exit-board-focus" type="button" class="quiet-button" hidden>返回多图 <kbd>Esc</kbd></button></div><section id="main-plot-panel" class="main-plot-panel" aria-label="当前可编辑图"><div class="plot-panel-title"><button id="current-plot-grip" type="button" draggable="true" data-plot-source="current" title="拖到多图空位" aria-label="拖动当前图到布局">⠿</button><span>当前图</span><button type="button" id="reset-board" class="quiet-button" title="清空比较图位">清空图位</button></div>
+    <div id="umap-panel-host" class="umap-panel-host" hidden></div><div id="plot-container" class="plot-container"><canvas id="plot-canvas" aria-label="事件分布图"></canvas><canvas id="gate-canvas" tabindex="0" aria-label="圈门交互画布：使用工具绘制，或用精确边界按钮输入坐标"></canvas><div id="plot-loading" class="plot-loading">正在解压内嵌事件…</div><div id="plot-error" class="plot-error" hidden></div><div id="gate-tooltip" class="gate-tooltip" hidden></div><button id="x-axis" class="axis-label-hit" aria-label="调整 X 轴" title="单击调整通道与坐标轴"></button><button id="y-axis" class="axis-label-hit axis-label-y" aria-label="调整 Y 轴" title="单击调整通道与坐标轴"></button></div>
+    </section><div id="comparison-board" class="comparison-board" aria-label="并排观察图位"></div></div>
+    <div id="empty-workspace" class="empty-workspace" hidden><h2>工作台中没有分析样本</h2><p>可以撤销删除，或重新从内嵌来源建立样本。原 FCS 和内嵌事件均未删除。</p><button id="restore-samples" type="button">恢复内嵌样本</button></div>
+    <div class="plot-footnote"><span id="sampling-note"></span><span id="cursor-readout" class="tabular"></span></div>
+    </div>
+    <section class="results-drawer" aria-label="结果视图">
+      <div class="drawer-tabs" role="tablist" aria-label="结果视图"><button id="tab-strategy" role="tab" aria-controls="drawer-content" aria-selected="true" data-tab="strategy">圈门树</button><button id="tab-batch" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="batch">批量检查</button><button id="tab-table" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="table">统计表</button><button id="tab-stats" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="stats">统计绘图</button><button id="tab-merged" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="merged">合并绘图</button><button id="tab-layout" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="layout">组图</button></div>
+      <div id="drawer-content" role="tabpanel" aria-labelledby="tab-strategy"></div>
+    </section>
+  </section>
+  <aside class="populations-pane" aria-label="群体与统计">
+    <div class="pane-heading rail-heading"><h2><button id="toggle-populations-rail" class="rail-toggle quiet-button" type="button" aria-controls="populations-rail-content" aria-expanded="true"><span>群体</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m9.5 4-4 4 4 4"/></svg></button><span class="fullscreen-rail-title">群体</span></h2><span class="rail-heading-meta muted">% 父门</span></div>
+    <div id="populations-rail-content" class="rail-content">
+    <div id="gate-tree" class="gate-tree" aria-label="群体门树"></div>
+    <form id="quick-gate-name" class="quick-gate-name"><label for="selected-gate-name">所选门名称</label><div><input id="selected-gate-name" maxlength="100" autocomplete="off" placeholder="选择一个门"><button id="rename-selected-gate" type="submit">改名</button></div><span id="rename-gate-error" class="form-error" role="alert"></span></form>
+    <div class="gate-actions"><button id="enter-population">进入群体</button><button id="delete-gate" class="danger">删除</button></div>
+    <section class="population-stats"><div class="pane-heading"><h2 id="stats-title">全部事件</h2><label class="sr-only" for="stat-denominator">统计分母</label><select id="stat-denominator" title="比例分母"></select></div><div class="count-grid"><div><span>事件数</span><strong id="stat-count">—</strong></div><div><span id="denominator-caption">占父门</span><strong id="stat-percent">—</strong></div></div><label class="channel-stat-label">强度通道<select id="stat-channel" class="channel-select"></select></label><div id="intensity-stats" class="intensity-stats"></div><p id="stat-space-note" class="muted small"></p><button id="add-table-column" class="wide-button">添加到统计表</button></section>
+    <div class="pane-note">单图单击群体进入；多图单击只查看统计，拖入图位或“进入群体”才显示图像。<br>点击图选择活动视图；同组共享门。</div>
+    </div>
+  </aside>
+</main>
+<footer class="app-footer"><span id="status" role="status" aria-live="polite">正在载入</span><span id="save-status">文件中的版本</span></footer>
+<div id="export-panel" popover="auto" class="action-panel"><h2>保存与导出</h2><button data-export="html"><strong>另存为 HTML</strong><small>只带当前分析引用的事件；适合精简分享</small></button><button data-export="html-archive"><strong>完整归档 HTML</strong><small>保留本报告全部事件来源，包括已从样本栏移除的来源</small></button><button data-export="plan"><strong>当前分析方案 JSON</strong><small>按当前模式导出分组或单样本的门和统计设置</small></button><button data-export="workspace"><strong>全部分组方案 JSON</strong><small>保留分组、逐样本方案与来源引用；需先加载 FCS</small></button><button id="import-plan"><strong>导入分析方案 JSON</strong><small>载入单份方案或工作区；应用前校验来源与通道</small></button><hr><button data-export="csv">当前分组统计 CSV</button><button data-export="png">当前图 PNG（高分辨率）</button><button data-export="svg">当前图 SVG（可含位图）</button><button data-export="strategy">圈门树 SVG（含缩略图）</button></div>
+
+<input id="plan-file" type="file" accept=".json,application/json" hidden>
+<dialog id="axis-dialog" aria-labelledby="axis-title"><form id="axis-form" novalidate><h2 id="axis-title">坐标轴</h2><p id="axis-preview-status" class="axis-preview-status" role="status" aria-live="polite">只读预览 · 尚未应用</p><label>通道<select id="axis-channel" class="channel-select" autofocus></select></label><label>显示刻度<select id="axis-scale"><option value="linear">线性</option><option value="logicle">Logicle（含负值）</option><option value="log10">对数 log10(x + offset)</option><option value="asinh">arcsinh</option></select></label><div id="scale-parameters"></div><div id="axis-logicle-help" class="axis-logicle-help" hidden><p>T 是映射到归一化坐标 1 的顶端参考强度，不是显示上限。M 控制高正值区的对数十进位数；W 控制近零线性区宽度。显示上下限独立裁定视窗。</p><svg class="axis-transform-diagram" viewBox="0 0 300 76" role="img" aria-label="参数示意：近零线性区过渡到高正值对数区，T 对应归一化坐标 1；示意图不是样本数据"><path d="M14 48H286M14 52v-8M98 52v-8M282 52v-8"/><path d="M20 36h70M106 36h166"/><text x="18" y="22">W · 近零线性区</text><text x="113" y="22">M · 高正值对数区</text><text x="14" y="68">参数示意，非样本数据</text><text x="216" y="68">T → 坐标 1</text></svg></div><div class="field-pair"><label>显示下限（原强度）<input id="axis-min" type="number" step="any"></label><label>显示上限（原强度）<input id="axis-max" type="number" step="any"></label></div><p class="form-hint">显示范围不删除事件。已有 transformed 门锁定其物理通道的变换；可调整显示上下限。预览仅显示候选坐标，应用后才保存。</p><div class="axis-preview"><canvas id="axis-preview-canvas" role="img" aria-label="候选坐标轴下的实际事件与门，只读预览"></canvas></div><p id="axis-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="axis-dialog">取消</button><button type="submit" class="primary">应用坐标轴</button></div></form></dialog>
+<dialog id="gate-dialog" aria-labelledby="gate-title"><form id="gate-form"><h2 id="gate-title">编辑门</h2><div class="field-pair gate-head-fields"><label>门名称<input id="gate-name" maxlength="100" required autofocus></label><label>形状<select id="gate-kind"><option value="rectangle">矩形 / 范围</option><option value="polygon">多边形</option><option value="ellipse">椭圆</option><option value="quadrant">四段象限</option></select></label></div><div class="field-pair gate-style-fields"><label>颜色<input id="gate-color" type="color" value="#0e7cb5"></label></div><div id="gate-bound-fields"></div><details id="gate-advanced"><summary>高级几何参数 JSON</summary><label>精确几何参数<textarea id="gate-geometry" rows="9" spellcheck="false"></textarea></label></details><p id="gate-coordinate-hint" class="form-hint">参数在门定义的数据空间中。空白 min / max 表示该侧无界。</p><p id="gate-form-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="gate-dialog">取消</button><button type="submit" class="primary">保存门</button></div></form></dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-title"><h2 id="settings-title">外观与操作</h2><div class="settings-grid"><label>主题<select id="theme-select"><option value="light">浅色（适合出图）</option><option value="dark">深色</option><option value="system">跟随系统</option></select></label><label for="gate-palette">主题色<select id="gate-palette"><option value="auto">网站主题蓝（默认）</option><option value="teal">青绿</option><option value="violet">柔紫</option><option value="rose">玫瑰</option></select></label><label for="show-samples-rail"><input id="show-samples-rail" type="checkbox" checked> 显示样本栏</label><label for="show-populations-rail"><input id="show-populations-rail" type="checkbox" checked> 显示群体栏</label></div><p class="form-hint">样本栏与群体栏只影响常规工作台，不影响全屏组图。</p><label for="gate-shade">门填充强度 <output id="gate-shade-value" for="gate-shade">6%</output><input id="gate-shade" type="range" min="0" max="20" step="1" value="6" aria-describedby="gate-shade-note"></label><p id="gate-shade-note" class="form-hint">所有普通门按此强度常显；0% 关闭；象限门不填充，排除门用斜线。</p><details class="settings-shortcuts"><summary>快捷键</summary><dl class="shortcuts"><dt>V / P / F / R / E / Q</dt><dd>选择 / 多边形 / 手绘 / 矩形 / 椭圆 / 象限</dd><dt>H / B</dt><dd>直方图范围 / 二分阈值</dd><dt>Enter / 双击</dt><dd>闭合多边形 / 进入门内群体</dd><dt>Esc / Backspace</dt><dd>取消绘制 / 删除最后一个多边形顶点</dd><dt>Delete</dt><dd>删除所选门及其下游（可撤销）</dd><dt>Ctrl+Z / Ctrl+Shift+Z</dt><dd>撤销 / 重做</dd><dt>Alt + 单击顶点</dt><dd>删除多边形顶点（至少保留 3 个）</dd><dt>双击多边形边</dt><dd>添加顶点；在门内部双击进入群体</dd><dt>[ / ]</dt><dd>上一个 / 下一个样本</dd></dl></details><form method="dialog" class="dialog-actions"><button class="primary">完成</button></form></dialog>
+<dialog id="source-dialog" aria-labelledby="source-title"><h2 id="source-title">数据与分析约定</h2><div id="source-content"></div><form method="dialog" class="dialog-actions"><button class="primary">关闭</button></form></dialog>
+<dialog id="column-dialog" aria-labelledby="column-title"><form id="column-form"><h2 id="column-title">统计表列</h2><label>群体<select id="column-gate" autofocus></select></label><label>指标<select id="column-metric"><option value="count">事件数</option><option value="percent_parent">% 父门</option><option value="percent_total">% 全部事件</option><option value="percent_reference">% 指定分母</option><option value="median">Median</option><option value="mean">Mean</option><option value="geometric_mean">Geometric mean</option><option value="std">SD</option><option value="cv">CV (%)</option><option value="rcv">Robust CV (%)</option><option value="q01">P01</option><option value="q05">P05</option><option value="q25">P25</option><option value="q75">P75</option><option value="q95">P95</option><option value="q99">P99</option></select></label><label>通道<select id="column-channel" class="channel-select"></select></label><label id="column-denominator-field" hidden>分母<select id="column-denominator"></select></label><p class="form-hint">强度使用补偿后、未显示变换的值。CV = SD / mean；Robust CV = IQR / 1.349 / |median|。</p><div class="dialog-actions"><button type="button" data-close="column-dialog">取消</button><button type="submit" class="primary">添加列</button></div></form></dialog>
+<dialog id="group-dialog" aria-labelledby="group-title"><form id="group-form"><h2 id="group-title">分组</h2><label>分组名称<input id="group-name" maxlength="100" required autofocus></label><p id="group-hint" class="form-hint">同组共享门；不同组独立。新分组以当前门树为起点。</p><p id="group-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="group-dialog">取消</button><button type="submit" class="primary">保存分组</button></div></form></dialog>
+<dialog id="sample-dialog" aria-labelledby="sample-title"><form id="sample-form"><h2 id="sample-title">样本设置</h2><label>样本显示名称<input id="sample-name" maxlength="150" required autofocus></label><label>所属分组<select id="sample-group"></select></label><p class="form-hint">移动分组后使用目标组的门。若要保留两套逻辑，请先复制样本到独立分组；副本复用原事件，不是新的生物学重复。</p><p id="sample-source-note" class="form-hint"></p><p id="sample-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="sample-dialog">取消</button><button type="submit" class="primary">保存样本设置</button></div></form></dialog>
+<dialog id="delete-group-dialog" aria-labelledby="delete-group-title"><form id="delete-group-form"><h2 id="delete-group-title">删除分组</h2><p id="delete-group-message"></p><p class="form-hint">仅移除分组及其中的分析条目；原始 FCS 和报告内嵌事件保留。删除后可用撤销恢复。</p><p id="delete-group-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="delete-group-dialog" autofocus>取消</button><button type="submit" class="danger">删除分组及样本</button></div></form></dialog>
+<dialog id="umap-numeric-dialog" aria-labelledby="umap-numeric-title"><form id="umap-numeric-form"><h2 id="umap-numeric-title">UMAP 圈选边界</h2><label>群体名称<input id="umap-numeric-name" maxlength="100" required autofocus></label><label>几何参数<textarea id="umap-numeric-geometry" rows="9" spellcheck="false"></textarea></label><p class="form-hint">边界使用本次共同 UMAP 的坐标；进入群体后可在原始通道继续分析。</p><p id="umap-numeric-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="umap-numeric-dialog">取消</button><button type="submit" class="primary">保存边界</button></div></form></dialog>
+<script id="facs-meta" type="application/json">@@META@@</script>
+<script id="facs-state" type="application/json">@@STATE@@</script>
+@@EVENTS@@
+<script id="facs-quadrant">@@QUADRANT@@</script>
+<script id="facs-engine">@@ENGINE@@</script>
+<script id="facs-comp-overview" type="text/plain">@@COMPOVERVIEW@@</script>
+<script id="facs-worker" type="text/plain">@@WORKER@@</script>
+<script id="facs-display-labels">@@DISPLAYLABELS@@</script>
+<script id="facs-highlight-mode">@@HIGHLIGHTMODE@@</script>
+<script id="facs-workbench-core">@@WORKBENCHCORE@@</script>
+<script id="facs-board-layout">@@BOARDLAYOUT@@</script>
+<script id="facs-plot">@@PLOT@@</script>
+<script id="facs-stats">@@STATS@@</script>
+<script id="facs-population-views">@@POPVIEWS@@</script>
+<script id="facs-dialogs">@@DIALOGS@@</script>
+<script id="facs-workspace">@@WORKSPACE@@</script>
+<script id="facs-tree">@@TREE@@</script>
+<script id="facs-tree-camera">@@TREECAMERA@@</script>
+<script id="facs-plotboard">@@PLOTBOARD@@</script>
+<script id="facs-fcs-parser">@@FCSPARSER@@</script>
+<script id="facs-fcs-import">@@FCSIMPORT@@</script>
+<script id="facs-autocomp">@@AUTOCOMP@@</script>
+<script id="facs-matrix-editor">@@MATRIXEDITOR@@</script>
+<script id="facs-comp-sheet">@@COMPSHEET@@</script>
+<script id="facs-compensation">@@COMPENSATION@@</script>
+<script id="facs-group-umap">@@GROUPUMAP@@</script>
+<script id="facs-embedding-gates">@@EMBEDDINGGATES@@</script>
+<script id="facs-subset-analysis">@@SUBSETANALYSIS@@</script>
+<script id="facs-layout-picker">@@LAYOUTPICKER@@</script>
+<script id="facs-umap-view">@@UMAPVIEW@@</script>
+<script id="facs-merge-figure">@@MERGEFIGURE@@</script>
+<script id="facs-merge-analysis">@@MERGEANALYSIS@@</script>
+<script id="facs-layout-model">@@LAYOUTMODEL@@</script>
+<script id="facs-layout-editor">@@LAYOUTEDITOR@@</script>
+<script id="facs-advanced">@@ADVANCED@@</script>
+<script id="facs-umap-vendor" type="text/plain">@@UMAPVENDOR@@</script>
+<script id="facs-umap-worker" type="text/plain">@@UMAPWORKER@@</script>
+<script id="facs-third-party" type="text/plain">@@NOTICES@@</script>
+<script id="facs-app">@@APP@@</script>
+</body>
+</html>

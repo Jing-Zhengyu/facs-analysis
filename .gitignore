@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+outputs/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp

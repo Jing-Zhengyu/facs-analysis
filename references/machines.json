@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "description": "Verbatim transcription of four user-supplied local configuration images; optical detector identifiers are not FCS PnN channel names.",
+  "policies": ["Blank LP/BP cells are null, not inferred.", "Suggested fluorochromes reproduce image text and are not validated panel recommendations or biological marker assignments.", "laser_nm may be an array when the image itself gives alternatives; no wavelength is selected automatically.", "Match FCS channels by actual PnN/PnS and explicit mapping; never by bandwidth alone."],
+  "profiles": {
+    "lsrfortessa_x20": {
+      "name": "LSRFortessa X-20",
+      "source_sha256": "ce69f4dc079f68cb0e18106370e67af9d02218d9488ba6e7353a3dcc2475cc9c",
+      "notes": ["Image UV-A BP column says 670LP. Preserved as BP text; do not silently reinterpret it as an LP cell or a bandpass.", "Image spells Hochest 33342 (red); possible spelling issue preserved.", "Blue-C image lists BV515 under 488 nm. Preserved without validating or correcting the fluorochrome.", "Image has red outline annotations around UV/violet and selected 450/50 channels; these do not add quantitative specifications."],
+      "channels": [
+        {"laser_nm":355,"laser_label":"UV 355nm","detector":"A","lp":"600LP","bp":"670LP","suggested_fluorochromes":["Hochest 33342 (red)"],"notes":["LP text appears in BP column verbatim."]},
+        {"laser_nm":355,"detector":"B","lp":"410LP","bp":"450/50","suggested_fluorochromes":["DAPI"]},
+        {"laser_nm":405,"laser_label":"Violet 405nm","detector":"A","lp":"750LP","bp":"780/60","suggested_fluorochromes":["BV786"]},
+        {"laser_nm":405,"detector":"B","lp":"690LP","bp":"710/50","suggested_fluorochromes":["BV711"]},
+        {"laser_nm":405,"detector":"C","lp":"655LP","bp":"670/30","suggested_fluorochromes":["BV650"]},
+        {"laser_nm":405,"detector":"D","lp":"595LP","bp":"610/20","suggested_fluorochromes":["BV605"]},
+        {"laser_nm":405,"detector":"E","lp":"505LP","bp":"525/50","suggested_fluorochromes":["BV510","BV500"]},
+        {"laser_nm":405,"detector":"F","lp":"410LP","bp":"450/50","suggested_fluorochromes":["BV421","BV450"]},
+        {"laser_nm":488,"laser_label":"Blue 488nm","detector":"A","lp":"685LP","bp":"710/50","suggested_fluorochromes":["7-ADD","PerCP","PerCP-Cy5.5"],"notes":["Image says 7-ADD, not silently corrected to 7-AAD."]},
+        {"laser_nm":488,"detector":"B","lp":"535LP","bp":"540/20","suggested_fluorochromes":["YFP"]},
+        {"laser_nm":488,"detector":"C","lp":"505LP","bp":"515/20","suggested_fluorochromes":["FITC","BV515","Alexa Fluor 488"],"notes":["BV515 verbatim; possible source-label issue requires confirmation."]},
+        {"laser_nm":561,"laser_label":"Yellow 561nm","detector":"A","lp":"750LP","bp":"780/60","suggested_fluorochromes":["PE-Cy7"]},
+        {"laser_nm":561,"detector":"B","lp":"635LP","bp":"670/30","suggested_fluorochromes":["PE-Cy5"]},
+        {"laser_nm":561,"detector":"C","lp":"595LP","bp":"610/20","suggested_fluorochromes":["PE-Texas Red"]},
+        {"laser_nm":561,"detector":"D","lp":"550LP","bp":"586/15","suggested_fluorochromes":["PE","PI"]},
+        {"laser_nm":640,"laser_label":"Red 640nm","detector":"A","lp":"750LP","bp":"780/60","suggested_fluorochromes":["APC-H7","APC-Cy7"]},
+        {"laser_nm":640,"detector":"B","lp":"710LP","bp":"730/45","suggested_fluorochromes":["Alexa Fluor 700"]},
+        {"laser_nm":640,"detector":"C","lp":null,"bp":"670/30","suggested_fluorochromes":["APC","Alexa Fluor 647"]}
+      ]
+    },
+    "facsaria_iii": {
+      "name": "FACSAria III",
+      "source_sha256": "f39bbcd56241100bca31cc29264a9bd5503c1a60c99b23ab9f32ef418fe5723b",
+      "notes": ["Violet label reads 405nm /375nm. Both are retained; actual installed wavelength must be confirmed.", "Image spellings Amcyan, Alexa488, Mitotracker, FP635/Far Red and 7AAD retained. No biological markers inferred."],
+      "channels": [
+        {"laser_nm":[405,375],"laser_label":"Violet 405nm /375nm","detector":"A","lp":"502LP","bp":"530/30","suggested_fluorochromes":["Amcyan","Pacific Orange","Live/Dead Aqua","BV510","Cascade Yellow"]},
+        {"laser_nm":[405,375],"detector":"B","lp":null,"bp":"450/40","suggested_fluorochromes":["DAPI","Hoechst","BV421","eFluor450","Pacific Blue","CFP","BFP","Live/Dead Violet","Cascade Blue"]},
+        {"laser_nm":488,"laser_label":"Blue 488nm","detector":"A","lp":"655LP","bp":"695/40","suggested_fluorochromes":["PerCP-Cy5.5","PE-Cy5.5","7AAD","PE-Alexa700"]},
+        {"laser_nm":488,"detector":"B","lp":"502LP","bp":"530/30","suggested_fluorochromes":["FITC","Alexa488","YFP","GFP","CFSE","Mitotracker FM","Rhodamine 123","Calcein","DCF","DCFDA","CMFDA"]},
+        {"laser_nm":488,"detector":"C","lp":null,"bp":"488/10","suggested_fluorochromes":["SSC"],"notes":["SSC is scatter; retained in original Fluorochromes Detected column."]},
+        {"laser_nm":561,"laser_label":"Yellow 561nm","detector":"A","lp":"735LP","bp":"780/60","suggested_fluorochromes":["PE-Cy7"]},
+        {"laser_nm":561,"detector":"B","lp":"630LP","bp":"670/14","suggested_fluorochromes":["PE-Cy5"]},
+        {"laser_nm":561,"detector":"C","lp":"600LP","bp":"610/20","suggested_fluorochromes":["PE-Texas Red","DsRed","RFP","mCherry","Mitotracker Red","FP635/Far Red","TMRM","PI"]},
+        {"laser_nm":561,"detector":"D","lp":null,"bp":"582/15","suggested_fluorochromes":["PE","Pyronin Y","Tomato","Orange","Alexa594","Cy3","PKH26","CMRA"]},
+        {"laser_nm":640,"laser_label":"Red 640nm","detector":"A","lp":"735LP","bp":"780/60","suggested_fluorochromes":["APC-Cy7","APC-Alexa750","APC-H7","APC-Alexa780","APC-eFluor780"]},
+        {"laser_nm":640,"detector":"B","lp":null,"bp":"660/20","suggested_fluorochromes":["APC","Alexa 647","Mitoxantrone","Cy5"]}
+      ]
+    },
+    "lsrfortessa": {
+      "name": "LSRFortessa",
+      "source_sha256": "87b05c862d75b6136cad91903057b7443e30d46ceaf8bd3c3b10125da6682576",
+      "notes": ["Qdot655/Qdot 605/Qdot 585 spacing and AmCyan capitalization retained.", "Yellow-C BP is 673/30 in the image, not 670/30; retained."],
+      "channels": [
+        {"laser_nm":355,"laser_label":"UV 355nm","detector":"A","lp":"505LP","bp":"530/30","suggested_fluorochromes":["Indo-1 (Blue)"]},
+        {"laser_nm":355,"detector":"B","lp":null,"bp":"450/50","suggested_fluorochromes":["Indo-1 (Violet)"]},
+        {"laser_nm":405,"laser_label":"Violet 405nm","detector":"A","lp":"630LP","bp":"670/30","suggested_fluorochromes":["Qdot655"]},
+        {"laser_nm":405,"detector":"B","lp":"600LP","bp":"610/20","suggested_fluorochromes":["Qdot 605"]},
+        {"laser_nm":405,"detector":"C","lp":"570LP","bp":"586/15","suggested_fluorochromes":["Qdot 585"]},
+        {"laser_nm":405,"detector":"D","lp":"505LP","bp":"525/50","suggested_fluorochromes":["AmCyan"]},
+        {"laser_nm":405,"detector":"E","lp":null,"bp":"450/50","suggested_fluorochromes":["Pacific Blue"]},
+        {"laser_nm":488,"laser_label":"Blue 488nm","detector":"A","lp":"685LP","bp":"710/50","suggested_fluorochromes":["PerCP-Cy5.5"]},
+        {"laser_nm":488,"detector":"B","lp":"535LP","bp":"540/20","suggested_fluorochromes":["YFP"]},
+        {"laser_nm":488,"detector":"C","lp":"505LP","bp":"515/20","suggested_fluorochromes":["GFP","FITC"]},
+        {"laser_nm":488,"detector":"D","lp":null,"bp":"488/10","suggested_fluorochromes":["SSC"],"notes":["SSC is scatter, retained in source column."]},
+        {"laser_nm":561,"laser_label":"Yellow 561nm","detector":"A","lp":"750LP","bp":"780/60","suggested_fluorochromes":["PE-Cy7"]},
+        {"laser_nm":561,"detector":"B","lp":"685LP","bp":"710/50","suggested_fluorochromes":["PE-Cy5.5"]},
+        {"laser_nm":561,"detector":"C","lp":"635LP","bp":"673/30","suggested_fluorochromes":["PE-Cy5"],"notes":["673/30 verbatim."]},
+        {"laser_nm":561,"detector":"D","lp":"600LP","bp":"610/20","suggested_fluorochromes":["PE-Texas Red"]},
+        {"laser_nm":561,"detector":"E","lp":null,"bp":"586/15","suggested_fluorochromes":["PE"]},
+        {"laser_nm":640,"laser_label":"Red 640nm","detector":"A","lp":"750LP","bp":"780/60","suggested_fluorochromes":["APC-Cy7"]},
+        {"laser_nm":640,"detector":"B","lp":"690LP","bp":"730/45","suggested_fluorochromes":["Alexa Fluor 700"]},
+        {"laser_nm":640,"detector":"C","lp":null,"bp":"670/14","suggested_fluorochromes":["APC"]}
+      ]
+    },
+    "facsaria_fusion": {
+      "name": "FACSAria Fusion",
+      "source_sha256": "57a511ca51bb7bbcfe9a906df6f7e8cc89ee2fc1eb032ca56c809c26493c860c",
+      "notes": ["Image UV-A has 670 LP in LP and a blank BP cell; unlike X20 this is not transposed.", "Hochest, 7-ADD and BV515 reproduce image wording; potential source typos are not corrected.", "Blue-B BP is 530/30 (X20 image says 540/20); retain the machine-specific difference."],
+      "channels": [
+        {"laser_nm":355,"laser_label":"UV 355nm","detector":"A","lp":"670 LP","bp":null,"suggested_fluorochromes":["Hochest 33342 (red)"]},
+        {"laser_nm":355,"detector":"B","lp":null,"bp":"450/50","suggested_fluorochromes":["DAPI"]},
+        {"laser_nm":405,"laser_label":"Violet 405nm","detector":"A","lp":"750LP","bp":"780/60","suggested_fluorochromes":["BV786"]},
+        {"laser_nm":405,"detector":"B","lp":"690LP","bp":"710/50","suggested_fluorochromes":["BV711"]},
+        {"laser_nm":405,"detector":"C","lp":"655LP","bp":"670/30","suggested_fluorochromes":["BV650"]},
+        {"laser_nm":405,"detector":"D","lp":"595LP","bp":"610/20","suggested_fluorochromes":["BV605"]},
+        {"laser_nm":405,"detector":"E","lp":"505LP","bp":"525/50","suggested_fluorochromes":["BV510","BV500"]},
+        {"laser_nm":405,"detector":"F","lp":null,"bp":"450/50","suggested_fluorochromes":["BV421","BV450"]},
+        {"laser_nm":488,"laser_label":"Blue 488nm","detector":"A","lp":"685LP","bp":"710/50","suggested_fluorochromes":["7-ADD","PerCP","PerCP-Cy5.5"]},
+        {"laser_nm":488,"detector":"B","lp":"535LP","bp":"530/30","suggested_fluorochromes":["YFP"]},
+        {"laser_nm":488,"detector":"C","lp":"505LP","bp":"515/20","suggested_fluorochromes":["FITC","BV515","Alexa Fluor 488"]},
+        {"laser_nm":561,"laser_label":"Yellow 561nm","detector":"A","lp":"750LP","bp":"780/60","suggested_fluorochromes":["PE-Cy7"]},
+        {"laser_nm":561,"detector":"B","lp":"635LP","bp":"670/30","suggested_fluorochromes":["PE-Cy5"]},
+        {"laser_nm":561,"detector":"C","lp":"595LP","bp":"610/20","suggested_fluorochromes":["PE-Texas Red"]},
+        {"laser_nm":561,"detector":"D","lp":"550LP","bp":"586/15","suggested_fluorochromes":["PE","PI"]},
+        {"laser_nm":640,"laser_label":"Red 640nm","detector":"A","lp":"750LP","bp":"780/60","suggested_fluorochromes":["APC-H7","APC-Cy7"]},
+        {"laser_nm":640,"detector":"B","lp":"710LP","bp":"730/45","suggested_fluorochromes":["Alexa Fluor 700"]},
+        {"laser_nm":640,"detector":"C","lp":null,"bp":"670/30","suggested_fluorochromes":["APC","Alexa Fluor 647"]}
+      ]
+    }
+  }
+}

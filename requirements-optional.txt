@@ -1,0 +1,2 @@
+# Optional exploratory UMAP; standard PCA and k-means do not need these.
+umap-learn>=0.5.7,<0.6

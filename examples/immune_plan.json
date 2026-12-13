@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "immune phenotype template — fill experiment panel and gates first",
+  "machine": "lsrfortessa_x20",
+  "data_state": "uncompensated",
+  "compensation": "none",
+  "panel": {},
+  "transforms": {},
+  "gates": [],
+  "statistics": [],
+  "plots": [{"name":"scatter_qc","type":"scatter","x":"FSC-A","y":"SSC-A","space":"raw"}],
+  "seed": 42,
+  "notes": "Start with actual panel. Typical optional hierarchy is cells > singlets > live > lineage populations; none is inferred from cytometer model. Specify positive/negative conditions and exact denominator. Samples are biological replicates; cell events are not independent biological replicates. No fabricated CD4/CD8 labels or thresholds."
+}

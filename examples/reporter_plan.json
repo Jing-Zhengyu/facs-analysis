@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "reporter exploratory template — replace panel and gate bounds after plotting",
+  "machine": "lsrfortessa",
+  "data_state": "uncompensated",
+  "compensation": "none",
+  "panel": {"GFP": "FITC-A", "RFP": "PE-Texas Red-A"},
+  "transforms": {"GFP": {"type": "logicle", "T": 262144, "W": 0.5, "M": 4.5, "A": 0}, "RFP": {"type": "logicle", "T": 262144, "W": 0.5, "M": 4.5, "A": 0}},
+  "gates": [],
+  "statistics": [{"gate":"root","channel":"GFP","space":"raw"},{"gate":"root","channel":"RFP","space":"raw"}],
+  "plots": [{"name":"scatter_qc","type":"scatter","x":"FSC-A","y":"SSC-A","space":"raw"},{"name":"reporters","type":"scatter","x":"GFP","y":"RFP","space":"transformed"},{"name":"GFP_distribution","type":"histogram","x":"GFP","space":"transformed"}],
+  "seed": 42,
+  "notes": "Example channel names only. No positive gate or biological result is assumed. none disables compensation explicitly; choose embedded only after checking source data state. Define parent cells/singlets/live and control-derived thresholds for your experiment."
+}

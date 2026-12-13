@@ -1,0 +1,56 @@
+Offline UMAP third-party notices
+===============================
+
+Vendored file: umap-js.min.js
+Project: PAIR-code/umap-js, https://github.com/PAIR-code/umap-js
+Package: umap-js@1.4.0 from the official npm registry
+Original package path: package/lib/umap-js.min.js
+Source is copied byte-for-byte; no local modification or rebundling.
+No network requests, CDN imports, installation or package execution are needed
+by the HTML report. Use only this local bundle inside the dedicated Blob worker.
+
+Bundle SHA-256:
+  9d226db25cc57eae1e1843765eac64c90f6bccfdeb2c2be2520b2e310abc3ded
+npm tarball SHA-1:
+  342aa19f8fdb1ca7a071809bfbcb8b120024d84f
+npm tarball integrity:
+  sha512-xxpviF9wUO6Nxrx+C58SoDgea+h2PnVaRPKDelWv0HotmY6BeWeh0kAPJoumfqUkzUvowGsYfMbnsWI0b9do+A==
+
+License metadata inconsistency in the published 1.4.0 package:
+  package.json declares "license": "MIT"; its actual LICENSE file contains the
+  Apache License, Version 2.0. The original LICENSE is retained verbatim as
+  licenses/umap-js-1.4.0.LICENSE; the original package.json is retained as
+  umap-js-1.4.0.package.json. This notice records both, without replacing the
+  upstream license text or claiming that one declaration overrides the other.
+
+The upstream already-built bundle includes code from these MIT-licensed
+projects (identified by its unminified sibling's webpack module headings):
+  ml-levenberg-marquardt (https://github.com/mljs/levenberg-marquardt)
+  ml-matrix (https://github.com/mljs/matrix)
+  ml-array-rescale (https://github.com/mljs/array-rescale)
+  ml-array-max (https://github.com/mljs/array-max)
+  ml-array-min (https://github.com/mljs/array-min)
+  is-any-array (https://github.com/cheminfo/is-any-array)
+
+The npm archive supplies no dependency lockfile. Exact transitive build versions
+cannot be recovered reliably from that archive; the following original npm
+license notices are included for the corresponding historical dependency lines.
+Their versioned filenames identify the notice sources, not a claim that every
+bundled module has been proven to be that exact version:
+  licenses/ml-levenberg-marquardt-2.0.0.LICENSE
+  licenses/ml-matrix-6.1.2.LICENSE
+  licenses/ml-array-rescale-1.2.1.LICENSE
+  licenses/ml-array-max-1.2.4.LICENSE
+  licenses/ml-array-min-1.2.3.LICENSE
+  licenses/is-any-array-0.1.1.LICENSE
+  licenses/is-any-array-1.0.1.LICENSE
+
+Numerical scope
+---------------
+This is genuine umap-js UMAP (Euclidean metric, 2 output dimensions), not PCA
+presented as UMAP. The local adapter seeds the vendor random function with
+mulberry32 and optionally applies per-channel population z-scores to the sampled
+input rows. It records all effective parameters and standardization information.
+The JavaScript implementation uses random initialization and does not promise
+numerical equality with Python UMAP's spectral initialization. Exploratory
+coordinates neither create biological gates nor independent biological samples.
