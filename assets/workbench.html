@@ -2476,7 +2476,7 @@ body.layout-fullscreen-open{overflow:hidden}
   </aside>
 </main>
 <footer class="app-footer"><span id="status" role="status" aria-live="polite">正在载入</span><span id="save-status">文件中的版本</span></footer>
-<div id="export-panel" popover="auto" class="action-panel"><h2>保存与导出</h2><button data-export="html"><strong>另存为 HTML</strong><small>只带当前分析引用的事件；适合精简分享</small></button><button data-export="html-archive"><strong>完整归档 HTML</strong><small>保留本报告全部事件来源，包括已从样本栏移除的来源</small></button><button data-export="plan"><strong>当前分析方案 JSON</strong><small>按当前模式导出分组或单样本的门和统计设置</small></button><button data-export="workspace"><strong>全部分组方案 JSON</strong><small>保留分组、逐样本方案与来源引用；需先加载 FCS</small></button><button id="import-plan"><strong>导入分析方案 JSON</strong><small>载入单份方案或工作区；应用前校验来源与通道</small></button><hr><button data-export="csv">当前分组统计 CSV</button><button data-export="png">当前图 PNG（高分辨率）</button><button data-export="svg">当前图 SVG（可含位图）</button><button data-export="strategy">圈门树 SVG（含缩略图）</button></div>
+<div id="export-panel" popover="auto" class="action-panel"><h2>保存与导出</h2><button data-export="html"><strong>另存为 HTML</strong><small>只带当前分析引用的事件；适合精简分享</small></button><button data-export="html-archive"><strong>完整归档 HTML</strong><small>保留本报告全部事件来源，包括已从样本栏移除的来源</small></button><button data-export="plan"><strong>当前分析方案 JSON</strong><small>按当前模式导出分组或单样本的门和统计设置</small></button><button data-export="workspace"><strong>全部分组方案 JSON</strong><small>保留分组、逐样本方案与来源引用；需先加载 FCS</small></button><button id="import-plan"><strong>导入分析方案 JSON</strong><small>载入单份方案或工作区；应用前校验来源与通道</small></button><hr><button data-export="csv">当前分组统计 CSV（BFP/GFP 七列）</button><button data-export="csv-full">完整统计 CSV（按表格列）</button><button data-export="png">当前图 PNG（高分辨率）</button><button data-export="svg">当前图 SVG（可含位图）</button><button data-export="strategy">圈门树 SVG（含缩略图）</button></div>
 
 <input id="plan-file" type="file" accept=".json,application/json" hidden>
 <dialog id="axis-dialog" aria-labelledby="axis-title"><form id="axis-form" novalidate><h2 id="axis-title">坐标轴</h2><p id="axis-preview-status" class="axis-preview-status" role="status" aria-live="polite">只读预览 · 尚未应用</p><label>通道<select id="axis-channel" class="channel-select" autofocus></select></label><label>显示刻度<select id="axis-scale"><option value="linear">线性</option><option value="logicle">Logicle（含负值）</option><option value="log10">对数 log10(x + offset)</option><option value="asinh">arcsinh</option></select></label><div id="scale-parameters"></div><div id="axis-logicle-help" class="axis-logicle-help" hidden><p>T 是映射到归一化坐标 1 的顶端参考强度，不是显示上限。M 控制高正值区的对数十进位数；W 控制近零线性区宽度。显示上下限独立裁定视窗。</p><svg class="axis-transform-diagram" viewBox="0 0 300 76" role="img" aria-label="参数示意：近零线性区过渡到高正值对数区，T 对应归一化坐标 1；示意图不是样本数据"><path d="M14 48H286M14 52v-8M98 52v-8M282 52v-8"/><path d="M20 36h70M106 36h166"/><text x="18" y="22">W · 近零线性区</text><text x="113" y="22">M · 高正值对数区</text><text x="14" y="68">参数示意，非样本数据</text><text x="216" y="68">T → 坐标 1</text></svg></div><div class="field-pair"><label>显示下限（原强度）<input id="axis-min" type="number" step="any"></label><label>显示上限（原强度）<input id="axis-max" type="number" step="any"></label></div><p class="form-hint">显示范围不删除事件。已有 transformed 门锁定其物理通道的变换；可调整显示上下限。预览仅显示候选坐标，应用后才保存。</p><div class="axis-preview"><canvas id="axis-preview-canvas" role="img" aria-label="候选坐标轴下的实际事件与门，只读预览"></canvas></div><p id="axis-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="axis-dialog">取消</button><button type="submit" class="primary">应用坐标轴</button></div></form></dialog>
@@ -2488,7 +2488,7 @@ body.layout-fullscreen-open{overflow:hidden}
 <dialog id="sample-dialog" aria-labelledby="sample-title"><form id="sample-form"><h2 id="sample-title">样本设置</h2><label>样本显示名称<input id="sample-name" maxlength="150" required autofocus></label><label>所属分组<select id="sample-group"></select></label><p class="form-hint">移动分组后使用目标组的门。若要保留两套逻辑，请先复制样本到独立分组；副本复用原事件，不是新的生物学重复。</p><p id="sample-source-note" class="form-hint"></p><p id="sample-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="sample-dialog">取消</button><button type="submit" class="primary">保存样本设置</button></div></form></dialog>
 <dialog id="delete-group-dialog" aria-labelledby="delete-group-title"><form id="delete-group-form"><h2 id="delete-group-title">删除分组</h2><p id="delete-group-message"></p><p class="form-hint">仅移除分组及其中的分析条目；原始 FCS 和报告内嵌事件保留。删除后可用撤销恢复。</p><p id="delete-group-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="delete-group-dialog" autofocus>取消</button><button type="submit" class="danger">删除分组及样本</button></div></form></dialog>
 <dialog id="umap-numeric-dialog" aria-labelledby="umap-numeric-title"><form id="umap-numeric-form"><h2 id="umap-numeric-title">UMAP 圈选边界</h2><label>群体名称<input id="umap-numeric-name" maxlength="100" required autofocus></label><label>几何参数<textarea id="umap-numeric-geometry" rows="9" spellcheck="false"></textarea></label><p class="form-hint">边界使用本次共同 UMAP 的坐标；进入群体后可在原始通道继续分析。</p><p id="umap-numeric-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="umap-numeric-dialog">取消</button><button type="submit" class="primary">保存边界</button></div></form></dialog>
-<script id="facs-meta" type="application/json">{"format":"facs-html-1","title":"FACS 离线工作台","report_id":"shell-d62833540a66df29","created_utc":"2026-12-04T06:09:49.015845+00:00","versions":{"skill":"1.33.0","python":"3.13.2","flowkit":"1.3.2","flowio":"1.4.0","flowutils":"1.2.2","numpy":"2.5.4","scipy":"1.18.1","matplotlib":"3.11.2","plotly":"6.9.0"},"raw_definition":"FlowKit preprocess=True: gain/lin-log/time preprocessing; no compensation or display transform.","max_events":100000,"seed":42,"samples":[],"failures":[],"warnings":[]}</script>
+<script id="facs-meta" type="application/json">{"format":"facs-html-1","title":"FACS 离线工作台","report_id":"shell-0681479e80940cb3","created_utc":"2026-12-13T10:21:37.978975+00:00","versions":{"skill":"1.34.0","python":"3.14.0"},"raw_definition":"FlowKit preprocess=True: gain/lin-log/time preprocessing; no compensation or display transform.","max_events":100000,"seed":42,"samples":[],"failures":[],"warnings":[]}</script>
 <script id="facs-state" type="application/json">{"plan":{"schema_version":1,"compensation":"none","data_state":"uncompensated","panel":{},"transforms":{},"gates":[],"statistics":[],"plots":[],"seed":42},"ui":{"sampleId":null,"parent":"root","selected":"root","x":null,"y":null,"type":"density","ranges":{},"theme":"light","statsDesign":{},"statsOptions":{"scope":"sample","gate":"root","channel":null,"metric":"percent_parent","metrics":["percent_parent"],"multiChart":"separate","chart":"bar","center":"median","error":"iqr","paired":false,"test":"auto"}}}</script>
 
 <script id="facs-quadrant">/* Pure four-arm data-coordinate quadrants. Browser/worker: FacsQuadrant;
@@ -8048,6 +8048,18 @@ body.layout-fullscreen-open{overflow:hidden}
     while (used.has(name)) name = base + ' ' + n++;
     return name;
   }
+  function restoreExperimentGroupIndex(entry, source) {
+    const original = source.source?.name;
+    if (!/^fcs-/.test(entry.sourceId) || typeof original !== 'string') return;
+    const parts = /^(.*_Experiment_Group)_(\d+)(\.fcs)$/i.exec(original);
+    const display = /^(\d{3,})(?:_(.*))?\.fcs$/i.exec(entry.name);
+    if (!parts || !display) return;
+    const [, base, number, extension] = parts;
+    const [, prefix, stem] = display;
+    const recovered = stem === base ? prefix + '_' + original
+      : stem === undefined ? prefix + '_' + number + extension : null;
+    if (recovered && recovered.length <= 150) entry.name = recovered;
+  }
   function init(state, meta) {
     object(state, 'state');
     const bySource = sources(meta);
@@ -8071,6 +8083,7 @@ body.layout-fullscreen-open{overflow:hidden}
     }
     state.ui ||= {};
     const w = workspace(state);
+    for (const entry of w.entries) restoreExperimentGroupIndex(entry, bySource.get(entry.sourceId));
     if (!w.entries.some(e => e.id === state.ui.sampleId)) state.ui.sampleId = w.entries[0]?.id ?? null;
     for (const g of w.groups) { g.collapsed ??= false; g.view = view(g.view); }
     isolate(w, activeGroup(state));
@@ -11139,13 +11152,16 @@ body.layout-fullscreen-open{overflow:hidden}
     } else for (const file of listed) output.push({file, relativePath: file.webkitRelativePath || ''});
     return output;
   }
+  const experimentGroupName = /^(.*_Experiment_Group_)(?:\d+(?:\(\d+\))?|NTC(?:-STAIN)?)\.fcs$/i;
   // Longest substring shared by every staged name (case-insensitive), returned
   // with the first name's casing. Hits shorter than 4 characters are ignored so
   // the opt-in clean-up cannot eat meaningful characters by accident.
   function sharedNamePart(names) {
     // Compare base names only: ".fcs" is shared by every file and would win otherwise.
-    const values = [...new Set(names.filter(Boolean).map(name => String(name).replace(/\.fcs$/i, '')))];
-    if (values.length < 2) return '';
+    const originals = [...new Set(names.filter(Boolean).map(String))];
+    if (originals.length < 2) return '';
+    const values = [...new Set(originals.map(name => experimentGroupName.exec(name)?.[1] || name.replace(/\.fcs$/i, '')))];
+    if (values.length === 1 && !originals.every(name => experimentGroupName.test(name))) return '';
     const first = values[0], lower = first.toLowerCase(), folded = values.map(name => name.toLowerCase());
     let best = '';
     for (let start = 0; start < lower.length; start++) {
@@ -11364,7 +11380,7 @@ body.layout-fullscreen-open{overflow:hidden}
     function importName(name, strip, shared) {
       const base = name.replace(/\.fcs$/i, '');
       const suffix = name.slice(base.length);
-      const stem = strip ? base.replace(/_\d+$/, '') || base : base;
+      const stem = strip && !experimentGroupName.test(name) ? base.replace(/_\d+$/, '') || base : base;
       return withoutSharedPart(stem, shared) + suffix;
     }
     function prefixedCopyName(stage, used, row, stem) {
@@ -11384,12 +11400,10 @@ body.layout-fullscreen-open{overflow:hidden}
       }
       return max + 1;
     }
-    // Imported names carry the file's own trailing index (…_002.fcs). The
-    // confirmation dialog defaults to dropping it; re-running this pass keeps
-    // prefixes stable and still avoids colliding with already registered names.
+    // Preserve source indices by default and keep assigned prefixes stable.
     function nameStaged(stage) {
       const existing = new Set([...stage.meta.samples, ...stage.state.workspace.entries].map(row => String(row.name || '').toLowerCase()));
-      const strip = stage.stripIndex !== false;
+      const strip = stage.stripIndex === true;
       const shared = stage.sharedPart ?? (stage.stripCommon === true ? sharedNamePart(stage.rows.map(row => row.fileName)) : '');
       for (const row of stage.rows) {
         const stem = importName(row.fileName, strip, shared);
@@ -11490,8 +11504,9 @@ body.layout-fullscreen-open{overflow:hidden}
     function fileOptions(item, signal) {
       return {name: item.file.name, relativePath: item.relativePath || '', signal, maxBytes: budget};
     }
-    async function readDescriptor(item, stage) {
-      const options = fileOptions(item, stage.signal);
+    async function readDescriptor(item, stage, remaining = budget) {
+      if (item.file.size > remaining) fail(item.file.name + '：剩余导入预算不足，请分批导入。');
+      const options = {...fileOptions(item, stage.signal), maxBytes: remaining};
       if (typeof item.file.slice === 'function' && typeof parser.readMetadata === 'function') {
         const result = await parser.readMetadata(item.file, options); guard(stage);
         return {sample: result.sample, byteCost: result.byteCost};
@@ -11576,21 +11591,33 @@ body.layout-fullscreen-open{overflow:hidden}
         const stage = newStage(options, options.keepSession === true && !!options.groupId);
         const items = orderedItems(files);
         if (!items.length) fail('no files were selected');
-        let used = 0;
+        const channelSelectionBudget = 64 * 1024 * 1024;
+        let blockBytes = 0, selectionBytes = 0, keepColumns = true;
         for (const item of items) {
           if (!checkFile(item.file)) { stage.ignored.push(item.file.name); continue; }
-          const descriptor = await readDescriptor(item, stage);
+          const descriptor = await readDescriptor(item, stage, budget - blockBytes - selectionBytes);
           const chosen = options.channels || preselected(descriptor.sample, stage.peers);
           stage.destination.peers = [...stage.peers, ...stage.rows.map(row => row.sample)];
-          const row = await prepareRow({...item, descriptor}, chosen, stage, {eager: true, remaining: budget - used});
-          stage.rows.push(row); stage.plan ||= row.plan; used += row.byteCost;
+          const row = await prepareRow({...item, descriptor}, chosen, stage, {eager: true, remaining: budget - blockBytes - selectionBytes});
+          blockBytes += (row.block?.length || 0) * 2;
+          const columnBytes = (row.columns || []).reduce((total, column) => total + column.byteLength, 0);
+          if (keepColumns && (selectionBytes + columnBytes > channelSelectionBudget ||
+              blockBytes + selectionBytes + columnBytes > budget)) {
+            keepColumns = false;
+            selectionBytes = 0;
+            for (const previous of stage.rows) delete previous.columns;
+          }
+          if (blockBytes > budget) fail('全量事件压缩数据超过本批暂存预算，请分批导入。');
+          if (keepColumns) selectionBytes += columnBytes;
+          else delete row.columns;
+          stage.rows.push(row); stage.plan ||= row.plan;
         }
         guard(stage);
         if (!stage.rows.length) fail('no FCS files found in selection');
-        stage.selectable = stage.rows.some(row => row.columns) && stage.rows.reduce((n, row) => n + (row.columns ? row.byteLength : 0), 0) <= 64 * 1024 * 1024;
+        stage.selectable = keepColumns && stage.rows.some(row => row.columns);
         if (!stage.selectable) for (const row of stage.rows) delete row.columns;
         stage.prefixStart = Number.isInteger(options.prefixStart) ? options.prefixStart : nextPrefixStart(stage.meta, stage.state);
-        stage.stripIndex = options.stripSampleIndex !== false;
+        stage.stripIndex = options.stripSampleIndex === true;
         stage.stripCommon = options.stripCommon === true;
         stage.autoGroupName = !options.groupName;
         stage.groupName = options.groupName || '';
@@ -11707,7 +11734,7 @@ body.layout-fullscreen-open{overflow:hidden}
         const strip = document.createElement('input'); strip.type = 'checkbox'; strip.id = 'fcs-import-strip-index'; strip.checked = session.stripIndex;
         const common = document.createElement('input'); common.type = 'checkbox'; common.id = 'fcs-import-strip-common';
         common.checked = !!session.sharedPart && session.stripCommon; common.disabled = !session.sharedPart;
-        for (const [input, text] of [[strip, '删除样品名末尾的 _001、_002 等编号'],
+        for (const [input, text] of [[strip, '删除原文件名末尾的数字编号（保留 Experiment_Group 样本编号）'],
           [common, session.sharedPart ? '删除样品名中相同的部分（' + session.sharedPart + '）' : '删除样品名中相同的部分（本批次未检测到）']]) {
           const label = document.createElement('label'); label.className = 'fcs-import-option'; label.append(input, text); dialog.appendChild(label);
         }
@@ -11859,7 +11886,8 @@ body.layout-fullscreen-open{overflow:hidden}
         if (!first) fail(session.items.map(item => item.file.name + '：' + item.error).join('\n'));
         guard(initial);
         session.prefixStart = Number.isInteger(options.prefixStart) ? options.prefixStart : nextPrefixStart(initial.meta, initial.state);
-        session.stripIndex = options.stripSampleIndex !== false && options.stripIndex !== false;
+        session.stripIndex = options.stripSampleIndex !== false && options.stripIndex !== false &&
+          (options.stripSampleIndex === true || options.stripIndex === true);
         session.stripCommon = options.stripCommon === true;
         session.sharedPart = sharedNamePart(session.items.filter(item => item.status === 'pending').map(item => item.file.name));
         const interactive = document && options.confirm !== false;
@@ -17813,6 +17841,11 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
 
   function round(value) { const n = Math.round(value * 100) / 100; return String(Object.is(n, -0) ? 0 : n); }
 
+  function resolveTemplateGate(wanted, savedGate, names) {
+    if (wanted === 'root' || (wanted === '全部事件' && savedGate === 'root')) return 'root';
+    return names.get(wanted) || (wanted === '全部事件' ? 'root' : undefined);
+  }
+
   // Match a template's figure items to another group's gates by display name.
   // Items whose gate is missing keep their slot and are reported as placeholder.
   function matchTemplate(template, {gateNames, entryIds} = {}) {
@@ -17824,10 +17857,10 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
     for (const item of template.items || []) {
       const copy = clone(item);
       if (copy.kind === 'figure') {
-        const gate = copy.plot?.gate ?? 'root';
-        const resolved = gate === 'root' ? 'root' : names.get(gate);
-        if (!resolved) { unresolved.push(item.id); copy.missingGate = gate; copy.plot.gate = 'root'; }
-        else copy.plot.gate = resolved;
+        const gate = copy.missingGate || copy.gateName || copy.plot?.gate || 'root';
+        const resolved = resolveTemplateGate(gate, copy.plot?.gate, names);
+        if (!resolved) { unresolved.push(item.id); copy.missingGate = gate; copy.plot = {...copy.plot, gate: 'root'}; }
+        else { copy.plot = {...copy.plot, gate: resolved}; delete copy.missingGate; }
         if (entries && copy.sample !== 'current' && !entries.has(copy.sample)) copy.sample = 'current';
       }
       if (copy.kind === 'sample' && entries && copy.sample !== 'current' && !entries.has(copy.sample)) copy.sample = 'current';
@@ -17848,7 +17881,10 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
       items: (layout.items || []).filter(item => item.kind === 'figure' || item.kind === 'text' || item.kind === 'letter' || item.kind === 'stat' || item.kind === 'sample')
         .map(item => {
           const copy = clone(item);
-          if (copy.kind === 'figure') copy.gateName = nameForGate(copy.plot?.gate) || copy.plot?.gate || 'root';
+          if (copy.kind === 'figure') {
+            const gate = copy.plot?.gate || 'root';
+            copy.gateName = copy.missingGate || (gate === 'root' ? 'root' : nameForGate(gate) || gate);
+          }
           if (copy.kind === 'stat') copy.attach = null;
           return copy;
         })
@@ -17867,10 +17903,10 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
       copy.id = nextId(copy.kind + '-', usedIds);
       usedIds.add(copy.id);
       if (copy.kind === 'figure') {
-        const wanted = copy.gateName || copy.plot?.gate || 'root';
-        const resolved = wanted === 'root' ? 'root' : nameToId.get(wanted);
+        const wanted = copy.missingGate || copy.gateName || copy.plot?.gate || 'root';
+        const resolved = resolveTemplateGate(wanted, copy.plot?.gate, nameToId);
         if (!resolved) { unresolved.push(wanted); copy.missingGate = wanted; copy.plot = {...(copy.plot || {}), gate: 'root'}; }
-        else copy.plot = {...copy.plot, gate: resolved};
+        else { copy.plot = {...copy.plot, gate: resolved}; delete copy.missingGate; }
       }
       layout.items.push(copy);
     }
@@ -17924,10 +17960,13 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
           const base = {id: item.id, kind: item.kind, ...box, z: Number.isInteger(item.z) ? item.z : 1,
             locked: item.locked === true, hidden: item.hidden === true};
           if (item.kind === 'figure') {
-            layout.items.push({...base, plot: clone(item.plot || {}),
+            const plot = clone(item.plot || {});
+            const falseRootWarning = item.missingGate === '全部事件' && (plot.gate === 'root' || plot.gate === '全部事件');
+            if (falseRootWarning) plot.gate = 'root';
+            layout.items.push({...base, plot,
               sample: typeof item.sample === 'string' && entryIds && !entryIds.has(item.sample) ? 'current' : (item.sample || 'current'),
               title: typeof item.title === 'string' ? item.title : '',
-              missingGate: typeof item.missingGate === 'string' ? item.missingGate : undefined,
+              missingGate: !falseRootWarning && typeof item.missingGate === 'string' ? item.missingGate : undefined,
               showGate: item.showGate !== false, showPercent: item.showPercent !== false, style: rawStyle(item.style)});
           } else if (item.kind === 'stat') {
             layout.items.push({...base, gate: typeof item.gate === 'string' ? item.gate : 'root',
@@ -23967,11 +24006,18 @@ function tableSourceScope(sample){
  if((n!==null&&total!==null&&n<total)||scope==='subset'||scope==='sampled')return 'sampled';
  return (n!==null&&n===total)||scope==='all'?'all':'unknown';
 }
-async function tableData(context=tableContext(),isCurrent=()=>true){
- const cs=context.columns,data=[],countMetrics=['count','percent_parent','percent_total'];
+function csvGateColumns(plan){
+ const gates=(plan?.gates||[]).filter(g=>!g.ui_internal);
+ const markerGate=(marker,fallback)=>gates.find(g=>g.id.toUpperCase()===marker)?.id||fallback;
+ return ['root','Gate 1','Gate 2',markerGate('BFP','Gate 3'),markerGate('GFP','Gate 4')]
+  .map((gate,i)=>({gate,metric:i===0?'count':'percent_parent'}));
+}
+async function tableData(context=tableContext(),isCurrent=()=>true,columnsForPlan=()=>context.columns){
+ const data=[],countMetrics=['count','percent_parent','percent_total'];
  for(const s of context.entries){
   if(!isCurrent())return data;
   const plan=context.plans[s.id],space=plan?statSpace(plan):null,sourceScope=tableSourceScope(s);
+  const cs=columnsForPlan(plan);
   const base={sample:s,space,sourceScope,analysisScope:context.branchId?'subset':sourceScope,analyzedCount:null,
    branchId:context.branchId,runId:context.runId,runGateId:context.runGateId,dataState:plan?.data_state};
   try{
@@ -24360,16 +24406,52 @@ async function exportStatsFigure(kind){
 function setTab(tab){state.ui.drawer=tab;for(const b of document.querySelectorAll('[data-tab]')){const selected=b.dataset.tab===tab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;if(selected)b.scrollIntoView?.({block:'nearest',inline:'nearest'});}$('drawer-content').setAttribute('aria-labelledby','tab-'+tab);syncHistoryButtons();persist();renderDrawer();}
 async function renderDrawer(){const seq=++drawerSeq,tab=state.ui.drawer||'strategy',container=$('drawer-content'),analysis=document.querySelector('.analysis-pane');analysis?.classList.toggle('is-layout-view',tab==='layout');analysis?.classList.toggle('is-data-view',tab==='merged'||tab==='stats');for(const b of document.querySelectorAll('[data-tab]')){b.setAttribute('aria-selected',String(b.dataset.tab===tab));b.tabIndex=b.dataset.tab===tab?0:-1;}container.setAttribute('aria-labelledby','tab-'+tab);if(tab!=='strategy')disposeFullGateTree();if(tab==='layout'){if(!layoutController)return;layoutController.mount(container);return;}layoutController?.unmount();if(tab==='merged'){if(!container.querySelector('.merge-analysis'))container.replaceChildren();mergeController?.mount(container);return;}mergeController?.unmount();if(tab==='stats'){await renderStats(seq,container);return;}if(drag||state.ui.noSample||(!reply&&!activeUmapView&&!state.ui.sampleId))return;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===tab));if(tab==='strategy'){await renderFullGateTree(seq);return;}if(tab==='table'){container.innerHTML='<p class="small muted">正在计算各样本统计…</p>';const context=tableContext(),rows=await tableData(context,()=>seq===drawerSeq);if(seq!==drawerSeq)return;const cs=context.columns;container.innerHTML=`<div class="drawer-actions"><button id="table-add">添加统计列</button><button id="table-csv">下载 CSV</button><button id="table-copy" type="button" command="--copy-tsv" commandfor="drawer-content">复制为 Excel / Prism 表格</button><span>${html(context.space)} 强度空间</span></div><div class="table-wrap" tabindex="0" aria-label="样本统计表"><table><thead><tr><th>样本</th>${cs.map((c,i)=>`<th>${html(columnTitle(c))}<button data-remove-column="${i}" aria-label="删除 ${html(columnTitle(c))} 列">×</button></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr title="${html(r.error)}"><td>${html(r.sample.name)}${r.sample.event_count<r.sample.total_count?' *':''}</td>${r.values.map(v=>`<td>${number(v,4)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="table-note">* 表示抽样估计。空值是未定义或计算失败，不代表 0；详细原因在导出的 error 列。强度统计不使用 Logicle 等显示变换值。事件不是生物学重复。</p>`;$('table-add').onclick=openColumn;$('table-csv').onclick=()=>exportTable('csv');if(!('CommandEvent' in window))$('table-copy').onclick=()=>exportTable('copy');container.querySelectorAll('[data-remove-column]').forEach(b=>b.onclick=()=>{if(!state.ui.tableColumns.length)state.ui.tableColumns=defaultColumns();state.ui.tableColumns.splice(Number(b.dataset.removeColumn),1);persist();renderDrawer();});return;}
 if(tab==='batch'){await renderBatch(seq,container);return;}}
+async function exportBatchGrid(holder, scopeLabel){
+ const tiles=[...holder.children];
+ if(!tiles.length)throw new Error('当前批量检查没有图可导出');
+ const captions=tiles.map(tile=>[
+  tile.dataset.sampleName,
+  tile.querySelector('.batch-population-count').textContent,
+  ...[...tile.querySelectorAll('.batch-gate-counts li')].map(item=>[...item.children].map(part=>part.textContent).filter(Boolean).join(' · '))
+ ].filter(Boolean));
+ const cols=Math.min(tiles.length, tiles.filter(tile=>tile.offsetTop===tiles[0].offsetTop).length||1);
+ const rows=Math.ceil(tiles.length/cols), cellWidth=420, plotHeight=300, gap=18, lineHeight=23, header=54;
+ const rowHeights=Array.from({length:rows},(_,r)=>plotHeight+32+lineHeight*Math.max(...captions.slice(r*cols,(r+1)*cols).map(lines=>lines.length)));
+ const width=cols*(cellWidth+gap)+gap, height=header+gap+rowHeights.reduce((sum,value)=>sum+value+gap,0);
+ const scale=Math.min(1,8192/Math.max(width,height),Math.sqrt(20_000_000/(width*height)));
+ const output=document.createElement('canvas');output.width=Math.floor(width*scale);output.height=Math.floor(height*scale);
+ const ctx=output.getContext('2d');ctx.scale(scale,scale);
+ const isDark=dark();ctx.fillStyle=isDark?'#10151b':'#fff';ctx.fillRect(0,0,width,height);
+ ctx.fillStyle=isDark?'#edf2f7':'#15202b';ctx.font='bold 22px system-ui';ctx.textBaseline='top';ctx.fillText(scopeLabel,gap,gap,width-2*gap);
+ let top=header;
+ for(let row=0;row<rows;row++){
+  for(let col=0;col<cols;col++){
+   const index=row*cols+col,tile=tiles[index];if(!tile)break;
+   const x=gap+col*(cellWidth+gap),source=tile.querySelector('canvas');
+   ctx.strokeStyle=isDark?'#536171':'#ccd5dd';ctx.strokeRect(x,top,cellWidth,rowHeights[row]);
+   if(tile.dataset.plotReady==='true'){
+    const ratio=Math.min((cellWidth-16)/source.width,plotHeight/source.height);
+    const w=source.width*ratio,h=source.height*ratio;
+    ctx.drawImage(source,x+(cellWidth-w)/2,top+8+(plotHeight-h)/2,w,h);
+   }
+   captions[index].forEach((caption,line)=>{ctx.font=line?'15px system-ui':'bold 17px system-ui';ctx.fillText(caption,x+12,top+plotHeight+16+line*lineHeight,cellWidth-24);});
+  }
+  top+=rowHeights[row]+gap;
+ }
+ const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));
+ if(!blob)throw new Error('无法生成批量检查 PNG');
+ download(blob,'image/png','批量检查-'+scopeLabel.replace(/[\\/:*?"<>|]/g,'_')+'.png');
+}
 async function renderBatch(seq,container){
  const cfg=clone(capturePlot()),plan=clone(analysisPlan()),branch=activeBranch(),groupId=WS.activeGroup(state).id,run=cfg.kind==='umap'?(state.embeddings||[]).find(r=>r.id===cfg.runId):null;
  const groupName=WS.activeGroup(state).name,gateLabel=cfg.kind==='umap'?(run?.name||'降维运行'):(cfg.gate&&cfg.gate!=='root'?cfg.gate:'全部事件'),scopeLabel=[groupName,gateLabel].filter(Boolean).join(' · ');
- container.innerHTML='<div class="batch-scope-row"><span class="batch-scope"></span></div><div class="batch-grid"></div>';container.querySelector('.batch-scope').textContent=scopeLabel;const holder=container.querySelector('.batch-grid');
+ container.innerHTML='<div class="batch-scope-row"><span class="batch-scope"></span> <button type="button" class="batch-export-png" disabled>导出整组 PNG</button></div><div class="batch-grid"></div>';container.querySelector('.batch-scope').textContent=scopeLabel;const holder=container.querySelector('.batch-grid'),exportButton=container.querySelector('.batch-export-png');
  let batchDrag=null;
  const settleOrder=(id,beforeId)=>{for(const tile of Array.from(holder.children))tile.classList.remove('drop-before','drop-after','is-dragging');const tile=[...holder.children].find(n=>n.dataset.entry===id);if(!tile)return;holder.insertBefore(tile,beforeId?[...holder.children].find(n=>n.dataset.entry===beforeId)||null:null);};
  const moveTile=(id,beforeId)=>{if(beforeId===id)return false;if(!moveEntryBefore(id,beforeId))return false;settleOrder(id,beforeId);return true;};
  for(const entry of groupSamples()){
   if(seq!==drawerSeq)return;const button=document.createElement('button');button.type='button';button.className='strategy-tile';button.innerHTML='<span class="tile-plot"><canvas aria-hidden="true"></canvas></span><span class="tile-caption"><strong></strong></span>';
-  const sampleName=entry.name.replace(/\.fcs$/i,'');button.querySelector('strong').innerHTML=entryNameMarkup(sampleName);button.title=sampleName+' — '+scopeLabel;
+  const sampleName=entry.name.replace(/\.fcs$/i,'');button.dataset.sampleName=sampleName;button.querySelector('strong').innerHTML=entryNameMarkup(sampleName);button.title=sampleName+' — '+scopeLabel;
   const caption=document.createElement('span');caption.className='batch-population-count';button.querySelector('.tile-caption').append(caption);holder.append(button);
   button.dataset.entry=entry.id;button.draggable=true;button.setAttribute('aria-roledescription','可拖动排序，Alt+左右方向键调整顺序');
   const tileHalf=event=>{const box=button.getBoundingClientRect();return event.clientX>=box.left+box.width/2;};
@@ -24391,10 +24473,18 @@ async function renderBatch(seq,container){
     resizeCanvas(c,w,h);const opts=ordinaryPlotOptions(entry,entryPlan,cfg,data,{width:w,height:h,title:'',subtitle:'',compact:true,preview:true,highlight:null}),map=Plot.draw(c.getContext('2d'),w,h,opts);
     contextualGates(c.getContext('2d'),map,cfg,entry,entryPlan,data,{labels:true,labelFont:11});batchPopulationCaption(button,caption,next,data.counts,entryPlan);
    }
+   button.dataset.plotReady='true';
    button.onclick=()=>{if(seq!==drawerSeq)return;loadPanel(next,boardController?.activePanel());};
   }catch(error){caption.textContent='不可用';button.title=error.message;button.disabled=true;}
   await yieldUI();
  }
+ if(seq!==drawerSeq)return;
+ exportButton.disabled=!holder.querySelector('[data-plot-ready="true"]');
+ exportButton.onclick=async()=>{
+  exportButton.disabled=true;
+  try{await exportBatchGrid(holder,scopeLabel);}catch(error){message(error.message,true);}
+  finally{if(seq===drawerSeq)exportButton.disabled=false;}
+ };
 }
 // A quadrant group is visible in the tree only when it is actually used: the
 // active population, or a sector that already has child gates. Unused sectors
@@ -24644,15 +24734,16 @@ async function exportTable(mode){
     state.workspace?.entries?.filter(entry=>entry.groupId===group?.id),run,
     branch?(stagedGateModels.get(branch.runId)||state.embeddingGates?.[branch.runId]):null,meta.samples]);
   };
-  const context=tableContext(),stamp=signature(),filename=safeFilename()+'_statistics.csv';
+  const context=tableContext(),stamp=signature(),filename=safeFilename()+(mode==='csv-full'?'_statistics_full.csv':'_statistics.csv');
   if(!context.entries.length)throw new Error('当前分组没有可导出的统计样本');
-  const rows=await tableData(context,current);
+  const rows=await tableData(context,current,mode==='csv'?csvGateColumns:undefined);
   if(!current()||signature()!==stamp||rows.length!==context.entries.length)throw new Error('导出期间样本或统计方案已改变，请重新导出');
   if(!rows.some(row=>row.analyzedCount!==null))throw new Error('没有可导出的统计结果'+(rows[0]?.error?'：'+rows[0].error:''));
   const sep=mode==='copy'?'\t':',';
   const header=['group','entry_id','sample','source_id','analysis_copy','embedded_events','total_events','sampled','space',
    'source_scope','analysis_input_scope','analyzed_events','branch_id','run_id','run_gate_id','group_id','source_sha256','data_state','report_id',...context.titles,'error'];
-  const matrix=[header,...rows.map(r=>{
+  const matrix=mode==='csv'?[['group','sample','全部事件 / 事件数','Gate 1 / % 父门','Gate 2 / % 父门','BFP','GFP'],
+   ...rows.map(r=>[r.sample.groupName,r.sample.name,...r.values])]:[header,...rows.map(r=>{
    const s=r.sample;
    return [s.groupName,s.id,s.name,s.sourceId,s.isCopy,tableEventCount(s.event_count),tableEventCount(s.total_count),
     r.sourceScope==='unknown'?null:r.sourceScope==='sampled',r.space,r.sourceScope,r.analysisScope,r.analyzedCount,r.branchId,r.runId,r.runGateId,
@@ -24787,7 +24878,7 @@ async function exportAction(kind){try{
  if(kind==='plan')download(JSON.stringify(buildPlan(),null,2),'application/json',safeFilename()+'_plan.json');
  else if(kind==='workspace')download(JSON.stringify(WS.bundle(snapshot(),meta,{version:2}),null,2),'application/json',safeFilename()+'_workspace.json');
  else if(kind==='html'||kind==='html-archive')saveWorkbench(kind==='html-archive');
- else if(kind==='csv')await exportTable('csv');else if(kind==='strategy')await exportStrategy();else await exportFigure(kind);
+ else if(kind==='csv'||kind==='csv-full')await exportTable(kind);else if(kind==='strategy')await exportStrategy();else await exportFigure(kind);
 }catch(e){message('导出失败：'+e.message,true);}}
 function sourceDialog(){const sampled=meta.samples.filter(s=>s.event_count<s.total_count);$('source-content').innerHTML=`<p><strong>${meta.samples.length} 个样本</strong>；${nf.format(meta.samples.reduce((a,s)=>a+s.event_count,0))} 个内嵌事件。${sampled.length?'其中 '+sampled.length+' 个样本经过固定种子抽样。':'全部样本全量内嵌。'}</p><p>每个门和统计使用全部内嵌事件；抽样数据的数字是估计。需要正式全量结果时，导出全部分组方案，再运行 <code>facs.py workspace-analyze</code>，按每个条目的来源和所属组分别复算。当前组 plan.json 仅适用于该组列出的原 FCS。原始文件不会被修改。</p><p>补偿：${html(JSON.stringify(state.plan.compensation))}；数据状态：${html(state.plan.data_state)}。raw 是 FlowKit 采集预处理后的值。强度使用 ${statSpace()} 空间，不在 Logicle 显示坐标上算 MFI。</p><p>创建时间 ${html(meta.created_utc)}。所有脚本和事件内嵌，不上传、不依赖 CDN。HTML 包含事件数据，分享该文件即分享数据。</p>${(meta.warnings||[]).map(w=>`<p>${html(w)}</p>`).join('')}${(meta.failures||[]).length?'<p class="form-error">部分输入失败：'+html(JSON.stringify(meta.failures))+'</p>':''}${meta.samples.map(s=>`<details><summary>${html(s.name)}：${nf.format(s.event_count)} / ${nf.format(s.total_count)}</summary><p>${html(s.source?.path||'')}</p><pre>SHA256 ${html(s.source?.sha256||'')}\n${html(JSON.stringify({channels:s.channels.map(c=>({pnn:c.pnn,pns:c.pns,dtype:c.dtype})),spillover:s.spillover,labels:s.labels},null,2))}</pre></details>`).join('')}`;$('source-dialog').showModal();}
 document.addEventListener('command',e=>{if(e.command==='--copy-tsv')exportTable('copy');},true);

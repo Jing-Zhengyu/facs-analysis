@@ -18,6 +18,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'report'
 CASES = (
+    'batch.png-preserves-the-sample-prefix-separator',
+    'table.exports-seven-columns-and-full-statistics',
     'navigation.sibling-definition-axes-ranges',
     'navigation.return-full-view-and-retain-tool',
     'navigation.definition-is-not-overwritten-by-visit',

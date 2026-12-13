@@ -236,13 +236,16 @@
     } else for (const file of listed) output.push({file, relativePath: file.webkitRelativePath || ''});
     return output;
   }
+  const experimentGroupName = /^(.*_Experiment_Group_)(?:\d+(?:\(\d+\))?|NTC(?:-STAIN)?)\.fcs$/i;
   // Longest substring shared by every staged name (case-insensitive), returned
   // with the first name's casing. Hits shorter than 4 characters are ignored so
   // the opt-in clean-up cannot eat meaningful characters by accident.
   function sharedNamePart(names) {
     // Compare base names only: ".fcs" is shared by every file and would win otherwise.
-    const values = [...new Set(names.filter(Boolean).map(name => String(name).replace(/\.fcs$/i, '')))];
-    if (values.length < 2) return '';
+    const originals = [...new Set(names.filter(Boolean).map(String))];
+    if (originals.length < 2) return '';
+    const values = [...new Set(originals.map(name => experimentGroupName.exec(name)?.[1] || name.replace(/\.fcs$/i, '')))];
+    if (values.length === 1 && !originals.every(name => experimentGroupName.test(name))) return '';
     const first = values[0], lower = first.toLowerCase(), folded = values.map(name => name.toLowerCase());
     let best = '';
     for (let start = 0; start < lower.length; start++) {
@@ -461,7 +464,7 @@
     function importName(name, strip, shared) {
       const base = name.replace(/\.fcs$/i, '');
       const suffix = name.slice(base.length);
-      const stem = strip ? base.replace(/_\d+$/, '') || base : base;
+      const stem = strip && !experimentGroupName.test(name) ? base.replace(/_\d+$/, '') || base : base;
       return withoutSharedPart(stem, shared) + suffix;
     }
     function prefixedCopyName(stage, used, row, stem) {
@@ -481,12 +484,10 @@
       }
       return max + 1;
     }
-    // Imported names carry the file's own trailing index (…_002.fcs). The
-    // confirmation dialog defaults to dropping it; re-running this pass keeps
-    // prefixes stable and still avoids colliding with already registered names.
+    // Preserve source indices by default and keep assigned prefixes stable.
     function nameStaged(stage) {
       const existing = new Set([...stage.meta.samples, ...stage.state.workspace.entries].map(row => String(row.name || '').toLowerCase()));
-      const strip = stage.stripIndex !== false;
+      const strip = stage.stripIndex === true;
       const shared = stage.sharedPart ?? (stage.stripCommon === true ? sharedNamePart(stage.rows.map(row => row.fileName)) : '');
       for (const row of stage.rows) {
         const stem = importName(row.fileName, strip, shared);
@@ -587,8 +588,9 @@
     function fileOptions(item, signal) {
       return {name: item.file.name, relativePath: item.relativePath || '', signal, maxBytes: budget};
     }
-    async function readDescriptor(item, stage) {
-      const options = fileOptions(item, stage.signal);
+    async function readDescriptor(item, stage, remaining = budget) {
+      if (item.file.size > remaining) fail(item.file.name + '：剩余导入预算不足，请分批导入。');
+      const options = {...fileOptions(item, stage.signal), maxBytes: remaining};
       if (typeof item.file.slice === 'function' && typeof parser.readMetadata === 'function') {
         const result = await parser.readMetadata(item.file, options); guard(stage);
         return {sample: result.sample, byteCost: result.byteCost};
@@ -673,21 +675,33 @@
         const stage = newStage(options, options.keepSession === true && !!options.groupId);
         const items = orderedItems(files);
         if (!items.length) fail('no files were selected');
-        let used = 0;
+        const channelSelectionBudget = 64 * 1024 * 1024;
+        let blockBytes = 0, selectionBytes = 0, keepColumns = true;
         for (const item of items) {
           if (!checkFile(item.file)) { stage.ignored.push(item.file.name); continue; }
-          const descriptor = await readDescriptor(item, stage);
+          const descriptor = await readDescriptor(item, stage, budget - blockBytes - selectionBytes);
           const chosen = options.channels || preselected(descriptor.sample, stage.peers);
           stage.destination.peers = [...stage.peers, ...stage.rows.map(row => row.sample)];
-          const row = await prepareRow({...item, descriptor}, chosen, stage, {eager: true, remaining: budget - used});
-          stage.rows.push(row); stage.plan ||= row.plan; used += row.byteCost;
+          const row = await prepareRow({...item, descriptor}, chosen, stage, {eager: true, remaining: budget - blockBytes - selectionBytes});
+          blockBytes += (row.block?.length || 0) * 2;
+          const columnBytes = (row.columns || []).reduce((total, column) => total + column.byteLength, 0);
+          if (keepColumns && (selectionBytes + columnBytes > channelSelectionBudget ||
+              blockBytes + selectionBytes + columnBytes > budget)) {
+            keepColumns = false;
+            selectionBytes = 0;
+            for (const previous of stage.rows) delete previous.columns;
+          }
+          if (blockBytes > budget) fail('全量事件压缩数据超过本批暂存预算，请分批导入。');
+          if (keepColumns) selectionBytes += columnBytes;
+          else delete row.columns;
+          stage.rows.push(row); stage.plan ||= row.plan;
         }
         guard(stage);
         if (!stage.rows.length) fail('no FCS files found in selection');
-        stage.selectable = stage.rows.some(row => row.columns) && stage.rows.reduce((n, row) => n + (row.columns ? row.byteLength : 0), 0) <= 64 * 1024 * 1024;
+        stage.selectable = keepColumns && stage.rows.some(row => row.columns);
         if (!stage.selectable) for (const row of stage.rows) delete row.columns;
         stage.prefixStart = Number.isInteger(options.prefixStart) ? options.prefixStart : nextPrefixStart(stage.meta, stage.state);
-        stage.stripIndex = options.stripSampleIndex !== false;
+        stage.stripIndex = options.stripSampleIndex === true;
         stage.stripCommon = options.stripCommon === true;
         stage.autoGroupName = !options.groupName;
         stage.groupName = options.groupName || '';
@@ -804,7 +818,7 @@
         const strip = document.createElement('input'); strip.type = 'checkbox'; strip.id = 'fcs-import-strip-index'; strip.checked = session.stripIndex;
         const common = document.createElement('input'); common.type = 'checkbox'; common.id = 'fcs-import-strip-common';
         common.checked = !!session.sharedPart && session.stripCommon; common.disabled = !session.sharedPart;
-        for (const [input, text] of [[strip, '删除样品名末尾的 _001、_002 等编号'],
+        for (const [input, text] of [[strip, '删除原文件名末尾的数字编号（保留 Experiment_Group 样本编号）'],
           [common, session.sharedPart ? '删除样品名中相同的部分（' + session.sharedPart + '）' : '删除样品名中相同的部分（本批次未检测到）']]) {
           const label = document.createElement('label'); label.className = 'fcs-import-option'; label.append(input, text); dialog.appendChild(label);
         }
@@ -956,7 +970,8 @@
         if (!first) fail(session.items.map(item => item.file.name + '：' + item.error).join('\n'));
         guard(initial);
         session.prefixStart = Number.isInteger(options.prefixStart) ? options.prefixStart : nextPrefixStart(initial.meta, initial.state);
-        session.stripIndex = options.stripSampleIndex !== false && options.stripIndex !== false;
+        session.stripIndex = options.stripSampleIndex !== false && options.stripIndex !== false &&
+          (options.stripSampleIndex === true || options.stripIndex === true);
         session.stripCommon = options.stripCommon === true;
         session.sharedPart = sharedNamePart(session.items.filter(item => item.status === 'pending').map(item => item.file.name));
         const interactive = document && options.confirm !== false;

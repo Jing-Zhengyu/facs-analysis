@@ -629,7 +629,7 @@ def test_metadata_first_batch_selection_names_spill_and_retry(tmp_path):
     assert result['afterRetry'] == {'running': False, 'total': 4, 'imported': 2, 'processed': 4}
     assert result['counters']['decodes'] == ['PREFIX_alpha_001.fcs', 'PREFIX_beta_002.fcs', 'PREFIX_beta_002.fcs']
     assert result['counters']['packs'] == 3  # Exactly once for each attempt that decodes.
-    assert [entry['name'] for entry in result['entries']] == ['001_alpha.fcs', '002_beta.fcs']
+    assert [entry['name'] for entry in result['entries']] == ['001_alpha_001.fcs', '002_beta_002.fcs']
     assert [commit['activate'] for commit in result['commits']] == [True, False]
     assert len({commit['batchId'] for commit in result['commits']}) == 1
     assert result['plan']['compensation'] == 'embedded'

@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>FACS 离线工作台</title>
 <style>:root{color-scheme:light dark;--bench:light-dark(#eef1f4,#141c23);--paper:light-dark(#fff,#1e2933);--line:light-dark(#d6dfe6,#354654);--line-strong:light-dark(#848c93,#617382);--accent:light-dark(#0074a6,#63c6ed);--accent-hover:light-dark(#006596,#6bd6ff);--tint:light-dark(#e6f3f9,#183c4d);--warn:light-dark(#8f5906,#edbd62);--danger:light-dark(#b1323e,#ff929b);line-height:1.5;color:var(--ink);background:var(--bench)}
-:root:has(>head>meta[name="color-scheme"][content="light"]){color-scheme:light}:root:has(>head>meta[name="color-scheme"][content="dark"]){color-scheme:dark}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{min-height:32px;min-width:30px;border:1px solid var(--line);border-radius:5px;background:var(--paper);padding:5px 11px;cursor:pointer;white-space:nowrap;line-height:1.3}button.primary{background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#102733);font-weight:650}button.quiet-button{background:transparent;border-color:transparent;color:var(--muted)}button.danger{color:var(--danger)}button:disabled,button[aria-disabled="true"]{opacity:.4;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input,select,textarea{border:1px solid var(--line-strong);background:var(--paper);border-radius:4px;min-height:32px;padding:5px 8px;min-width:0;max-width:100%}input[type="checkbox"]{min-height:auto;accent-color:var(--accent)}input[type="color"]{padding:3px;width:100%}input[type="range"]{accent-color:var(--accent);padding:0}textarea{resize:vertical;font-family:var(--font);font-variant-numeric:tabular-nums}h1,h2,h3,p{margin:0}h1{font-size:18px;}h2{font-size:14px;}h3{font-size:13px;}.muted,.small{color:var(--muted)}.small{font-size:12px}.tabular,strong,td,th{font-variant-numeric:tabular-nums}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}[hidden]{display:none!important}.badge{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:3px 7px;white-space:nowrap}.restore-banner{display:flex;gap:12px;align-items:center;justify-content:center;background:var(--tint);padding:8px;border-bottom:1px solid var(--line)}.workbench{display:grid;margin:0 auto;min-height:calc(100vh - 108px)}.samples-pane,.populations-pane{background:var(--paper);min-width:0}.samples-pane{border-right:1px solid var(--line);display:flex;flex-direction:column}.pane-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:12px 16px}.pane-heading>span{color:var(--muted)}.search-wrap{padding:0 12px 12px;display:block}.search-wrap input{width:100%;font-size:12px;background:var(--bench)}.sample-list{overflow:auto;max-height:67vh}.sample-row{border:0;border-left:3px solid transparent;border-radius:0;width:100%;padding:11px 12px 11px 13px;text-align:left;display:block;background:transparent;position:relative}.sample-row.active{background:var(--tint);border-left-color:var(--accent)}.sample-row .sample-name{display:block;font-weight:580;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sample-row small{display:flex;justify-content:space-between;gap:6px;color:var(--muted);margin-top:4px}.sample-row .sampled{color:var(--warn)}.sample-row.active .sample-name{color:var(--accent)}.sample-footer{padding:20px 16px 14px;margin-top:auto;color:var(--muted);border-top:1px solid var(--line)}.sample-footer>span{font-size:12px;font-weight:600}.sample-footer p{margin-top:8px;line-height:1.8}.view-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted)}#breadcrumbs{display:flex;align-items:center;gap:4px;flex-wrap:wrap}#breadcrumbs button{border:0;background:transparent;padding:3px 4px;min-height:28px;color:var(--muted)}#breadcrumbs button:last-child{color:var(--ink);font-weight:650}#breadcrumbs .crumb-divider{color:var(--muted);opacity:.65}.plot-toolbar{border:1px solid var(--line);border-radius:7px 7px 0 0;}#gate-tools,#gate-tools [role="group"]{display:flex;align-items:center;gap:3px}#gate-tools{gap:6px;}#gate-tools button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;border-color:transparent;min-height:47px}#gate-tools button[aria-pressed="true"]{background:var(--tint);border-color:var(--accent);color:var(--accent)}#gate-tools svg{stroke:currentColor;stroke-width:1.3;fill:none;stroke-linejoin:round}#gate-tools [data-tool="select"] svg{fill:currentColor;stroke:none}#gate-tools [role="separator"]{height:25px;border-left:1px solid var(--line);margin:0 2px}#reset-view{font-size:11px;padding:4px 6px}#clear-gates{margin-inline-start:16px;font-size:11px;padding:4px 8px;border:1px solid color-mix(in srgb,var(--danger) 50%,transparent);border-radius:5px;color:var(--danger);background:transparent}.plot-options{display:flex;align-items:center;border:1px solid var(--line);border-top:0;background:var(--paper);min-height:42px;}.plot-options label{display:flex;align-items:center;gap:6px}.plot-options select{border-color:transparent;padding:2px 18px 2px 4px;background:transparent}.backgate-control{margin-left:auto;white-space:nowrap}.backgate-control input{margin:0}#render-time{white-space:nowrap}.plot-container{position:relative;border-inline:1px solid var(--line);background:var(--paper);isolation:isolate}.plot-container canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#gate-canvas{touch-action:none;outline-offset:-4px;cursor:crosshair}#gate-canvas[data-tool="select"]{cursor:default}.plot-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--paper);font-size:13px;color:var(--muted);z-index:2}.plot-error{position:absolute;inset:25% 12%;padding:20px;background:var(--paper);border:1px solid var(--danger);color:var(--danger);z-index:3;overflow:auto}#precise-new{margin-left:auto;font-size:11px;padding:4px 5px}.plot-footnote{display:flex;justify-content:space-between;align-items:center;}#sampling-note.is-sampled{color:var(--warn)}#cursor-readout{white-space:nowrap}.gate-tooltip{position:absolute;z-index:4;background:var(--ink);color:var(--paper);font-size:11px;padding:6px 9px;border-radius:4px;pointer-events:none;box-shadow:0 2px 10px #0002;max-width:250px;white-space:pre-line}.populations-pane{border-left:1px solid var(--line)}.gate-tree{max-height:340px;overflow:auto;padding:0 0 8px}.gate-row{display:flex;align-items:center;border:0;border-left:3px solid transparent;border-radius:0;width:100%;text-align:left;padding:8px 13px 8px calc(12px + var(--level)*13px);background:transparent;}.gate-row.active{background:var(--tint);border-left-color:var(--accent)}.gate-row .gate-swatch{width:7px;height:7px;border-radius:2px;flex:none}.gate-row .gate-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gate-row .gate-freq{font-variant-numeric:tabular-nums;text-align:right;min-width:45px}.gate-row.error{color:var(--danger)}.gate-actions{display:flex;gap:5px;padding:9px 13px 13px;border-bottom:1px solid var(--line)}.gate-actions button{flex:1;padding:4px 5px}.population-stats>.pane-heading{padding-bottom:6px;align-items:start;flex-wrap:wrap}.population-stats .pane-heading select{padding:2px}.count-grid{display:grid;grid-template-columns:1fr 1fr;padding:0 16px 18px;gap:10px}.count-grid span{display:block;color:var(--muted);margin-bottom:3px}.count-grid strong{display:block;font-weight:620;letter-spacing:-.6px;line-height:1.25}.channel-stat-label{display:block;color:var(--muted);padding:0 16px 8px}.channel-stat-label select{width:100%;margin-top:5px;font-size:11px}.intensity-stats{padding:0 16px}.metric-row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);}.metric-row dd{margin:0;font-variant-numeric:tabular-nums}.metric-extra{margin-top:8px}.metric-extra summary{color:var(--muted);cursor:pointer}#stat-space-note{padding:10px 16px;}.wide-button{margin:0 16px 16px;width:calc(100% - 32px);}.pane-note{padding:14px 16px;border-top:1px solid var(--line);line-height:1.9}.results-drawer{border-top:1px solid var(--line);margin-top:2px}.drawer-tabs{display:flex;gap:22px;min-height:43px;align-items:stretch}.drawer-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted)}.drawer-tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:650}#drawer-content{min-height:150px;padding-top:12px}.strategy-tile{width:210px;flex:none;padding:0;overflow:hidden;text-align:left;border-color:var(--line);background:var(--paper)}.strategy-tile canvas{width:208px;height:164px;display:block}.tile-caption{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border-top:1px solid var(--line);font-size:11px}.tile-plot{position:relative;display:block}.tile-caption strong{display:block;max-inline-size:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35}.strategy-tile .tile-count{position:absolute;inset-block-end:6px;inset-inline-start:6px;z-index:1;max-inline-size:calc(100% - 12px);padding:2px 7px;border-radius:4px;font-size:11px;line-height:1.5;font-weight:500;font-variant-numeric:tabular-nums;color:CanvasText;background:color-mix(in srgb,Canvas 86%,transparent);border:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}.strategy-tile .tile-count:empty{display:none}.strategy-tile{position:relative}.tile-caption>span{font-size:10px;color:var(--muted)}
+:root:has(>head>meta[name="color-scheme"][content="light"]){color-scheme:light}:root:has(>head>meta[name="color-scheme"][content="dark"]){color-scheme:dark}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{min-height:32px;min-width:30px;border:1px solid var(--line);border-radius:5px;background:var(--paper);padding:5px 11px;cursor:pointer;white-space:nowrap;line-height:1.3}button.primary{background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#102733);font-weight:650}button.quiet-button{background:transparent;border-color:transparent;color:var(--muted)}button.danger{color:var(--danger)}button:disabled,button[aria-disabled="true"]{opacity:.4;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input,select,textarea{border:1px solid var(--line-strong);background:var(--paper);border-radius:4px;min-height:32px;padding:5px 8px;min-width:0;max-width:100%}input[type="checkbox"]{min-height:auto;accent-color:var(--accent)}input[type="color"]{padding:3px;width:100%}input[type="range"]{accent-color:var(--accent);padding:0}textarea{resize:vertical;font-family:var(--font);font-variant-numeric:tabular-nums}h1,h2,h3,p{margin:0}h1{font-size:18px;}h2{font-size:14px;}h3{font-size:13px;}.muted,.small{color:var(--muted)}.small{font-size:12px}.tabular,strong,td,th{font-variant-numeric:tabular-nums}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}[hidden]{display:none!important}.badge{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:3px 7px;white-space:nowrap}.restore-banner{display:flex;gap:12px;align-items:center;justify-content:center;background:var(--tint);padding:8px;border-bottom:1px solid var(--line)}.workbench{display:grid;margin:0 auto;min-height:calc(100vh - 108px)}.samples-pane,.populations-pane{background:var(--paper);min-width:0}.samples-pane{border-right:1px solid var(--line);display:flex;flex-direction:column}.pane-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:12px 16px}.pane-heading>span{color:var(--muted)}.search-wrap{padding:0 12px 12px;display:block}.search-wrap input{width:100%;font-size:12px;background:var(--bench)}.sample-list{overflow:auto;max-height:67vh}.sample-row{border:0;border-left:3px solid transparent;border-radius:0;width:100%;padding:11px 12px 11px 13px;text-align:left;display:block;background:transparent;position:relative}.sample-row.active{background:var(--tint);border-left-color:var(--accent)}.sample-row .sample-name{display:block;font-weight:580;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sample-row small{display:flex;justify-content:space-between;gap:6px;color:var(--muted);margin-top:4px}.sample-row .sampled{color:var(--warn)}.sample-row.active .sample-name{color:var(--accent)}.sample-footer{padding:20px 16px 14px;margin-top:auto;color:var(--muted);border-top:1px solid var(--line)}.sample-footer>span{font-size:12px;font-weight:600}.sample-footer p{margin-top:8px;line-height:1.8}.view-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted)}#breadcrumbs{display:flex;align-items:center;gap:4px;flex-wrap:wrap}#breadcrumbs button{border:0;background:transparent;padding:3px 4px;min-height:28px;color:var(--muted)}#breadcrumbs button:last-child{color:var(--ink);font-weight:650}#breadcrumbs .crumb-divider{color:var(--muted);opacity:.65}.plot-toolbar{border:1px solid var(--line);border-radius:7px 7px 0 0;}#gate-tools,#gate-tools [role="group"]{display:flex;align-items:center;gap:3px}#gate-tools{gap:6px;}#gate-tools button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;border-color:transparent;min-height:47px}#gate-tools button[aria-pressed="true"]{background:var(--tint);border-color:var(--accent);color:var(--accent)}#gate-tools svg{stroke:currentColor;stroke-width:1.3;fill:none;stroke-linejoin:round}#gate-tools [data-tool="select"] svg{fill:currentColor;stroke:none}#gate-tools [role="separator"]{height:25px;border-left:1px solid var(--line);margin:0 2px}#reset-view{font-size:11px;padding:4px 6px}#clear-gates{margin-inline-start:16px;font-size:11px;padding:4px 8px;border:1px solid color-mix(in srgb,var(--danger) 50%,transparent);border-radius:5px;color:var(--danger);background:transparent}.plot-options{display:flex;align-items:center;border:1px solid var(--line);border-top:0;background:var(--paper);min-height:42px;}.plot-options label{display:flex;align-items:center;gap:6px}.plot-options select{border-color:transparent;padding:2px 18px 2px 4px;background:transparent}.backgate-control{margin-left:auto;white-space:nowrap}.backgate-control input{margin:0}#render-time{white-space:nowrap}.plot-container{position:relative;border-inline:1px solid var(--line);background:var(--paper);isolation:isolate}.plot-container canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#gate-canvas{touch-action:none;outline-offset:-4px;cursor:crosshair}#gate-canvas[data-tool="select"]{cursor:default}.plot-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--paper);font-size:13px;color:var(--muted);z-index:2}.plot-error{position:absolute;inset:25% 12%;padding:20px;background:var(--paper);border:1px solid var(--danger);color:var(--danger);z-index:3;overflow:auto}#precise-new{margin-left:auto;font-size:11px;padding:4px 5px}.plot-footnote{display:flex;justify-content:space-between;align-items:center;}#sampling-note.is-sampled{color:var(--warn)}#cursor-readout{white-space:nowrap}.gate-tooltip{position:absolute;z-index:4;background:var(--ink);color:var(--paper);font-size:11px;padding:6px 9px;border-radius:4px;pointer-events:none;box-shadow:0 2px 10px #0002;max-width:250px;white-space:pre-line}.populations-pane{border-left:1px solid var(--line)}.gate-tree{max-height:340px;overflow:auto;padding:0 0 8px}.gate-row{display:flex;align-items:center;border:0;border-left:3px solid transparent;border-radius:0;width:100%;text-align:left;padding:8px 13px 8px calc(12px + var(--level)*13px);background:transparent;}.gate-row.active{background:var(--tint);border-left-color:var(--accent)}.gate-row .gate-swatch{width:7px;height:7px;border-radius:2px;flex:none}.gate-row .gate-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gate-row .gate-freq{font-variant-numeric:tabular-nums;text-align:right;min-width:45px}.gate-row.error{color:var(--danger)}.gate-actions{display:flex;gap:5px;padding:9px 13px 13px;border-bottom:1px solid var(--line)}.gate-actions button{flex:1;padding:4px 5px}.population-stats>.pane-heading{padding-bottom:6px;align-items:start;flex-wrap:wrap}.population-stats .pane-heading select{padding:2px}.count-grid{display:grid;grid-template-columns:1fr 1fr;padding:0 16px 18px;gap:10px}.count-grid span{display:block;color:var(--muted);margin-bottom:3px}.count-grid strong{display:block;font-weight:620;letter-spacing:-.6px;line-height:1.25}.channel-stat-label{display:block;color:var(--muted);padding:0 16px 8px}.channel-stat-label select{width:100%;margin-top:5px;font-size:11px}.intensity-stats{padding:0 16px}.metric-row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);}.metric-row dd{margin:0;font-variant-numeric:tabular-nums}.metric-extra{margin-top:8px}.metric-extra summary{color:var(--muted);cursor:pointer}#stat-space-note{padding:10px 16px;}.wide-button{margin:0 16px 16px;width:calc(100% - 32px);}.pane-note{padding:14px 16px;border-top:1px solid var(--line);line-height:1.9}.results-drawer{border-top:1px solid var(--line);margin-top:2px}.drawer-tabs{display:flex;gap:22px;min-height:43px;align-items:stretch;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:inline proximity;scroll-padding-inline:8px}.drawer-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);flex:none;scroll-snap-align:start}.drawer-tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:650}#drawer-content{min-height:150px;padding-top:12px}.strategy-tile{width:210px;flex:none;padding:0;overflow:hidden;text-align:left;border-color:var(--line);background:var(--paper)}.strategy-tile canvas{width:208px;height:164px;display:block}.tile-caption{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border-top:1px solid var(--line);font-size:11px}.tile-plot{position:relative;display:block}.tile-caption strong{display:block;max-inline-size:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35}.strategy-tile .tile-count{position:absolute;inset-block-end:6px;inset-inline-start:6px;z-index:1;max-inline-size:calc(100% - 12px);padding:2px 7px;border-radius:4px;font-size:11px;line-height:1.5;font-weight:500;font-variant-numeric:tabular-nums;color:CanvasText;background:color-mix(in srgb,Canvas 86%,transparent);border:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}.strategy-tile .tile-count:empty{display:none}.strategy-tile{position:relative}.tile-caption>span{font-size:10px;color:var(--muted)}
 .batch-scope-row{display:flex;justify-content:flex-end;margin-block-end:8px}.batch-scope{max-inline-size:100%;padding:2px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;line-height:1.5;color:var(--muted);background:color-mix(in srgb,Canvas 86%,transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.empty-help{display:flex;gap:14px;align-items:start;padding:18px 6px;color:var(--muted);font-size:12px;max-width:600px;line-height:1.9}.empty-help svg{width:36px;height:36px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.3}.empty-help strong{display:block;color:var(--ink);margin-bottom:3px;font-size:13px}.batch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.batch-grid .strategy-tile{width:100%;cursor:grab}
 .batch-grid .strategy-tile.is-dragging{opacity:.55}
 .batch-grid .strategy-tile.drop-before{box-shadow:inset 3px 0 0 var(--accent)}
@@ -481,7 +481,7 @@
 .sample-group>summary .group-name,.sample-group>summary .group-name-input,.sample-group.current-group>summary .group-name,.group-label{color:var(--group-ink)}
 .scope-bar>span:first-child{color:var(--muted)}.scope-bar .group-label{color:var(--group-ink)}
 #sample-group,#group-name,[data-merge-field=groupId],#comp-auto-group{color:var(--group-ink)}
-.group-compensated{display:inline-flex;align-items:center;gap:4px;margin-inline-end:auto;padding:2px 7px;border:1px solid color-mix(in srgb,var(--group-ink) 24%,var(--line));border-radius:4px;background:var(--group-tint);color:var(--group-ink);font-size:11px;font-weight:650;line-height:1.35;white-space:nowrap}.group-compensated::before{content:'✓';font-size:11px}
+.group-compensated{display:inline-flex;align-items:center;gap:4px;margin-inline-end:auto;padding:2px 7px;border:1px solid var(--comp-border,color-mix(in srgb,var(--group-ink) 24%,var(--line)));border-radius:4px;background:var(--comp-bg,var(--group-tint));color:var(--comp-ink,var(--group-ink));font-size:11px;font-weight:650;line-height:1.35;white-space:nowrap}.group-compensated::before{content:'✓';font-size:11px}
 #comp-status{max-inline-size:none;flex:none;white-space:nowrap;overflow:visible;text-overflow:clip}
 .population-row-wrap{position:relative;min-inline-size:0}.population-toggle{position:absolute;inset-block-start:50%;inset-inline-start:calc(var(--level,0)*13px);transform:translateY(-50%);z-index:3;inline-size:12px;min-inline-size:12px;block-size:20px;min-block-size:20px;padding:0;border:0;background:transparent;color:var(--muted);font-size:10px;line-height:1;cursor:pointer}.population-toggle:hover{color:var(--accent)}.population-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:3px}.population-guides{position:absolute;inset:0 auto 0 0;z-index:2;pointer-events:none;inline-size:calc(12px + var(--level,0)*13px);overflow:hidden}.population-guides i{position:absolute;inset-block:0;inset-inline-start:calc(15px + var(--guide-level)*13px);border-inline-start:1px dashed var(--hierarchy-guide);opacity:.6}.population-row-wrap .gate-row{position:relative;z-index:1}.population-row-wrap .population-attachments{padding-inline-start:calc(23px + var(--level,0)*13px)}
 .comp-percent-grid .comp-grid-cell.comp-cell-selected{outline:1px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:-2px}.comp-percent-grid .comp-grid-cell:focus-within{outline:2px solid var(--accent);outline-offset:-2px}.comp-preview-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:12px}.comp-preview-actions #comp-apply{margin-inline-start:auto}
@@ -1015,6 +1015,27 @@
   line-height: 1.4;
 }
 .sample-group > summary .group-compensated { padding: 1px 4px; }
+.sample-group > summary > .group-meta { margin-inline-start: auto; justify-content: flex-end; }
+.sample-group > summary .group-meta .group-compensated { margin-inline-end: 0; padding: 1px 7px; }
+.group-gate-count {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 20px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--group-ink) 24%, var(--line));
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.sample-group > summary [data-plan-chip] { cursor: grab; touch-action: none; user-select: none; }
+.sample-group > summary [data-plan-chip]:active { cursor: grabbing; }
+.sample-group > summary [data-plan-chip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sample-group.plan-chip-drop-target { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--tint); }
+.sample-group.plan-chip-drop-reject { outline: 2px dashed var(--danger); outline-offset: -2px; background: light-dark(#fff0f1,#3a1f24); }
 .sample-group > summary small { font-size: 12px; }
 @media (pointer: coarse) {
   .sample-group > summary :is(.group-name, .group-name-input, .group-delete-button, .group-drag-grip) {
@@ -1128,7 +1149,8 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "figure" "sidebar" "results";
   align-items: start;
-  gap: 18px;
+  column-gap: 40px;
+  row-gap: 18px;
   min-inline-size: 0;
 }
 .merge-analysis :is(.merge-figure-pane, .merge-sidebar, .merge-results, .merge-panel-section) {
@@ -1146,6 +1168,17 @@
   display: grid;
   gap: 14px;
   align-content: start;
+}
+.merge-analysis .merge-results > .merge-analysis-advanced {
+  margin-block-start: 6px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--line);
+}
+.merge-analysis .merge-results > :is(.merge-analysis-advanced, .merge-analysis-notes) > h3 {
+  margin-block-end: 4px;
+}
+.merge-analysis .merge-results > .merge-analysis-notes {
+  padding-block-start: 2px;
 }
 .merge-analysis .merge-panel-section {
   display: grid;
@@ -1467,8 +1500,9 @@
 }
 @container merge (width >= 1180px) {
   .merge-analysis .merge-workspace {
-    grid-template-columns: minmax(320px, 520px) minmax(300px, 360px) minmax(300px, 1fr);
+    grid-template-columns: minmax(320px, 460px) minmax(260px, 300px) minmax(300px, 1fr);
     grid-template-areas: "figure sidebar results";
+    column-gap: 64px;
   }
 }
 @media (hover: hover) {
@@ -1771,6 +1805,14 @@ dialog.facs-dialog[data-dialog-edge] * { cursor: var(--facs-dialog-edge-cursor) 
 .analysis-pane:has(.layout-editor)>.results-drawer{display:flex;flex-direction:column;flex:1;min-height:0;margin:0;border-top:0}
 .analysis-pane:has(.layout-editor) .drawer-tabs{flex:none}
 .analysis-pane:has(.layout-editor) #drawer-content{flex:1;min-height:0;height:auto;padding-top:8px}
+/* 统计绘图 / 合并绘图：点击标签后像组图一样接管主区域，直接可用，不需要滚动到下方抽屉。 */
+.analysis-pane.is-data-view{grid-column:2;grid-row:1;padding:0 16px 12px;min-width:0;display:flex;flex-direction:column;min-height:0}
+.analysis-pane.is-data-view>:not(.results-drawer){display:none!important}
+.analysis-pane.is-data-view>.results-drawer{display:flex;flex-direction:column;flex:1;min-height:0;margin:0;border-top:0}
+.analysis-pane.is-data-view .drawer-tabs{flex:none}
+.analysis-pane.is-data-view #drawer-content{flex:1;min-height:0;height:auto;overflow:auto;padding-top:8px}
+@media(max-width:1000px){.analysis-pane.is-data-view{grid-column:2;grid-row:1}}
+@media(max-width:650px){.analysis-pane.is-data-view{grid-column:1;grid-row:auto;min-height:640px}}
 #drawer-content:has(.layout-editor){height:100%;min-height:0}
 .layout-editor{height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr)}
 @media(max-width:1200px){.workbench:has(.layout-editor){grid-template-columns:200px minmax(0,1fr) 245px}}
@@ -2234,6 +2276,85 @@ body.layout-fullscreen-open{overflow:hidden}
 }
 #comparison-board[data-board-focus]>.board-slot{grid-area:1 / 1;block-size:auto;min-block-size:0}
 #comparison-board[data-board-focus]>.board-slot:not([data-panel-active=true]){display:none}
+
+/* 统计绘图：跨分组的描述统计与组间比较。 */
+.stats-view{
+  container-type:inline-size;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  min-inline-size:0;
+  padding:14px;
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:var(--paper);
+  color:var(--ink);
+  font-size:14px;
+  line-height:1.5;
+}
+.stats-workspace{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"figure" "sidebar" "results";column-gap:30px;row-gap:18px;align-items:start;min-inline-size:0}
+.stats-figure-pane{grid-area:figure;display:flex;flex-direction:column;gap:12px;min-inline-size:0}
+.stats-sidebar{grid-area:sidebar;display:flex;flex-direction:column;gap:14px;min-inline-size:0}
+.stats-results{grid-area:results;display:flex;flex-direction:column;gap:14px;min-inline-size:0}
+.stats-sidebar>h3,.stats-figure-pane>h3,.stats-results>h3{margin:0;font-size:14px;line-height:1.45;font-weight:650;color:var(--ink)}
+.stats-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:13px;color:var(--muted)}
+.stats-toolbar label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.stats-toolbar select{min-height:32px;max-inline-size:220px;font-size:13px;padding-inline:6px}
+.stats-toolbar button{font-size:12px;min-height:30px}
+.stats-sidebar .stats-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.stats-sidebar .stats-toolbar label{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px;white-space:normal}
+.stats-sidebar .stats-toolbar select{max-inline-size:none;width:100%}
+.stats-sidebar .stats-check{display:flex;align-items:center;gap:6px}
+.stats-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stats-actions button{font-size:12px;min-height:30px}
+.stats-actions #stats-recalc{grid-column:1/-1}
+.stats-metrics{border:1px solid var(--line);border-radius:6px;padding:7px 8px;margin:0;min-inline-size:0}
+.stats-metrics legend{padding:0 4px;font-size:12px;color:var(--muted)}
+.stats-metric-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px;max-block-size:168px;overflow:auto}
+.stats-metric-check{display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;min-inline-size:0}
+.stats-chart-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-inline-size:0}
+.stats-chart-card{min-inline-size:0}
+.stats-chart-card h4{margin:0 0 4px;font-size:12px;font-weight:650;color:var(--muted)}
+@container (min-width:1000px){.stats-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats-check{gap:4px!important}
+.stats-spacer{flex:1 1 24px}
+.stats-section{padding-block-end:12px;border-block-end:1px solid var(--line)}
+.stats-section:last-child{padding-block-end:0;border-block-end:0}
+.stats-chart{background:transparent;border:0;border-radius:0;padding:0;overflow:hidden;display:flex;justify-content:center}
+.stats-chart svg{display:block;width:100%;max-width:980px;height:auto}
+.stats-warnings{margin:0;padding:9px 12px 9px 28px;border:1px solid light-dark(#e3c48b,#6d5525);background:light-dark(#fff8e8,#2b2415);border-radius:6px;color:var(--ink);font-size:12px;line-height:1.45}
+.stats-section{min-inline-size:0}
+.stats-section h3{margin:0 0 6px;font-size:14px;line-height:1.45;font-weight:650;color:var(--ink)}
+.stats-table-wrap{max-inline-size:100%;max-block-size:min(420px,60vh);overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.stats-table-wrap table{border-collapse:separate;border-spacing:0;inline-size:100%;font-size:12px;min-inline-size:640px}
+.stats-table-wrap caption{padding:7px 10px;text-align:start;font-size:11px;color:var(--muted);background:var(--bench);border-block-end:1px solid var(--line)}
+.stats-table-wrap th,.stats-table-wrap td{padding:5px 9px;border-block-end:1px solid var(--line);text-align:start;vertical-align:middle;white-space:nowrap}
+.stats-table-wrap thead th{position:sticky;inset-block-start:0;z-index:2;background:var(--paper);font-weight:650;color:var(--muted);border-block-end:1px solid var(--line-strong)}
+.stats-table-wrap tbody th{position:sticky;inset-inline-start:0;z-index:1;background:var(--paper);font-weight:600;max-inline-size:220px;overflow:hidden;text-overflow:ellipsis}
+.stats-table-wrap tbody tr:hover th,.stats-table-wrap tbody tr:hover td{background:var(--tint)}
+.stats-table-wrap tbody tr.is-excluded{opacity:.55}
+.stats-table-wrap .stats-significant td,.stats-table-wrap .stats-significant th{background:light-dark(#eef8f1,#183126)}
+.stats-input{min-height:28px;inline-size:100%;min-inline-size:86px;font-size:12px;padding-inline:6px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}
+.stats-note{margin:0;font-size:11px;line-height:1.5;color:var(--muted)}
+@media(pointer:coarse){.stats-toolbar button,.stats-toolbar select,.stats-input{min-height:38px}}
+@container (min-width:760px){
+ .stats-workspace{grid-template-columns:minmax(0,1.55fr) minmax(300px,340px);grid-template-areas:"figure sidebar" "results results";column-gap:40px}
+}
+@container (min-width:1000px){
+ .stats-results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+}
+.stats-results .stats-table-wrap table{min-inline-size:0}
+.stats-results .stats-table-wrap th,.stats-results .stats-table-wrap td{white-space:normal;overflow-wrap:anywhere}
+@container (max-width: 680px){
+ .stats-view{padding:10px}
+ .stats-toolbar{gap:6px}
+ .stats-toolbar label{flex:1 1 calc(50% - 6px)}
+ .stats-toolbar select{flex:1;max-inline-size:none}
+ .stats-spacer{display:none}
+ .stats-chart{padding:4px}
+ .stats-table-wrap table{font-size:11.5px;min-inline-size:560px}
+}
+@media (prefers-reduced-motion: reduce){.stats-view *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -2339,7 +2460,7 @@ body.layout-fullscreen-open{overflow:hidden}
     <div class="plot-footnote"><span id="sampling-note"></span><span id="cursor-readout" class="tabular"></span></div>
     </div>
     <section class="results-drawer" aria-label="结果视图">
-      <div class="drawer-tabs" role="tablist" aria-label="结果视图"><button id="tab-strategy" role="tab" aria-controls="drawer-content" aria-selected="true" data-tab="strategy">圈门树</button><button id="tab-batch" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="batch">批量检查</button><button id="tab-table" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="table">统计表</button><button id="tab-merged" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="merged">合并分析</button><button id="tab-layout" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="layout">组图</button></div>
+      <div class="drawer-tabs" role="tablist" aria-label="结果视图"><button id="tab-strategy" role="tab" aria-controls="drawer-content" aria-selected="true" data-tab="strategy">圈门树</button><button id="tab-batch" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="batch">批量检查</button><button id="tab-table" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="table">统计表</button><button id="tab-stats" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="stats">统计绘图</button><button id="tab-merged" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="merged">合并绘图</button><button id="tab-layout" role="tab" aria-controls="drawer-content" aria-selected="false" data-tab="layout">组图</button></div>
       <div id="drawer-content" role="tabpanel" aria-labelledby="tab-strategy"></div>
     </section>
   </section>
@@ -2355,7 +2476,7 @@ body.layout-fullscreen-open{overflow:hidden}
   </aside>
 </main>
 <footer class="app-footer"><span id="status" role="status" aria-live="polite">正在载入</span><span id="save-status">文件中的版本</span></footer>
-<div id="export-panel" popover="auto" class="action-panel"><h2>保存与导出</h2><button data-export="html"><strong>另存为 HTML</strong><small>只带当前分析引用的事件；适合精简分享</small></button><button data-export="html-archive"><strong>完整归档 HTML</strong><small>保留本报告全部事件来源，包括已从样本栏移除的来源</small></button><button data-export="plan"><strong>当前分析方案 JSON</strong><small>按当前模式导出分组或单样本的门和统计设置</small></button><button data-export="workspace"><strong>全部分组方案 JSON</strong><small>保留分组、逐样本方案与来源引用；需先加载 FCS</small></button><button id="import-plan"><strong>导入分析方案 JSON</strong><small>载入单份方案或工作区；应用前校验来源与通道</small></button><hr><button data-export="csv">当前分组统计 CSV</button><button data-export="png">当前图 PNG（高分辨率）</button><button data-export="svg">当前图 SVG（可含位图）</button><button data-export="strategy">圈门树 SVG（含缩略图）</button></div>
+<div id="export-panel" popover="auto" class="action-panel"><h2>保存与导出</h2><button data-export="html"><strong>另存为 HTML</strong><small>只带当前分析引用的事件；适合精简分享</small></button><button data-export="html-archive"><strong>完整归档 HTML</strong><small>保留本报告全部事件来源，包括已从样本栏移除的来源</small></button><button data-export="plan"><strong>当前分析方案 JSON</strong><small>按当前模式导出分组或单样本的门和统计设置</small></button><button data-export="workspace"><strong>全部分组方案 JSON</strong><small>保留分组、逐样本方案与来源引用；需先加载 FCS</small></button><button id="import-plan"><strong>导入分析方案 JSON</strong><small>载入单份方案或工作区；应用前校验来源与通道</small></button><hr><button data-export="csv">当前分组统计 CSV（BFP/GFP 七列）</button><button data-export="csv-full">完整统计 CSV（按表格列）</button><button data-export="png">当前图 PNG（高分辨率）</button><button data-export="svg">当前图 SVG（可含位图）</button><button data-export="strategy">圈门树 SVG（含缩略图）</button></div>
 
 <input id="plan-file" type="file" accept=".json,application/json" hidden>
 <dialog id="axis-dialog" aria-labelledby="axis-title"><form id="axis-form" novalidate><h2 id="axis-title">坐标轴</h2><p id="axis-preview-status" class="axis-preview-status" role="status" aria-live="polite">只读预览 · 尚未应用</p><label>通道<select id="axis-channel" class="channel-select" autofocus></select></label><label>显示刻度<select id="axis-scale"><option value="linear">线性</option><option value="logicle">Logicle（含负值）</option><option value="log10">对数 log10(x + offset)</option><option value="asinh">arcsinh</option></select></label><div id="scale-parameters"></div><div id="axis-logicle-help" class="axis-logicle-help" hidden><p>T 是映射到归一化坐标 1 的顶端参考强度，不是显示上限。M 控制高正值区的对数十进位数；W 控制近零线性区宽度。显示上下限独立裁定视窗。</p><svg class="axis-transform-diagram" viewBox="0 0 300 76" role="img" aria-label="参数示意：近零线性区过渡到高正值对数区，T 对应归一化坐标 1；示意图不是样本数据"><path d="M14 48H286M14 52v-8M98 52v-8M282 52v-8"/><path d="M20 36h70M106 36h166"/><text x="18" y="22">W · 近零线性区</text><text x="113" y="22">M · 高正值对数区</text><text x="14" y="68">参数示意，非样本数据</text><text x="216" y="68">T → 坐标 1</text></svg></div><div class="field-pair"><label>显示下限（原强度）<input id="axis-min" type="number" step="any"></label><label>显示上限（原强度）<input id="axis-max" type="number" step="any"></label></div><p class="form-hint">显示范围不删除事件。已有 transformed 门锁定其物理通道的变换；可调整显示上下限。预览仅显示候选坐标，应用后才保存。</p><div class="axis-preview"><canvas id="axis-preview-canvas" role="img" aria-label="候选坐标轴下的实际事件与门，只读预览"></canvas></div><p id="axis-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="axis-dialog">取消</button><button type="submit" class="primary">应用坐标轴</button></div></form></dialog>
@@ -2367,8 +2488,8 @@ body.layout-fullscreen-open{overflow:hidden}
 <dialog id="sample-dialog" aria-labelledby="sample-title"><form id="sample-form"><h2 id="sample-title">样本设置</h2><label>样本显示名称<input id="sample-name" maxlength="150" required autofocus></label><label>所属分组<select id="sample-group"></select></label><p class="form-hint">移动分组后使用目标组的门。若要保留两套逻辑，请先复制样本到独立分组；副本复用原事件，不是新的生物学重复。</p><p id="sample-source-note" class="form-hint"></p><p id="sample-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="sample-dialog">取消</button><button type="submit" class="primary">保存样本设置</button></div></form></dialog>
 <dialog id="delete-group-dialog" aria-labelledby="delete-group-title"><form id="delete-group-form"><h2 id="delete-group-title">删除分组</h2><p id="delete-group-message"></p><p class="form-hint">仅移除分组及其中的分析条目；原始 FCS 和报告内嵌事件保留。删除后可用撤销恢复。</p><p id="delete-group-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="delete-group-dialog" autofocus>取消</button><button type="submit" class="danger">删除分组及样本</button></div></form></dialog>
 <dialog id="umap-numeric-dialog" aria-labelledby="umap-numeric-title"><form id="umap-numeric-form"><h2 id="umap-numeric-title">UMAP 圈选边界</h2><label>群体名称<input id="umap-numeric-name" maxlength="100" required autofocus></label><label>几何参数<textarea id="umap-numeric-geometry" rows="9" spellcheck="false"></textarea></label><p class="form-hint">边界使用本次共同 UMAP 的坐标；进入群体后可在原始通道继续分析。</p><p id="umap-numeric-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="umap-numeric-dialog">取消</button><button type="submit" class="primary">保存边界</button></div></form></dialog>
-<script id="facs-meta" type="application/json">{"format":"facs-html-1","title":"FACS 离线工作台","report_id":"adb80d65294f42f4b4e2ea6dc57ec7ea","created_utc":"2026-12-02T08:13:56.376416+00:00","versions":{"skill":"1.31.73","python":"3.13.2"},"raw_definition":"FlowKit preprocess=True: gain/lin-log/time preprocessing; no compensation or display transform.","max_events":100000,"seed":42,"samples":[],"failures":[],"warnings":[]}</script>
-<script id="facs-state" type="application/json">{"plan":{"schema_version":1,"compensation":"none","data_state":"uncompensated","panel":{},"transforms":{},"gates":[],"statistics":[],"plots":[],"seed":42},"ui":{"sampleId":null,"parent":"root","selected":"root","x":null,"y":null,"type":"density","ranges":{},"theme":"light"}}</script>
+<script id="facs-meta" type="application/json">{"format":"facs-html-1","title":"FACS 离线工作台","report_id":"shell-0681479e80940cb3","created_utc":"2026-12-13T10:21:37.978975+00:00","versions":{"skill":"1.34.0","python":"3.14.0"},"raw_definition":"FlowKit preprocess=True: gain/lin-log/time preprocessing; no compensation or display transform.","max_events":100000,"seed":42,"samples":[],"failures":[],"warnings":[]}</script>
+<script id="facs-state" type="application/json">{"plan":{"schema_version":1,"compensation":"none","data_state":"uncompensated","panel":{},"transforms":{},"gates":[],"statistics":[],"plots":[],"seed":42},"ui":{"sampleId":null,"parent":"root","selected":"root","x":null,"y":null,"type":"density","ranges":{},"theme":"light","statsDesign":{},"statsOptions":{"scope":"sample","gate":"root","channel":null,"metric":"percent_parent","metrics":["percent_parent"],"multiChart":"separate","chart":"bar","center":"median","error":"iqr","paired":false,"test":"auto"}}}</script>
 
 <script id="facs-quadrant">/* Pure four-arm data-coordinate quadrants. Browser/worker: FacsQuadrant;
  * CommonJS: require('./quadrant.js'). No DOM or external dependencies.
@@ -5769,6 +5890,977 @@ body.layout-fullscreen-open{overflow:hidden}
   root.FacsPlot = api;
   if (typeof module === 'object' && module && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : this);
+</script>
+<script id="facs-stats">/* FACS workbench statistics: exact/asymptotic two-sample tests, Kruskal-Wallis,
+ * Benjamini-Hochberg correction, descriptive summaries and a self-contained SVG
+ * chart. No DOM or network access: app.js supplies rows and mounts the string.
+ *
+ * Statistical policy:
+ * - Events are never treated as biological replicates; the caller passes one
+ *   value per independent entry.
+ * - Exact Mann-Whitney/Wilcoxon p-values are used only when no ties make the
+ *   null distribution invalid; otherwise a tie-corrected normal approximation
+ *   is used and reported as such.
+ * - No test is run with fewer than three independent samples per condition.
+ */
+(function (root) {
+  'use strict';
+
+  var SQRT2 = Math.SQRT2;
+  var PALETTE = ['#0e7cb5', '#2f8b6a', '#6b55a4', '#a46d13', '#af4265', '#b95336'];
+  var METRICS = {
+    count: { label: '事件数', kind: 'count' },
+    percent_parent: { label: '% 父门', kind: 'percent' },
+    percent_total: { label: '% 全部事件', kind: 'percent' },
+    median: { label: 'Median', kind: 'intensity' },
+    mean: { label: 'Mean', kind: 'intensity' },
+    geometric_mean: { label: 'Geo. mean', kind: 'intensity' },
+    q25: { label: 'P25', kind: 'intensity' },
+    q75: { label: 'P75', kind: 'intensity' },
+    std: { label: 'SD', kind: 'intensity' },
+    cv: { label: 'CV (%)', kind: 'intensity' },
+    rcv: { label: 'Robust CV (%)', kind: 'intensity' }
+  };
+  var TEST_LABELS = {
+    mannwhitney: 'Mann-Whitney U（双侧）',
+    wilcoxon: 'Wilcoxon 符号秩（双侧）',
+    welch: 'Welch t（双侧）',
+    'paired-t': '配对 t（双侧）',
+    kruskal: 'Kruskal-Wallis'
+  };
+
+  function isNum(v) { return typeof v === 'number' && Number.isFinite(v); }
+  function finite(values) { return (values || []).filter(isNum); }
+  function sum(values) { return values.reduce(function (a, b) { return a + b; }, 0); }
+  function mean(values) { return values.length ? sum(values) / values.length : null; }
+  function variance(values) {
+    if (values.length < 2) return null;
+    var m = mean(values), total = 0;
+    for (var i = 0; i < values.length; i++) total += (values[i] - m) * (values[i] - m);
+    return total / (values.length - 1);
+  }
+  function quantileSorted(sorted, p) {
+    if (!sorted.length) return null;
+    if (sorted.length === 1) return sorted[0];
+    var pos = (sorted.length - 1) * p, base = Math.floor(pos), rest = pos - base;
+    return sorted[base + 1] === undefined ? sorted[base] : sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+  }
+  function describe(values) {
+    var a = finite(values).slice().sort(function (x, y) { return x - y; });
+    if (!a.length) return { n: 0, mean: null, median: null, sd: null, sem: null, q1: null, q3: null, iqr: null, min: null, max: null };
+    var m = mean(a), v = variance(a);
+    return {
+      n: a.length, mean: m, median: quantileSorted(a, 0.5),
+      sd: v === null ? null : Math.sqrt(v),
+      sem: v === null ? null : Math.sqrt(v / a.length),
+      q1: quantileSorted(a, 0.25), q3: quantileSorted(a, 0.75),
+      iqr: quantileSorted(a, 0.75) - quantileSorted(a, 0.25),
+      min: a[0], max: a[a.length - 1]
+    };
+  }
+
+  function rank(values) {
+    var order = values.map(function (v, i) { return [v, i]; }).sort(function (a, b) { return a[0] - b[0]; });
+    var ranks = new Array(values.length), ties = [], i = 0;
+    while (i < order.length) {
+      var j = i + 1;
+      while (j < order.length && order[j][0] === order[i][0]) j++;
+      var r = (i + 1 + j) / 2;
+      for (var k = i; k < j; k++) ranks[order[k][1]] = r;
+      if (j - i > 1) ties.push({ value: order[i][0], count: j - i });
+      i = j;
+    }
+    return { ranks: ranks, ties: ties, hasTies: ties.length > 0 };
+  }
+
+  function logGamma(x) {
+    var c = [76.18009172947146, -86.50532032941677, 24.01409824083091,
+      -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    var y = x, tmp = x + 5.5;
+    tmp -= (x + 0.5) * Math.log(tmp);
+    var ser = 1.000000000190015;
+    for (var j = 0; j < 6; j++) ser += c[j] / ++y;
+    return -tmp + Math.log(2.5066282746310005 * ser / x);
+  }
+
+  function betacf(a, b, x) {
+    var MAXIT = 300, EPS = 3e-14, FPMIN = 1e-300;
+    var qab = a + b, qap = a + 1, qam = a - 1;
+    var c = 1, d = 1 - qab * x / qap, h;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    d = 1 / d; h = d;
+    for (var m = 1; m <= MAXIT; m++) {
+      var m2 = 2 * m;
+      var aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      var del = d * c; h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+
+  function betai(a, b, x) {
+    if (!isNum(a) || !isNum(b) || a <= 0 || b <= 0) return null;
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    var bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+    return 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+
+  function gammaSeries(a, x) {
+    var ap = a, del = 1 / a, sum = del;
+    for (var n = 1; n < 1000; n++) {
+      ap += 1; del *= x / ap; sum += del;
+      if (Math.abs(del) < Math.abs(sum) * 1e-15) break;
+    }
+    return sum * Math.exp(-x + a * Math.log(x) - logGamma(a));
+  }
+
+  function gammaContinuedFraction(a, x) {
+    var FPMIN = 1e-300, EPS = 1e-15;
+    var b = x + 1 - a, c = 1 / FPMIN, d = 1 / b, h = d;
+    for (var i = 1; i < 1000; i++) {
+      var an = -i * (i - a);
+      b += 2;
+      d = an * d + b; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = b + an / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      var del = d * c; h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return Math.exp(-x + a * Math.log(x) - logGamma(a)) * h;
+  }
+
+  function gammaincc(a, x) {
+    if (!isNum(a) || !isNum(x) || a <= 0) return null;
+    if (x <= 0) return 1;
+    if (x < a + 1) {
+      var p = gammaSeries(a, x);
+      return Math.max(0, Math.min(1, 1 - p));
+    }
+    return Math.max(0, Math.min(1, gammaContinuedFraction(a, x)));
+  }
+
+  // erfc(x) = Q(1/2, x^2); the regularized gamma implementation is accurate
+  // enough for two-sided p-values down to the underflow range.
+  function normalCdf(z) {
+    if (!isNum(z)) return null;
+    var x = Math.abs(z) / SQRT2;
+    var q = gammaincc(0.5, x * x);
+    if (q === null) return null;
+    return z >= 0 ? 1 - 0.5 * q : 0.5 * q;
+  }
+
+  function tTwoSidedP(t, df) {
+    if (!isNum(t) || !isNum(df) || df <= 0) return null;
+    var p = betai(df / 2, 0.5, df / (df + t * t));
+    return p === null ? null : Math.max(0, Math.min(1, p));
+  }
+
+  function chi2Sf(x, df) {
+    if (!isNum(x) || !isNum(df) || df <= 0) return null;
+    if (x <= 0) return 1;
+    return gammaincc(df / 2, x / 2);
+  }
+
+  function exactUDistribution(n1, n2) {
+    // Number of ways to choose n1 ranks from 1..N with each rank sum.
+    var N = n1 + n2, maxSum = n1 * N;
+    var dp = [];
+    for (var k = 0; k <= n1; k++) dp.push(new Float64Array(maxSum + 1));
+    dp[0][0] = 1;
+    for (var r = 1; r <= N; r++) {
+      for (var kk = Math.min(n1, r); kk >= 1; kk--) {
+        var row = dp[kk], prev = dp[kk - 1];
+        for (var s = maxSum; s >= r; s--) row[s] += prev[s - r];
+      }
+    }
+    return { dp: dp, maxSum: maxSum };
+  }
+
+  function mannWhitneyExactP(n1, n2, U1) {
+    var d = exactUDistribution(n1, n2), dp = d.dp[n1], total = 0;
+    for (var s = 0; s <= d.maxSum; s++) total += dp[s];
+    var r1 = U1 + n1 * (n1 + 1) / 2;
+    var le = 0;
+    for (s = 0; s <= r1; s++) le += dp[s];
+    var ge = total - le + dp[r1];
+    if (!(total > 0)) return 1;
+    return Math.max(0, Math.min(1, 2 * Math.min(le / total, ge / total)));
+  }
+
+  function mannWhitneyU(x, y, options) {
+    options = options || {};
+    var a = finite(x), b = finite(y);
+    if (a.length < 1 || b.length < 1) {
+      return { U: null, U1: null, U2: null, p: null, method: 'insufficient', n1: a.length, n2: b.length, effect: null, effectName: 'rank-biserial r', note: '每组至少需要 1 个有限值' };
+    }
+    var n1 = a.length, n2 = b.length, all = a.concat(b), rk = rank(all);
+    var R1 = 0;
+    for (var i = 0; i < n1; i++) R1 += rk.ranks[i];
+    var U1 = R1 - n1 * (n1 + 1) / 2, U2 = n1 * n2 - U1, U = Math.min(U1, U2);
+    var exact = options.exact === 'always' || (options.exact !== 'never' && !rk.hasTies && n1 <= 20 && n2 <= 20);
+    var p, method;
+    if (exact) {
+      p = mannWhitneyExactP(n1, n2, U1);
+      method = 'exact';
+    } else {
+      var N = n1 + n2, tie = 0;
+      for (var t = 0; t < rk.ties.length; t++) tie += Math.pow(rk.ties[t].count, 3) - rk.ties[t].count;
+      var varU = n1 * n2 / 12 * ((N + 1) - tie / (N * (N - 1)));
+      if (!(varU > 0)) {
+        p = 1; method = 'asymptotic-tie-corrected';
+      } else {
+        var z = Math.max(0, Math.abs(U1 - n1 * n2 / 2) - 0.5) / Math.sqrt(varU);
+        p = Math.max(0, Math.min(1, 2 * (1 - normalCdf(z))));
+        method = rk.hasTies ? 'asymptotic-tie-corrected' : 'asymptotic';
+      }
+    }
+    return {
+      U: U, U1: U1, U2: U2, p: p, method: method, n1: n1, n2: n2,
+      effect: 2 * U1 / (n1 * n2) - 1, effectName: 'rank-biserial r'
+    };
+  }
+
+  function wilcoxonExactP(n, Wplus) {
+    var maxSum = n * (n + 1) / 2;
+    var dp = new Float64Array(maxSum + 1);
+    dp[0] = 1;
+    for (var r = 1; r <= n; r++) {
+      for (var s = maxSum; s >= r; s--) dp[s] += dp[s - r];
+    }
+    var total = 0;
+    for (s = 0; s <= maxSum; s++) total += dp[s];
+    var le = 0;
+    for (s = 0; s <= Wplus; s++) le += dp[s];
+    var ge = total - le + dp[Wplus];
+    if (!(total > 0)) return 1;
+    return Math.max(0, Math.min(1, 2 * Math.min(le / total, ge / total)));
+  }
+
+  function wilcoxonSignedRank(x, y, options) {
+    options = options || {};
+    if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) {
+      return { W: null, Wplus: null, Wminus: null, p: null, method: 'invalid', n: 0, zeros: 0, effect: null, effectName: 'matched-pairs rank-biserial r', note: '配对数组长度必须一致' };
+    }
+    var diff = [], zeros = 0;
+    for (var i = 0; i < x.length; i++) {
+      if (!isNum(x[i]) || !isNum(y[i])) continue;
+      var d = x[i] - y[i];
+      if (d === 0) { zeros++; continue; }
+      diff.push(d);
+    }
+    var n = diff.length;
+    if (!n) {
+      return { W: null, Wplus: null, Wminus: null, p: null, method: 'insufficient', n: 0, zeros: zeros, effect: null, effectName: 'matched-pairs rank-biserial r', note: '全部差值为 0' };
+    }
+    var rk = rank(diff.map(Math.abs));
+    var Wplus = 0, Wminus = 0;
+    for (i = 0; i < n; i++) {
+      if (diff[i] > 0) Wplus += rk.ranks[i]; else Wminus += rk.ranks[i];
+    }
+    var W = Math.min(Wplus, Wminus);
+    var exact = options.exact === 'always' || (options.exact !== 'never' && !rk.hasTies && n <= 25);
+    var p, method;
+    if (exact) {
+      p = wilcoxonExactP(n, Wplus);
+      method = 'exact';
+    } else {
+      var tie = 0;
+      for (var t = 0; t < rk.ties.length; t++) tie += Math.pow(rk.ties[t].count, 3) - rk.ties[t].count;
+      var m = n * (n + 1) / 4;
+      var varW = n * (n + 1) * (2 * n + 1) / 24 - tie / 48;
+      if (!(varW > 0)) {
+        p = 1; method = 'asymptotic-tie-corrected';
+      } else {
+        // scipy's wilcoxon asymptotic default is correction=False; keep the
+        // same convention and report the approximation in `method`.
+        var z = Math.abs(Wplus - m) / Math.sqrt(varW);
+        p = Math.max(0, Math.min(1, 2 * (1 - normalCdf(z))));
+        method = rk.hasTies ? 'asymptotic-tie-corrected' : 'asymptotic';
+      }
+    }
+    return {
+      W: W, Wplus: Wplus, Wminus: Wminus, p: p, method: method, n: n, zeros: zeros,
+      effect: (Wplus - Wminus) / (Wplus + Wminus), effectName: 'matched-pairs rank-biserial r'
+    };
+  }
+
+  function kruskalWallis(groups) {
+    var gs = (groups || []).map(finite).filter(function (g) { return g.length > 0; });
+    if (gs.length < 2) {
+      return { H: null, df: null, p: null, method: 'insufficient', effect: null, effectName: 'epsilon-squared', n: 0, groups: gs.map(function (g) { return g.length; }), note: '至少需要两个非空组' };
+    }
+    var all = [];
+    gs.forEach(function (g) { all = all.concat(g); });
+    var N = all.length, rk = rank(all), offset = 0, sumSq = 0;
+    gs.forEach(function (g) {
+      var R = 0;
+      for (var i = 0; i < g.length; i++) R += rk.ranks[offset + i];
+      offset += g.length;
+      sumSq += R * R / g.length;
+    });
+    var H = 12 / (N * (N + 1)) * sumSq - 3 * (N + 1);
+    var tie = 0;
+    for (var t = 0; t < rk.ties.length; t++) tie += Math.pow(rk.ties[t].count, 3) - rk.ties[t].count;
+    var corr = 1 - tie / (N * N * N - N);
+    if (corr > 0) H /= corr;
+    if (!(H > 0)) H = 0;
+    var df = gs.length - 1;
+    var p = chi2Sf(H, df);
+    var eps = N > 1 ? H * (N + 1) / (N * N - 1) : null;
+    return { H: H, df: df, p: p, method: 'chi-square', effect: eps, effectName: 'epsilon-squared', n: N, groups: gs.map(function (g) { return g.length; }) };
+  }
+
+  function welchTTest(x, y) {
+    var a = finite(x), b = finite(y);
+    if (a.length < 2 || b.length < 2) {
+      return { t: null, df: null, p: null, method: 'insufficient', effect: null, effectName: "Cohen's d", n1: a.length, n2: b.length, note: '每组至少需要 2 个有限值' };
+    }
+    var n1 = a.length, n2 = b.length, m1 = mean(a), m2 = mean(b), v1 = variance(a), v2 = variance(b);
+    var se2 = v1 / n1 + v2 / n2;
+    if (!(se2 > 0)) {
+      return { t: null, df: null, p: null, method: 'zero-variance', effect: null, effectName: "Cohen's d", n1: n1, n2: n2, note: '方差为 0，无法检验' };
+    }
+    var t = (m1 - m2) / Math.sqrt(se2);
+    var df = se2 * se2 / (Math.pow(v1 / n1, 2) / (n1 - 1) + Math.pow(v2 / n2, 2) / (n2 - 1));
+    var p = tTwoSidedP(t, df);
+    var sp = Math.sqrt(((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2));
+    var d = sp > 0 ? (m1 - m2) / sp : null;
+    return { t: t, df: df, p: p, method: 't', effect: d, effectName: "Cohen's d", n1: n1, n2: n2, mean1: m1, mean2: m2 };
+  }
+
+  function pairedTTest(x, y) {
+    if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) {
+      return { t: null, df: null, p: null, method: 'invalid', effect: null, effectName: "Cohen's dz", n: 0, note: '配对数组长度必须一致' };
+    }
+    var d = [];
+    for (var i = 0; i < x.length; i++) if (isNum(x[i]) && isNum(y[i])) d.push(x[i] - y[i]);
+    var n = d.length;
+    if (n < 2) {
+      return { t: null, df: null, p: null, method: 'insufficient', effect: null, effectName: "Cohen's dz", n: n, note: '至少需要 2 对有限值' };
+    }
+    var m = mean(d), sd = Math.sqrt(variance(d));
+    if (!(sd > 0)) {
+      return { t: null, df: null, p: null, method: 'zero-variance', effect: null, effectName: "Cohen's dz", n: n, note: '差值方差为 0，无法检验' };
+    }
+    var t = m / (sd / Math.sqrt(n));
+    return { t: t, df: n - 1, p: tTwoSidedP(t, n - 1), method: 't', effect: m / sd, effectName: "Cohen's dz", n: n };
+  }
+
+  function bh(pValues) {
+    var values = pValues || [], idx = [];
+    values.forEach(function (p, i) { if (isNum(p)) idx.push(i); });
+    idx.sort(function (a, b) { return values[a] - values[b]; });
+    var m = idx.length, out = values.map(function () { return null; }), prev = 1;
+    for (var k = m - 1; k >= 0; k--) {
+      var i = idx[k];
+      var val = Math.min(prev, values[i] * m / (k + 1));
+      out[i] = Math.max(0, Math.min(1, val));
+      prev = out[i];
+    }
+    return out;
+  }
+
+  function formatP(p) {
+    if (!isNum(p)) return '—';
+    if (p < 0.001) return '<0.001';
+    if (p > 0.999) return '1.00';
+    return String(Number(p.toPrecision(3)));
+  }
+
+  function formatValue(value, metric) {
+    if (!isNum(value)) return '—';
+    var kind = (METRICS[metric] || {}).kind;
+    if (kind === 'count') return String(Math.round(value));
+    if (kind === 'percent') return value.toFixed(2) + '%';
+    if (Math.abs(value) >= 1000) return value.toFixed(0);
+    return String(Number(value.toPrecision(4)));
+  }
+
+  function testRow(kind, g1, g2, test, res, n1, n2, groups) {
+    var stat = res.H !== undefined ? res.H : (res.U !== undefined ? res.U : (res.W !== undefined ? res.W : res.t));
+    var statName = res.H !== undefined ? 'H' : (res.U !== undefined ? 'U' : (res.W !== undefined ? 'W' : 't'));
+    return {
+      kind: kind, group1: g1, group2: g2, test: test, testLabel: TEST_LABELS[test] || test,
+      statistic: isNum(stat) ? stat : null, statisticName: statName,
+      df: isNum(res.df) ? res.df : null, p: isNum(res.p) ? res.p : null,
+      pAdj: null, effect: isNum(res.effect) ? res.effect : null,
+      effectName: res.effectName || '', n1: isNum(res.n1) ? res.n1 : (n1 == null ? null : n1),
+      n2: isNum(res.n2) ? res.n2 : (n2 == null ? null : n2),
+      nPairs: test === 'wilcoxon' || test === 'paired-t' ? (res.n == null ? null : res.n) : null,
+      method: res.method || '', note: res.note || '', groups: groups || null
+    };
+  }
+
+  function model(rows, options) {
+    options = options || {};
+    var o = {
+      metric: 'percent_parent', gate: 'root', channel: null, channelLabel: null,
+      gateLabel: null, paired: false, test: 'auto', minN: 3,
+      center: 'median', error: 'iqr', scope: 'condition', scopeLabel: null
+    };
+    for (var key in options) if (Object.prototype.hasOwnProperty.call(options, key)) o[key] = options[key];
+    var sampleScope = o.scope === 'sample';
+    var warnings = [];
+    var items = (rows || []).map(function (r, i) {
+      var condition = String(r.condition || r.groupName || '').trim() || String(r.groupName || '') || '未命名';
+      return Object.assign({}, r, {
+        _index: i, condition: condition, pair: String(r.pair || '').trim(),
+        groupLabel: String(r.groupLabel || '').trim(),
+        exclude: !!r.exclude, value: isNum(r.value) ? r.value : null,
+        deduped: !!r.deduped, conflict: !!r.conflict
+      });
+    });
+
+    // One physical source is one biological unit. Copies inside the same
+    // condition collapse to one row; a source placed in two conditions is a
+    // design conflict, not two independent observations.
+    var bySource = new Map();
+    items.forEach(function (r) {
+      var key = r.sourceKey || r.sourceId || r.entryId || ('row-' + r._index);
+      if (!bySource.has(key)) bySource.set(key, []);
+      bySource.get(key).push(r);
+    });
+    bySource.forEach(function (group) {
+      if (group.length < 2) return;
+      if (sampleScope) {
+        var keepSample = group.find(function (r) { return !r.exclude; }) || group[0];
+        group.forEach(function (r) {
+          if (r !== keepSample) {
+            r.deduped = true; r.excluded = true; r.exclude = true;
+            r.note = '同源副本，已去重';
+          }
+        });
+        warnings.push((keepSample.sampleName || keepSample.sourceId || '同源样本') + '：同源副本已去重（' + (group.length - 1) + ' 条）');
+        return;
+      }
+      var conditions = Array.from(new Set(group.map(function (r) { return r.condition; })));
+      if (conditions.length > 1) {
+        group.forEach(function (r) {
+          r.conflict = true; r.excluded = true; r.exclude = true;
+          r.note = '同一来源出现在多个条件，已排除';
+        });
+        warnings.push((group[0].sampleName || group[0].sourceId || '同源样本') + '：同一来源出现在多个条件，已排除');
+      } else {
+        var keep = group.find(function (r) { return !r.exclude; }) || group[0];
+        group.forEach(function (r) {
+          if (r !== keep) {
+            r.deduped = true; r.excluded = true; r.exclude = true;
+            r.note = '同源副本，已去重';
+          }
+        });
+        if (group.length > 1) warnings.push((keep.sampleName || keep.sourceId || '同源样本') + '：同源副本已去重（' + (group.length - 1) + ' 条）');
+      }
+    });
+
+    var conditions = [], ci = 0;
+    var groupedSampleScope = false;
+    if (sampleScope) {
+      var sampleGroups = new Map();
+      items.forEach(function (r) {
+        if (r.exclude || r.conflict || !isNum(r.value)) return;
+        if (r.groupLabel) groupedSampleScope = true;
+        var key = r.groupLabel || r.sampleName || r.entryId || ('样本 ' + (ci + 1));
+        if (!sampleGroups.has(key)) sampleGroups.set(key, []);
+        sampleGroups.get(key).push(r);
+      });
+      sampleGroups.forEach(function (list, name) {
+        var values = list.map(function (r) { return r.value; });
+        conditions.push({
+          name: name, color: PALETTE[ci % PALETTE.length], order: ci,
+          values: list, n: values.length, stats: describe(values)
+        });
+        ci++;
+      });
+    } else {
+      var conditionMap = new Map();
+      items.forEach(function (r) {
+        if (r.exclude || r.conflict || !isNum(r.value)) return;
+        if (!conditionMap.has(r.condition)) conditionMap.set(r.condition, []);
+        conditionMap.get(r.condition).push(r);
+      });
+      conditionMap.forEach(function (list, name) {
+        var values = list.map(function (r) { return r.value; });
+        conditions.push({
+          name: name, color: PALETTE[ci % PALETTE.length], order: ci,
+          values: list, n: values.length, stats: describe(values)
+        });
+        ci++;
+      });
+    }
+
+    var excluded = items.filter(function (r) { return r.exclude || r.conflict; });
+    var missing = items.filter(function (r) { return !r.exclude && !r.conflict && !isNum(r.value); });
+    if (excluded.length) warnings.push(excluded.length + ' 条记录被排除（同源副本/跨条件冲突/手动排除）');
+    if (missing.length) warnings.push(missing.length + ' 条记录没有有限值（空群体或通道缺失）');
+
+    var included = items.filter(function (r) { return !r.exclude && !r.conflict && isNum(r.value); });
+    var signatures = Array.from(new Set(included.map(function (r) { return r.gateSignature; }).filter(Boolean)));
+    if (signatures.length > 1) warnings.push('所选群体的门定义在不同样本/分组间不一致，比例不可直接比较');
+    var spaces = Array.from(new Set(included.map(function (r) { return r.space; }).filter(Boolean)));
+    if (spaces.length > 1) warnings.push('强度空间不一致（' + spaces.join(' / ') + '），请先统一补偿设置');
+    var sampled = included.filter(function (r) { return r.sampled; });
+    if (sampled.length) warnings.push(sampled.length + ' 个样本使用内嵌抽样事件；比例/强度为抽样估计');
+    if (o.metric === 'count') warnings.push('事件数受采集总量影响，通常应比较比例而不是事件数');
+
+    var tests = [], omnibus = null;
+    if (sampleScope) {
+      warnings.push(groupedSampleScope?'当前组样本视图：按输入分组汇总，不做组间检验':'当前组样本视图：每个样本一个柱，不做组间检验');
+    } else {
+    var eligible = conditions.filter(function (c) { return c.n >= o.minN; });
+    if (o.paired) {
+      if (conditions.length !== 2) {
+        warnings.push('配对比较目前只支持两个条件');
+      } else if (eligible.length < 2) {
+        warnings.push('至少一个条件的样本数不足 ' + o.minN + '，未做检验');
+      } else {
+        var pairMap = new Map();
+        conditions.forEach(function (c) {
+          c.values.forEach(function (r) {
+            if (!r.pair) return;
+            if (!pairMap.has(r.pair)) pairMap.set(r.pair, {});
+            var slot = pairMap.get(r.pair);
+            if (slot[c.name] !== undefined) slot[c.name] = null; else slot[c.name] = r;
+          });
+        });
+        var pairs = [], dropped = [];
+        pairMap.forEach(function (slot, key) {
+          var a = slot[conditions[0].name], b = slot[conditions[1].name];
+          if (a && b) pairs.push([a.value, b.value]); else dropped.push(key);
+        });
+        if (dropped.length) warnings.push('配对不完整已剔除：' + dropped.join(', '));
+        if (pairs.length < o.minN) {
+          warnings.push('完整配对数 ' + pairs.length + ' < ' + o.minN + '，未做检验');
+        } else {
+          var x = pairs.map(function (p) { return p[0]; });
+          var y = pairs.map(function (p) { return p[1]; });
+          var pairedTest = o.test === 'paired-t' ? 'paired-t' : 'wilcoxon';
+          var pairedRes = pairedTest === 'paired-t' ? pairedTTest(x, y) : wilcoxonSignedRank(x, y);
+          tests.push(testRow('pairwise', conditions[0].name, conditions[1].name, pairedTest, pairedRes, null, null));
+        }
+      }
+    } else if (conditions.length === 2) {
+      if (eligible.length < 2) {
+        warnings.push('至少一个条件的样本数不足 ' + o.minN + '，未做检验');
+      } else {
+        var twoTest = o.test === 'welch' ? 'welch' : 'mannwhitney';
+        var aVals = conditions[0].values.map(function (r) { return r.value; });
+        var bVals = conditions[1].values.map(function (r) { return r.value; });
+        var twoRes = twoTest === 'welch' ? welchTTest(aVals, bVals) : mannWhitneyU(aVals, bVals);
+        tests.push(testRow('pairwise', conditions[0].name, conditions[1].name, twoTest, twoRes, conditions[0].n, conditions[1].n));
+      }
+    } else if (conditions.length > 2) {
+      if (eligible.length < conditions.length) warnings.push('部分条件样本数不足 ' + o.minN + '，未纳入总体检验');
+      if (eligible.length >= 2) {
+        var kw = kruskalWallis(eligible.map(function (c) { return c.values.map(function (r) { return r.value; }); }));
+        omnibus = testRow('omnibus', null, null, 'kruskal', kw, null, null, eligible.map(function (c) { return c.name; }));
+        var pairwise = [];
+        for (var i = 0; i < eligible.length; i++) {
+          for (var j = i + 1; j < eligible.length; j++) {
+            var ca = eligible[i], cb = eligible[j];
+            var res = mannWhitneyU(ca.values.map(function (r) { return r.value; }), cb.values.map(function (r) { return r.value; }));
+            pairwise.push(testRow('pairwise', ca.name, cb.name, 'mannwhitney', res, ca.n, cb.n));
+          }
+        }
+        var adj = bh(pairwise.map(function (t) { return t.p; }));
+        pairwise.forEach(function (t, idx) { t.pAdj = adj[idx]; });
+        tests = pairwise;
+      }
+    } else {
+      warnings.push('至少需要两个条件才能比较');
+    }
+    }
+
+    if (tests.length > 1 && tests.some(function (t) { return !isNum(t.pAdj); })) {
+      var adjust = bh(tests.map(function (t) { return t.p; }));
+      tests.forEach(function (t, idx) { if (!isNum(t.pAdj)) t.pAdj = adjust[idx]; });
+    }
+    tests.forEach(function (t) { if (tests.length === 1 && !isNum(t.pAdj)) t.pAdj = t.p; });
+
+    return {
+      metric: o.metric, metricLabel: (METRICS[o.metric] || {}).label || o.metric,
+      metricKind: (METRICS[o.metric] || {}).kind || 'intensity',
+      gate: o.gate, gateLabel: o.gateLabel || o.gate,
+      channel: o.channel,
+      channelLabel: o.channelLabel === undefined || o.channelLabel === null ? null : o.channelLabel,
+      center: o.center, error: o.error, chart: o.chart || 'bar',
+      scope: sampleScope ? 'sample' : 'condition',
+      scopeLabel: o.scopeLabel || null,
+      grouped: groupedSampleScope,
+      paired: !!o.paired, test: o.test,
+      minN: o.minN, conditions: conditions, tests: tests, omnibus: omnibus,
+      warnings: warnings, rows: items, included: included.length,
+      excluded: excluded.length, missing: missing.length,
+      sampled: sampled.length, spaces: spaces, signatures: signatures
+    };
+  }
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function niceStep(span, count) {
+    var raw = span / Math.max(1, count);
+    var pow = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+    var n = raw / pow;
+    var step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+    return step * pow;
+  }
+
+  function niceTicks(lo, hi, count) {
+    if (!isNum(lo) || !isNum(hi)) return [0, 1];
+    if (hi === lo) { hi = lo + 1; }
+    var step = niceStep(hi - lo, count || 5);
+    var start = Math.floor(lo / step) * step;
+    var end = Math.ceil(hi / step) * step;
+    var ticks = [];
+    for (var v = start; v <= end + step * 0.5; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+    return ticks;
+  }
+
+  function boxPlot(parts, c, x, band, y, panel) {
+    var s = c.stats, vals = c.values.map(function (r) { return r.value; }).filter(isNum);
+    if (!s || s.n < 1 || !vals.length || !isNum(s.median)) return;
+    if (s.n < 2 || !isNum(s.q1) || !isNum(s.q3)) {
+      parts.push('<line x1="' + (x - 12).toFixed(2) + '" y1="' + y(s.median).toFixed(2) + '" x2="' + (x + 12).toFixed(2) + '" y2="' + y(s.median).toFixed(2) + '" stroke="' + c.color + '" stroke-width="2"/>');
+      return;
+    }
+    var iqr = isNum(s.iqr) ? s.iqr : s.q3 - s.q1;
+    var lowFence = s.q1 - 1.5 * iqr, highFence = s.q3 + 1.5 * iqr;
+    var inside = vals.filter(function (v) { return v >= lowFence && v <= highFence; });
+    var low = inside.length ? Math.min.apply(null, inside) : s.q1;
+    var high = inside.length ? Math.max.apply(null, inside) : s.q3;
+    var w = Math.min(band * 0.44, 48), x1 = x - w / 2, x2 = x + w / 2;
+    var q1y = y(s.q1), q3y = y(s.q3), top = Math.min(q1y, q3y), height = Math.abs(q1y - q3y);
+    parts.push('<line x1="' + x + '" y1="' + y(low).toFixed(2) + '" x2="' + x + '" y2="' + y(s.q1).toFixed(2) + '" stroke="' + c.color + '" stroke-width="1.2"/>');
+    parts.push('<line x1="' + (x - 7).toFixed(2) + '" y1="' + y(low).toFixed(2) + '" x2="' + (x + 7).toFixed(2) + '" y2="' + y(low).toFixed(2) + '" stroke="' + c.color + '" stroke-width="1.2"/>');
+    parts.push('<line x1="' + x + '" y1="' + y(s.q3).toFixed(2) + '" x2="' + x + '" y2="' + y(high).toFixed(2) + '" stroke="' + c.color + '" stroke-width="1.2"/>');
+    parts.push('<line x1="' + (x - 7).toFixed(2) + '" y1="' + y(high).toFixed(2) + '" x2="' + (x + 7).toFixed(2) + '" y2="' + y(high).toFixed(2) + '" stroke="' + c.color + '" stroke-width="1.2"/>');
+    parts.push('<rect x="' + x1.toFixed(2) + '" y="' + top.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + height.toFixed(2) + '" rx="2" fill="' + c.color + '" fill-opacity=".2" stroke="' + c.color + '" stroke-width="1.4"/>');
+    parts.push('<line x1="' + x1.toFixed(2) + '" y1="' + y(s.median).toFixed(2) + '" x2="' + x2.toFixed(2) + '" y2="' + y(s.median).toFixed(2) + '" stroke="' + c.color + '" stroke-width="2.2"/>');
+  }
+
+  function violinPlot(parts, c, x, band, y, panel, allValues) {
+    var vals = c.values.map(function (r) { return r.value; }).filter(isNum).sort(function (a, b) { return a - b; });
+    if (!vals.length || !c.stats || !isNum(c.stats.median)) return;
+    var n = vals.length, lo = vals[0], hi = vals[vals.length - 1];
+    var spread = hi - lo;
+    var sd = isNum(c.stats.sd) ? c.stats.sd : 0, iqr = isNum(c.stats.iqr) ? c.stats.iqr : 0;
+    var candidates = [sd > 0 ? sd : Infinity, iqr > 0 ? iqr / 1.34 : Infinity].filter(function (v) { return Number.isFinite(v) && v > 0; });
+    var h = candidates.length ? Math.min.apply(null, candidates) * 0.9 * Math.pow(Math.max(1, n), -0.2) : 0;
+    if (!(h > 0)) {
+      var allSpread = Math.max.apply(null, allValues) - Math.min.apply(null, allValues);
+      h = (spread || allSpread || 1) / 8;
+    }
+    var a = lo - 2 * h, b = hi + 2 * h, steps = 48, grid = [], maxD = 0;
+    for (var i = 0; i <= steps; i++) {
+      var v = a + (b - a) * i / steps, density = 0;
+      for (var j = 0; j < n; j++) {
+        var z = (v - vals[j]) / h;
+        density += Math.exp(-0.5 * z * z);
+      }
+      density /= n * h * Math.sqrt(2 * Math.PI);
+      if (density > maxD) maxD = density;
+      grid.push([v, density]);
+    }
+    if (!(maxD > 0)) return;
+    var width = Math.min(band * 0.34, 44), path = [];
+    path.push('M' + x + ' ' + y(grid[0][0]).toFixed(2));
+    for (i = 0; i < grid.length; i++) path.push('L' + (x + width * grid[i][1] / maxD).toFixed(2) + ' ' + y(grid[i][0]).toFixed(2));
+    for (i = grid.length - 1; i >= 0; i--) path.push('L' + (x - width * grid[i][1] / maxD).toFixed(2) + ' ' + y(grid[i][0]).toFixed(2));
+    path.push('Z');
+    parts.push('<path d="' + path.join('') + '" fill="' + c.color + '" fill-opacity=".2" stroke="' + c.color + '" stroke-width="1.2"/>');
+    parts.push('<line x1="' + (x - width * 0.35).toFixed(2) + '" y1="' + y(c.stats.median).toFixed(2) + '" x2="' + (x + width * 0.35).toFixed(2) + '" y2="' + y(c.stats.median).toFixed(2) + '" stroke="' + c.color + '" stroke-width="2"/>');
+  }
+
+  function errorRange(c, center, error) {
+    var s = c.stats;
+    if (!s || s.n < 2) return null;
+    var mid = center === 'mean' ? s.mean : s.median;
+    if (!isNum(mid)) return null;
+    if (error === 'sd' && isNum(s.sd)) return { low: mid - s.sd, high: mid + s.sd };
+    if (error === 'sem' && isNum(s.sem)) return { low: mid - s.sem, high: mid + s.sem };
+    if (isNum(s.q1) && isNum(s.q3)) return { low: s.q1, high: s.q3 };
+    return null;
+  }
+
+  function svg(model, options) {
+    options = options || {};
+    var width = options.width || 760, height = options.height || 380;
+    var dark = !!options.dark;
+    var ink = dark ? '#e8eff4' : '#20333f';
+    var muted = dark ? '#a9bac6' : '#5b6f7d';
+    var grid = dark ? '#354654' : '#d6dfe6';
+    var panel = dark ? '#1e2933' : '#ffffff';
+    var accent = dark ? '#63c6ed' : '#0074a6';
+    var font = "'Segoe UI','Microsoft YaHei',Arial,sans-serif";
+    var m = { left: 64, right: 24, top: 76, bottom: 64 };
+    var plotW = width - m.left - m.right, plotH = height - m.top - m.bottom;
+    if (plotW < 80 || plotH < 60) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '"><text x="12" y="24" font-family="' + font + '" font-size="13" fill="' + ink + '">图表区域过小</text></svg>';
+
+    var conditions = (model && model.conditions) || [];
+    var allValues = [];
+    conditions.forEach(function (c) { c.values.forEach(function (r) { if (isNum(r.value)) allValues.push(r.value); }); });
+    var title = (model && model.metricLabel ? model.metricLabel : '统计') + ' · ' + (model && model.gateLabel ? model.gateLabel : '') + (model && model.channelLabel ? ' · ' + model.channelLabel : '');
+    var chartKind = model && (model.chart === 'box' || model.chart === 'violin' || model.chart === 'dot') ? model.chart : 'bar';
+    var chartLabel = chartKind === 'box' ? '箱线图' : chartKind === 'violin' ? '小提琴图' : chartKind === 'dot' ? '点图' : '柱+点';
+    var desc = (model && model.scope === 'sample' ? '当前组样本的统计图。' : '按条件汇总的统计图。') + conditions.map(function (c) { return c.name + ' n=' + c.n; }).join('；') + '。' + (chartKind === 'box' ? '箱体为 Q1–Q3，须为 1.5×IQR，点表示独立样本。' : chartKind === 'violin' ? '小提琴为核密度估计，点表示独立样本。' : '点表示独立样本，误差条为 ' + (model && model.error === 'sd' ? 'SD' : model && model.error === 'sem' ? 'SEM' : 'IQR') + '。');
+    if (!allValues.length) {
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="没有可绘制的数据"><title>' + esc(title) + '</title><desc>没有可绘制的数据</desc><rect width="' + width + '" height="' + height + '" fill="' + panel + '"/><text x="' + (width / 2) + '" y="' + (height / 2) + '" text-anchor="middle" font-family="' + font + '" font-size="14" fill="' + muted + '">没有可绘制的数据</text></svg>';
+    }
+
+    var lows = [Math.min.apply(null, allValues)], highs = [Math.max.apply(null, allValues)];
+    conditions.forEach(function (c) {
+      var er = errorRange(c, model.center, model.error);
+      if (er) { lows.push(er.low); highs.push(er.high); }
+    });
+    var lo = Math.min.apply(null, lows), hi = Math.max.apply(null, highs);
+    if (model.metricKind === 'percent') {
+      // Percentages use a fixed 0-100 frame unless the data actually leaves it.
+      lo = Math.min(0, lo); hi = Math.max(100, hi);
+    } else if (model.metricKind === 'count') {
+      lo = Math.min(0, lo);
+      if (hi === lo) hi = lo + 1;
+      hi += (hi - lo) * 0.08;
+    } else {
+      // Never show a negative axis for all-positive data, whatever the chart
+      // type. If the data actually contains negatives, keep the observed range
+      // and let a bar start at zero only when zero is inside the frame.
+      if (hi === lo) hi = lo + 1;
+      var pad = (hi - lo) * 0.08;
+      lo = Math.min.apply(null, allValues) >= 0 ? 0 : lo - pad;
+      hi += pad;
+    }
+    var ticks = niceTicks(lo, hi, 5);
+    var yMin = Math.min(lo, ticks[0]), yMax = Math.max(hi, ticks[ticks.length - 1]);
+    var y = function (v) { return m.top + plotH * (1 - (v - yMin) / (yMax - yMin || 1)); };
+    var n = conditions.length;
+    var band = plotW / Math.max(1, n);
+    var cx = function (i) { return m.left + band * (i + 0.5); };
+    var base = yMin <= 0 && yMax >= 0 ? 0 : yMin;
+    var barW = Math.min(band * 0.54, 74);
+    var parts = [];
+    parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img" data-stat-chart="' + chartKind + '" aria-label="' + esc(title) + '"><title>' + esc(title) + '</title><desc>' + esc(desc) + '</desc>');
+    parts.push('<rect width="' + width + '" height="' + height + '" fill="' + panel + '"/>');
+    parts.push('<text x="' + m.left + '" y="24" font-family="' + font + '" font-size="15" font-weight="600" fill="' + ink + '">' + esc(title) + '</text>');
+    var detail = chartKind === 'box' || chartKind === 'violin' ? chartLabel : (model.center === 'mean' ? '均值' : '中位数') + ' · 误差条 ' + (model.error === 'sd' ? 'SD' : model.error === 'sem' ? 'SEM' : 'IQR');
+    var scopeText = model.scope === 'sample' ? '当前组样本' + (model.scopeLabel ? ' · ' + model.scopeLabel : '') + (model.grouped ? ' · 按分组' : '') : (model.paired ? '配对' : '非配对');
+    parts.push('<text x="' + m.left + '" y="44" font-family="' + font + '" font-size="11" fill="' + muted + '">' + esc(scopeText + ' · ' + detail + ' · n=' + conditions.reduce(function (a, c) { return a + c.n; }, 0)) + '</text>');
+
+    // legend
+    var lx = m.left + 290, ly = 22;
+    conditions.forEach(function (c, i) {
+      var x = lx + (i % 3) * 150, yy = ly + Math.floor(i / 3) * 18;
+      parts.push('<rect x="' + x + '" y="' + (yy - 9) + '" width="10" height="10" rx="2" fill="' + c.color + '"/>');
+      parts.push('<text x="' + (x + 15) + '" y="' + yy + '" font-family="' + font + '" font-size="10.5" fill="' + muted + '">' + esc(c.name + ' (n=' + c.n + ')') + '</text>');
+    });
+
+    ticks.forEach(function (t) {
+      var yy = y(t);
+      parts.push('<line x1="' + m.left + '" y1="' + yy.toFixed(2) + '" x2="' + (width - m.right) + '" y2="' + yy.toFixed(2) + '" stroke="' + grid + '" stroke-width="1"/>');
+      parts.push('<text x="' + (m.left - 8) + '" y="' + (yy + 3.5).toFixed(2) + '" text-anchor="end" font-family="' + font + '" font-size="10.5" fill="' + muted + '">' + esc(formatValue(t, model.metric)) + '</text>');
+    });
+    parts.push('<line x1="' + m.left + '" y1="' + m.top + '" x2="' + m.left + '" y2="' + (m.top + plotH) + '" stroke="' + grid + '" stroke-width="1"/>');
+    parts.push('<line x1="' + m.left + '" y1="' + (m.top + plotH) + '" x2="' + (width - m.right) + '" y2="' + (m.top + plotH) + '" stroke="' + muted + '" stroke-width="1"/>');
+
+    // paired lines first
+    if (model.paired && conditions.length === 2) {
+      var left = conditions[0], right = conditions[1], byPair = new Map();
+      left.values.forEach(function (r) { if (r.pair) byPair.set(r.pair, { a: r }); });
+      right.values.forEach(function (r) { if (r.pair && byPair.has(r.pair)) byPair.get(r.pair).b = r; });
+      byPair.forEach(function (pair) {
+        if (!pair.b) return;
+        var ax = cx(0) + jitter(0, left.values.length, band), bx = cx(1) + jitter(1, right.values.length, band);
+        parts.push('<line x1="' + ax.toFixed(2) + '" y1="' + y(pair.a.value).toFixed(2) + '" x2="' + bx.toFixed(2) + '" y2="' + y(pair.b.value).toFixed(2) + '" stroke="' + muted + '" stroke-width="1" stroke-opacity=".35"/>');
+      });
+    }
+
+    conditions.forEach(function (c, i) {
+      var x = cx(i), mid = model.center === 'mean' ? c.stats.mean : c.stats.median;
+      var er = chartKind === 'bar' || chartKind === 'dot' ? errorRange(c, model.center, model.error) : null;
+      if (chartKind === 'bar' && isNum(mid)) {
+        var top = y(mid), bot = y(base);
+        parts.push('<rect x="' + (x - barW / 2).toFixed(2) + '" y="' + Math.min(top, bot).toFixed(2) + '" width="' + barW.toFixed(2) + '" height="' + Math.abs(bot - top).toFixed(2) + '" rx="3" fill="' + c.color + '" fill-opacity=".18" stroke="' + c.color + '" stroke-width="1.2"/>');
+      } else if (chartKind === 'box') {
+        boxPlot(parts, c, x, band, y, panel);
+      } else if (chartKind === 'violin') {
+        violinPlot(parts, c, x, band, y, panel, allValues);
+      }
+      if (er) {
+        var lowY = y(er.low), highY = y(er.high);
+        parts.push('<line x1="' + x.toFixed(2) + '" y1="' + lowY.toFixed(2) + '" x2="' + x.toFixed(2) + '" y2="' + highY.toFixed(2) + '" stroke="' + c.color + '" stroke-width="1.4"/>');
+        parts.push('<line x1="' + (x - 6).toFixed(2) + '" y1="' + lowY.toFixed(2) + '" x2="' + (x + 6).toFixed(2) + '" y2="' + lowY.toFixed(2) + '" stroke="' + c.color + '" stroke-width="1.4"/>');
+        parts.push('<line x1="' + (x - 6).toFixed(2) + '" y1="' + highY.toFixed(2) + '" x2="' + (x + 6).toFixed(2) + '" y2="' + highY.toFixed(2) + '" stroke="' + c.color + '" stroke-width="1.4"/>');
+      }
+      c.values.forEach(function (r, j) {
+        if (!isNum(r.value)) return;
+        var jx = x + jitter(j, c.values.length, band);
+        parts.push('<circle cx="' + jx.toFixed(2) + '" cy="' + y(r.value).toFixed(2) + '" r="3.2" fill="' + c.color + '" fill-opacity=".9" stroke="' + panel + '" stroke-width="1"/>');
+      });
+      parts.push('<text x="' + x.toFixed(2) + '" y="' + (m.top + plotH + 20) + '" text-anchor="middle" font-family="' + font + '" font-size="11" fill="' + ink + '">' + esc(shorten(c.name, 12)) + '</text>');
+      parts.push('<text x="' + x.toFixed(2) + '" y="' + (m.top + plotH + 34) + '" text-anchor="middle" font-family="' + font + '" font-size="9.5" fill="' + muted + '">n=' + c.n + '</text>');
+    });
+
+    // one bracket for exactly two conditions
+    if (conditions.length === 2 && model.tests && model.tests.length === 1 && isNum(model.tests[0].p)) {
+      var t = model.tests[0];
+      var hiVal = Math.max.apply(null, allValues);
+      conditions.forEach(function (c) { var er = errorRange(c, model.center, model.error); if (er) hiVal = Math.max(hiVal, er.high); });
+      var by = Math.max(m.top + 12, y(hiVal) - 18);
+      var x1 = cx(0), x2 = cx(1), tick = 5;
+      parts.push('<path d="M' + x1 + ' ' + (by + tick) + 'V' + by + 'H' + x2 + 'V' + (by + tick) + '" fill="none" stroke="' + (t.p < 0.05 ? accent : muted) + '" stroke-width="1.2"/>');
+      var label = 'p=' + formatP(t.p) + (t.pAdj !== t.p && isNum(t.pAdj) ? ' · adj=' + formatP(t.pAdj) : '');
+      parts.push('<text x="' + ((x1 + x2) / 2) + '" y="' + (by - 4) + '" text-anchor="middle" font-family="' + font + '" font-size="10.5" fill="' + (t.p < 0.05 ? accent : muted) + '">' + esc(label) + '</text>');
+    }
+
+    parts.push('<text x="' + (width / 2) + '" y="' + (height - 12) + '" text-anchor="middle" font-family="' + font + '" font-size="9.5" fill="' + muted + '">点 = 独立样本；事件不是生物学重复；p 值为探索性。</text>');
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  function multiSvg(models, options) {
+    options = options || {};
+    var width = options.width || 900, height = options.height || 440;
+    var dark = !!options.dark;
+    var ink = dark ? '#e8eff4' : '#20333f';
+    var muted = dark ? '#a9bac6' : '#5b6f7d';
+    var grid = dark ? '#354654' : '#d6dfe6';
+    var panel = dark ? '#1e2933' : '#ffffff';
+    var font = "'Segoe UI','Microsoft YaHei',Arial,sans-serif";
+    var m = { left: 68, right: 24, top: 92, bottom: 64 };
+    var plotW = width - m.left - m.right, plotH = height - m.top - m.bottom;
+    var list = (models || []).filter(function (model) { return model && model.conditions && model.conditions.length; });
+    if (!list.length) return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" role="img" aria-label="没有可绘制的数据"><title>没有可绘制的数据</title></svg>';
+    var kinds = Array.from(new Set(list.map(function (model) { return model.metricKind; })));
+    var normalized = kinds.length > 1;
+    var metricColors = PALETTE.slice(0, Math.max(6, list.length));
+    var series = list.map(function (model, index) {
+      var values = [];
+      model.conditions.forEach(function (c) { c.values.forEach(function (r) { if (isNum(r.value)) values.push(r.value); }); });
+      var lo = Math.min.apply(null, values), hi = Math.max.apply(null, values);
+      var conditions = model.conditions.map(function (c) {
+        var vals = c.values.map(function (r) {
+          if (!isNum(r.value)) return null;
+          if (!normalized) return r.value;
+          return hi === lo ? 50 : (r.value - lo) / (hi - lo) * 100;
+        });
+        return Object.assign({}, c, {
+          color: metricColors[index % metricColors.length],
+          values: c.values.map(function (r, i) { return Object.assign({}, r, { value: vals[i] }); }),
+          stats: describe(vals)
+        });
+      });
+      return Object.assign({}, model, { conditions: conditions, color: metricColors[index % metricColors.length] });
+    });
+    var conditions = series[0].conditions.length;
+    var metricCount = series.length;
+    var band = plotW / Math.max(1, conditions);
+    var sub = band / Math.max(1, metricCount);
+    var cx = function (i) { return m.left + band * (i + 0.5); };
+    var valuesAll = [];
+    series.forEach(function (model) { model.conditions.forEach(function (c) { c.values.forEach(function (r) { if (isNum(r.value)) valuesAll.push(r.value); }); }); });
+    var lo, hi;
+    if (normalized || kinds[0] === 'percent') { lo = 0; hi = 100; }
+    else {
+      lo = Math.min.apply(null, valuesAll); hi = Math.max.apply(null, valuesAll);
+      if (hi === lo) hi = lo + 1;
+      var pad = (hi - lo) * 0.08;
+      lo = lo >= 0 ? 0 : lo - pad; hi += pad;
+    }
+    var ticks = niceTicks(lo, hi, 5);
+    var yMin = Math.min(lo, ticks[0]), yMax = Math.max(hi, ticks[ticks.length - 1]);
+    var y = function (v) { return m.top + plotH * (1 - (v - yMin) / (yMax - yMin || 1)); };
+    var base = yMin <= 0 && yMax >= 0 ? 0 : yMin;
+    var title = '多指标 · ' + (series[0].gateLabel || series[0].gate || '') + (series[0].channelLabel ? ' · ' + series[0].channelLabel : '');
+    var desc = '同一坐标系比较 ' + metricCount + ' 个指标。' + (normalized ? '各指标按自身范围归一化到 0–100。' : '使用原始值。');
+    var parts = [];
+    parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img" data-stat-chart="multi" aria-label="' + esc(title) + '"><title>' + esc(title) + '</title><desc>' + esc(desc) + '</desc>');
+    parts.push('<rect width="' + width + '" height="' + height + '" fill="' + panel + '"/>');
+    parts.push('<text x="' + m.left + '" y="24" font-family="' + font + '" font-size="15" font-weight="600" fill="' + ink + '">' + esc(title) + '</text>');
+    parts.push('<text x="' + m.left + '" y="44" font-family="' + font + '" font-size="11" fill="' + muted + '">' + esc((normalized ? '归一化值（各指标 0–100）' : kinds[0] === 'percent' ? '百分比' : '原始值') + ' · ' + metricCount + ' 个指标 · n=' + series.reduce(function (a, model) { return a + model.conditions.reduce(function (b, c) { return b + c.n; }, 0); }, 0)) + '</text>');
+    series.forEach(function (model, index) {
+      var x = m.left + 430 + (index % 3) * 170, yy = 22 + Math.floor(index / 3) * 18;
+      parts.push('<rect x="' + x + '" y="' + (yy - 9) + '" width="10" height="10" rx="2" fill="' + model.color + '"/>');
+      parts.push('<text x="' + (x + 15) + '" y="' + yy + '" font-family="' + font + '" font-size="10.5" fill="' + muted + '">' + esc(model.metricLabel) + '</text>');
+    });
+    ticks.forEach(function (t) {
+      var yy = y(t);
+      parts.push('<line x1="' + m.left + '" y1="' + yy.toFixed(2) + '" x2="' + (width - m.right) + '" y2="' + yy.toFixed(2) + '" stroke="' + grid + '"/>');
+      var label = normalized ? String(Number(t.toPrecision(3))) : kinds[0] === 'percent' ? formatValue(t, 'percent_parent') : kinds[0] === 'count' ? formatValue(t, 'count') : String(Number(t.toPrecision(4)));
+      parts.push('<text x="' + (m.left - 8) + '" y="' + (yy + 3.5).toFixed(2) + '" text-anchor="end" font-family="' + font + '" font-size="10.5" fill="' + muted + '">' + esc(label) + '</text>');
+    });
+    parts.push('<line x1="' + m.left + '" y1="' + m.top + '" x2="' + m.left + '" y2="' + (m.top + plotH) + '" stroke="' + grid + '"/>');
+    parts.push('<line x1="' + m.left + '" y1="' + (m.top + plotH) + '" x2="' + (width - m.right) + '" y2="' + (m.top + plotH) + '" stroke="' + muted + '"/>');
+    series.forEach(function (model, mi) {
+      model.conditions.forEach(function (c, ci) {
+        var x = cx(ci) + sub * (mi - (metricCount - 1) / 2);
+        var mid = options.center === 'mean' ? c.stats.mean : c.stats.median;
+        var er = errorRange(c, options.center, options.error);
+        if (options.chart !== 'dot' && isNum(mid)) {
+          var top = y(mid), bot = y(base), w = Math.min(sub * 0.62, 48);
+          parts.push('<rect x="' + (x - w / 2).toFixed(2) + '" y="' + Math.min(top, bot).toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + Math.abs(bot - top).toFixed(2) + '" rx="3" fill="' + model.color + '" fill-opacity=".18" stroke="' + model.color + '" stroke-width="1.2"/>');
+        }
+        if (er) {
+          var lowY = y(er.low), highY = y(er.high);
+          parts.push('<line x1="' + x.toFixed(2) + '" y1="' + lowY.toFixed(2) + '" x2="' + x.toFixed(2) + '" y2="' + highY.toFixed(2) + '" stroke="' + model.color + '" stroke-width="1.2"/>');
+          parts.push('<line x1="' + (x - 4).toFixed(2) + '" y1="' + lowY.toFixed(2) + '" x2="' + (x + 4).toFixed(2) + '" y2="' + lowY.toFixed(2) + '" stroke="' + model.color + '" stroke-width="1.2"/>');
+          parts.push('<line x1="' + (x - 4).toFixed(2) + '" y1="' + highY.toFixed(2) + '" x2="' + (x + 4).toFixed(2) + '" y2="' + highY.toFixed(2) + '" stroke="' + model.color + '" stroke-width="1.2"/>');
+        }
+        c.values.forEach(function (r, j) {
+          if (!isNum(r.value)) return;
+          var jx = x + (j - (c.values.length - 1) / 2) * Math.min(sub * 0.18, 7);
+          parts.push('<circle cx="' + jx.toFixed(2) + '" cy="' + y(r.value).toFixed(2) + '" r="2.8" fill="' + model.color + '" fill-opacity=".9" stroke="' + panel + '" stroke-width="1"/>');
+        });
+      });
+    });
+    series[0].conditions.forEach(function (c, i) {
+      parts.push('<text x="' + cx(i).toFixed(2) + '" y="' + (m.top + plotH + 20) + '" text-anchor="middle" font-family="' + font + '" font-size="11" fill="' + ink + '">' + esc(shorten(c.name, 12)) + '</text>');
+    });
+    parts.push('<text x="' + (width / 2) + '" y="' + (height - 12) + '" text-anchor="middle" font-family="' + font + '" font-size="9.5" fill="' + muted + '">' + esc(normalized ? '各指标按自身范围归一化；点 = 独立样本；p 值见下方检验表。' : '点 = 独立样本；事件不是生物学重复；p 值见下方检验表。') + '</text>');
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  function jitter(index, count, band) {
+    if (count <= 1) return 0;
+    var span = Math.min(band * 0.46, 26);
+    return (index - (count - 1) / 2) * (span / Math.max(1, count - 1));
+  }
+
+  function shorten(text, max) {
+    var s = String(text || '');
+    return s.length > max ? s.slice(0, max - 1) + '…' : s;
+  }
+
+  root.FacsStats = {
+    version: '1.0.0',
+    metrics: METRICS,
+    testLabels: TEST_LABELS,
+    palette: PALETTE,
+    describe: describe,
+    mannWhitneyU: mannWhitneyU,
+    wilcoxonSignedRank: wilcoxonSignedRank,
+    kruskalWallis: kruskalWallis,
+    welchTTest: welchTTest,
+    pairedTTest: pairedTTest,
+    bh: bh,
+    model: model,
+    svg: svg,
+    multiSvg: multiSvg,
+    formatP: formatP,
+    formatValue: formatValue
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
 <script id="facs-population-views">/* Pure display identities for population previews. No events, gate evaluation, or DOM.
  * CommonJS: require('./population-views.js'); browser: FacsPopulationViews.
@@ -15463,10 +16555,10 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
   function plain(value, stack = new Set()) {
     if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
     if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (!Array.isArray(value) && !record(value)) fail('合并分析快照需要有限数值和 JSON 数据');
+    if (!Array.isArray(value) && !record(value)) fail('合并绘图快照需要有限数值和 JSON 数据');
     const proto = Object.getPrototypeOf(value);
-    if (!Array.isArray(value) && proto !== null && Object.getPrototypeOf(proto) !== null) fail('合并分析快照需要普通对象');
-    if (stack.has(value)) fail('合并分析快照不能循环引用');
+    if (!Array.isArray(value) && proto !== null && Object.getPrototypeOf(proto) !== null) fail('合并绘图快照需要普通对象');
+    if (stack.has(value)) fail('合并绘图快照不能循环引用');
     stack.add(value);
     const result = Array.isArray(value) ? [] : {};
     for (const key of Array.isArray(value) ? Array.from({length:value.length}, (_, i) => String(i)) : Object.keys(value)) {
@@ -15524,10 +16616,10 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
     const candidates=entries.filter(e=>e.groupId===groupId), chosen=[];
     for(const e of candidates)if(!chosen.some(v=>v.id===e.id))chosen.push(e);
     const rows=input.rows===undefined ? [chosen[0],chosen[1]].map((e,i)=>({rowId:'merge-row-'+(i+1),entryId:e?.id||null,sourceId:e?.sourceId||null,color:palette[i],visible:true})) : input.rows;
-    if (!Array.isArray(rows) || !rows.length || rows.length > 64) fail('合并分析需要 1–64 行；运行至少需要两个不同分析条目');
+    if (!Array.isArray(rows) || !rows.length || rows.length > 64) fail('合并绘图需要 1–64 行；运行至少需要两个不同分析条目');
     const used=new Set();
     const normalizedRows=rows.map((row,i)=>{
-      if(!record(row))fail('合并分析行无效');
+      if(!record(row))fail('合并绘图行无效');
       const rowId=id(row.rowId,'rowId');if(used.has(rowId))fail('重复 rowId');used.add(rowId);
       for(const key of ['entryId','sourceId'])if(row[key]!=null)id(row[key],key);
       if(!legacy)for(const key of Object.keys(row))if(!['rowId','entryId','sourceId','color','visible'].includes(key))fail('v2 行不能设置 '+key+'；请使用共享输入');
@@ -15562,7 +16654,7 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
     return out;
   }
   function transform(spec = linear()) {
-    const engine = core(); if (!engine || typeof engine.makeTransform !== 'function') fail('合并分析需要 FacsCore.makeTransform');
+    const engine = core(); if (!engine || typeof engine.makeTransform !== 'function') fail('合并绘图需要 FacsCore.makeTransform');
     return engine.makeTransform(plain(spec));
   }
   function validRange(range) {
@@ -15820,18 +16912,18 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
   function create(opts) {
     if(!opts)fail('FacsMergeAnalysis.create 需要 callbacks');
     for(const key of ['getState','getEntries','getGroups','request'])if(typeof opts[key]!=='function')fail('FacsMergeAnalysis 缺少 '+key+' callback');
-    const doc=opts.document||root.document;if(!doc||typeof doc.createElement!=='function')fail('合并分析需要 DOM document');
+    const doc=opts.document||root.document;if(!doc||typeof doc.createElement!=='function')fail('合并绘图需要 DOM document');
     let host=null,ui=null,destroyed=false,generation=0,snapshot=null,pending=null,contextKey=null,contextState=null,tool='select',draft=[],drag=null,map=null,resizeObserver=null;
     const rowData=new Map(),listeners=[];let committing=false,controlListeners=[],buildingControls=false,selectionKey=null;
     function cacheResult(key,result){rowData.delete(key);rowData.set(key,result);let bytes=0;for(const data of rowData.values())for(const k of ['x','y','mask'])bytes+=data[k]?.byteLength??(data[k]?.length||0)*8;while(rowData.size>1&&(rowData.size>8||bytes>32*1024*1024)){const first=rowData.keys().next().value,data=rowData.get(first);for(const k of ['x','y','mask'])bytes-=data[k]?.byteLength??(data[k]?.length||0)*8;rowData.delete(first);}}
     const entries=()=>opts.getEntries()||[],groups=()=>opts.getGroups()||[];
     const displaySettings=()=>({dark:typeof opts.getDark==='function'?!!opts.getDark():false,gatePalette:opts.getGatePalette?.()});
     const notify=text=>{if(!destroyed&&typeof opts.notify==='function')opts.notify(String(text));};
-    const state=()=>{const s=opts.getState();if(!record(s)||!record(s.ui))fail('合并分析需要 state.ui');return s;};
+    const state=()=>{const s=opts.getState();if(!record(s)||!record(s.ui))fail('合并绘图需要 state.ui');return s;};
     function displayContext(value){
       const selected=plain(value||{}),group=groups().find(g=>g.id===selected.groupId),entry=entries().find(e=>e.groupId===selected.groupId);
       const view=plain(selected.view||{});if(!record(view))fail('共享 view 必须是对象');
-      if(view.kind==='umap'||/^UMAP[12]$/i.test(view.x||'')||/^UMAP[12]$/i.test(view.y||''))fail('合并分析需要普通通道 view；请先进入通道 subset branch');
+      if(view.kind==='umap'||/^UMAP[12]$/i.test(view.x||'')||/^UMAP[12]$/i.test(view.y||''))fail('合并绘图需要普通通道 view；请先进入通道 subset branch');
       if(!own(view,'transforms')&&entry&&group){
         const probe=normalize(null,entries(),{...selected,view}),supplied=selected.branchId&&typeof opts.getInputContext==='function'?opts.getInputContext(frozen(probe),frozen(plain(entry))):null;
         const plan=supplied?.plan||group.plan,transforms={};
@@ -15862,7 +16954,7 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
     function input(parent,label,name,type,value,change){const n=element('input');n.type=type;if(type==='checkbox')n.checked=!!value;else n.value=value??'';field(parent,label,n,name);listen(n,'change',()=>{try{change(type==='checkbox'?n.checked:n.value);}catch(error){showError(errorText(error));}});return n;}
     function showError(message){if(ui){ui.error.textContent=message||'';ui.error.hidden=!message;}if(message)notify(message);}
     function clearListeners(){for(const off of [...listeners.splice(0),...controlListeners.splice(0)])off();}
-    function build(){if(ui)return;const rootEl=element('section','merge-analysis');rootEl.setAttribute('aria-label','合并分析');
+    function build(){if(ui)return;const rootEl=element('section','merge-analysis');rootEl.setAttribute('aria-label','合并绘图');
       const workspace=element('div','merge-workspace'),figurePane=element('div','merge-figure-pane'),sidebar=element('aside','merge-sidebar'),resultsPane=element('aside','merge-results');
       sidebar.setAttribute('aria-label','合并输入、显示与导出');resultsPane.setAttribute('aria-label','合并结果、比例与详细说明');
       const shared=element('div','merge-analysis-shared'),rows=element('div','merge-analysis-rows'),toolbar=element('div','merge-analysis-toolbar'),controls=element('div','merge-analysis-controls'),tools=element('div','merge-analysis-tools');shared.setAttribute('aria-label','合并共享输入');tools.setAttribute('role','toolbar');tools.setAttribute('aria-label','合并局部显示门工具');
@@ -15871,12 +16963,12 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
       const status=element('p','merge-analysis-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
       const error=element('p','merge-analysis-error');error.setAttribute('role','alert');error.hidden=true;
       const warning=element('div','merge-analysis-warning'),chart=element('div','merge-analysis-chart');chart.style.position='relative';
-      const canvas=element('canvas','merge-analysis-canvas'),overlay=element('canvas','merge-analysis-overlay');canvas.setAttribute('aria-label','合并分析图');overlay.setAttribute('aria-label','合并局部门交互；Enter 闭合多边形，Esc 取消，Delete 删除当前所选局部门');overlay.tabIndex=0;
+      const canvas=element('canvas','merge-analysis-canvas'),overlay=element('canvas','merge-analysis-overlay');canvas.setAttribute('aria-label','合并绘图图');overlay.setAttribute('aria-label','合并局部门交互；Enter 闭合多边形，Esc 取消，Delete 删除当前所选局部门');overlay.tabIndex=0;
       for(const c of [canvas,overlay]){c.style.position='absolute';c.style.inset='0';c.style.width='100%';c.style.height='100%';}overlay.style.touchAction='none';chart.append(canvas,overlay);
       const legend=element('div','merge-analysis-legend'),summary=element('div','merge-analysis-summary'),gateEditor=element('div','merge-analysis-gate-editor'),proportions=element('div','merge-analysis-proportions'),exports=element('div','merge-analysis-export'),exportControls=element('div','merge-analysis-export-options');
       proportions.tabIndex=0;proportions.setAttribute('role','region');proportions.setAttribute('aria-label','逐样本分群比例');
-      const advanced=element('details','merge-analysis-advanced'),advancedControls=element('div','merge-analysis-advanced-controls'),gateDetails=element('div','merge-analysis-gate-details');advanced.append(element('summary',null,'高级与详细结果'),advancedControls,gateDetails,summary);
-      const notes=element('details','merge-analysis-notes');notes.append(element('summary',null,'数据范围与兼容性说明'),warning);
+      const advanced=element('section','merge-analysis-advanced'),advancedControls=element('div','merge-analysis-advanced-controls'),gateDetails=element('div','merge-analysis-gate-details');advanced.append(element('h3',null,'高级与详细结果'),advancedControls,gateDetails,summary);
+      const notes=element('section','merge-analysis-notes');notes.append(element('h3',null,'数据范围与兼容性说明'),warning);
       const png=button('PNG',()=>void exportFigure('png').catch(e=>showError(errorText(e)))),svgButton=button('SVG',()=>void exportFigure('svg').catch(e=>showError(errorText(e)))),csvButton=button('CSV',()=>void exportCSV().catch(e=>showError(errorText(e))));png.setAttribute('data-merge-export','png');svgButton.setAttribute('data-merge-export','svg');csvButton.setAttribute('data-merge-export','csv');exports.append(png,svgButton,csvButton);
       figurePane.append(tools,chart,legend);sidebar.append(section('输入',shared,rows,toolbar),section('显示',controls),section('所选局部门',gateEditor),section('导出',exportControls,exports));resultsPane.append(section('比例 · 输入群体',proportions),advanced,notes);workspace.append(figurePane,sidebar,resultsPane);rootEl.append(error,status,workspace);host.append(rootEl);
       ui={root:rootEl,shared,rows,controls,advancedControls,gateDetails,tools,status,error,warning,chart,canvas,overlay,legend,summary,gateEditor,proportions,exportControls,png,svg:svgButton,csv:csvButton,add,results:resultsPane};
@@ -15976,7 +17068,7 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
           }catch(error){if(!current())return null;fail(row.rowId+'：'+errorText(error));}}
         if(!current())return null;const output=computeSnapshot(m,inputs,{generation:token});if(!current())return null;snapshot=output;
         if(ui){ui.status.textContent='已计算 '+output.rows.length+' 行；'+(m.y?'二维共同坐标':'直方图共同 bins')+'；全部内嵌输入事件计数';renderSummary();paint();}return output;
-      }catch(error){if(current()){snapshot=null;showError(errorText(error));if(ui){ui.status.textContent='合并分析暂不可用；全部行须有效';ui.png.disabled=ui.svg.disabled=ui.csv.disabled=true;}}return null;}finally{if(token===generation)pending=null;}})();
+      }catch(error){if(current()){snapshot=null;showError(errorText(error));if(ui){ui.status.textContent='合并绘图暂不可用；全部行须有效';ui.png.disabled=ui.svg.disabled=ui.csv.disabled=true;}}return null;}finally{if(token===generation)pending=null;}})();
       pending=task;return task;
     }
     function mount(container){if(destroyed)return null;if(!container||typeof container.append!=='function')fail('mount 需要 DOM 容器');if(host!==container){unmount();host=container;build();}else if(ui&&!container.contains(ui.root)){unmount();host=container;build();}void refresh();return ui.root;}
@@ -16002,15 +17094,15 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
     }
     function rowPatch(patch){const p=plain(patch);for(const key of Object.keys(p))if(!['entryId','sourceId','color','visible'].includes(key))fail('不能设置合并行字段 '+key+'；分组/群体由共享输入控制');return p;}
     function addRow(patch={}){let result;mutate(m=>{if(m.rows.length>=64)fail('最多 64 行');const p=rowPatch(patch),entry=rowEntry(m,p,true);
-      m.selectedGateId=null;result=nextId('merge-row-',m.rows.map(r=>r.rowId));m.rows.push({rowId:result,entryId:entry?.id||null,sourceId:entry?.sourceId||null,color:p.color||palette[m.rows.length%palette.length],visible:p.visible!==false});},'已添加合并分析行');return result;}
-    function removeRow(rowId){return mutate(m=>{if(m.rows.length===1)fail('至少保留一行');if(!m.rows.some(r=>r.rowId===rowId))fail('合并行不存在');m.rows=m.rows.filter(r=>r.rowId!==rowId);m.selectedGateId=null;},'已移除合并分析行');}
+      m.selectedGateId=null;result=nextId('merge-row-',m.rows.map(r=>r.rowId));m.rows.push({rowId:result,entryId:entry?.id||null,sourceId:entry?.sourceId||null,color:p.color||palette[m.rows.length%palette.length],visible:p.visible!==false});},'已添加合并绘图行');return result;}
+    function removeRow(rowId){return mutate(m=>{if(m.rows.length===1)fail('至少保留一行');if(!m.rows.some(r=>r.rowId===rowId))fail('合并行不存在');m.rows=m.rows.filter(r=>r.rowId!==rowId);m.selectedGateId=null;},'已移除合并绘图行');}
     function updateRow(rowId,patch){return mutate(m=>{const row=m.rows.find(r=>r.rowId===rowId);if(!row)fail('合并行不存在');const p=rowPatch(patch);
       if(own(p,'entryId')){const entry=rowEntry(m,p);row.entryId=entry?.id||null;row.sourceId=entry?.sourceId||null;m.selectedGateId=null;}
       else if(own(p,'sourceId')&&p.sourceId!==row.sourceId)fail('来源必须通过 entry 选择');
-      for(const key of ['color','visible'])if(own(p,key))row[key]=p[key];},'已更新合并分析行');}
+      for(const key of ['color','visible'])if(own(p,key))row[key]=p[key];},'已更新合并绘图行');}
     function setDisplay(patch){return mutate(m=>{const p=plain(patch);for(const key of Object.keys(p))if(!['x','y','transforms','ranges','bins','histMode','maxPoints','seed'].includes(key))fail('不支持的显示参数 '+key);if(['x','y','transforms'].some(key=>own(p,key)&&signature(p[key])!==signature(m[key])))m.selectedGateId=null;Object.assign(m,p);
       m.view={...m.view,...viewFields(m),type:m.y?'dots':'histogram'};m.viewId=null;m.viewSignature=signature(m.view);
-    },'已更新合并分析共同显示参数');}
+    },'已更新合并绘图共同显示参数');}
     function setTool(value){const m=model(),allowed=m.y?['select','rectangle','polygon','freehand','ellipse','exclude','quadrant']:['select','range','exclude','bisect'];if(!allowed.includes(value))fail('当前维度不支持该局部工具；不支持追踪');tool=value;cancelDraft();if(ui)for(const b of ui.tools.children)b.setAttribute('aria-pressed',String(b.getAttribute('data-merge-tool')===tool));return tool;}
     function addGate(shape){const captured=context();validateInputs(captured.model,captured.resolved);if(!getSnapshot())fail('先等待有效共享输入计算完成');let result;
       mutate(m=>{if(!m.x)fail('先选择共同显示轴');result=nextId('merge-gate-',m.gates.map(g=>g.id));const gate={id:result,name:'局部门 '+(m.gates.length+1),color:'#4f5260',...plain(shape),id:result,axes:gateScope(captured.model)};compileGate(gate);m.gates.push(gate);m.selectedGateId=result;},'已添加合并局部显示门；组方案保持原样');return result;}
@@ -16062,8 +17154,8 @@ const description=tileDescription(owner,entry,pair,tile),canvas=document.createE
       if(own(p,'includeProportionPanel')&&typeof p.includeProportionPanel!=='boolean')fail('includeProportionPanel 必须为勾选状态');if(own(p,'selectedGateEmphasis')&&typeof p.selectedGateEmphasis!=='boolean')fail('selectedGateEmphasis 必须为勾选状态');if(own(p,'width'))integer(p.width,'导出宽度',200,10000);
       const m=model(),selected=own(p,'selectedGateId')?p.selectedGateId:m.selectedGateId;if(selected!=null)id(selected,'selectedGateId');return frozen({width:1200,includeProportionPanel:m.figureOptions?.includeProportionPanel!==false,selectedGateEmphasis:false,...displaySettings(),...p,selectedGateId:selected||null});}
     function setExportOptions(options){const p=plain(options);if(!record(p)||Object.keys(p).some(key=>key!=='includeProportionPanel')||(own(p,'includeProportionPanel')&&typeof p.includeProportionPanel!=='boolean'))fail('figureOptions 需要可选 includeProportionPanel 勾选状态');return mutate(m=>{m.figureOptions={...m.figureOptions,...p};},'已更新合并图导出选项');}
-    async function exportCSV(){const captured=getSnapshot();if(!captured)fail('合并分析正在更新或结果已过期，请等待后导出');if(typeof opts.download!=='function')fail('缺少 download callback');const name=safeFilename('merged_'+captured.x+'_'+(captured.y||'histogram'))+'.csv',text=figure().csv(captured);opts.download(text,'text/csv;charset=utf-8',name);return {snapshot:captured,value:text,type:'text/csv;charset=utf-8',filename:name};}
-    async function exportFigure(kind,options={}){if(!['png','svg'].includes(kind))fail('仅支持 PNG/SVG');const captured=getSnapshot();if(!captured)fail('合并分析正在更新或结果已过期，请等待后导出');if(typeof opts.download!=='function')fail('缺少 download callback');
+    async function exportCSV(){const captured=getSnapshot();if(!captured)fail('合并绘图正在更新或结果已过期，请等待后导出');if(typeof opts.download!=='function')fail('缺少 download callback');const name=safeFilename('merged_'+captured.x+'_'+(captured.y||'histogram'))+'.csv',text=figure().csv(captured);opts.download(text,'text/csv;charset=utf-8',name);return {snapshot:captured,value:text,type:'text/csv;charset=utf-8',filename:name};}
+    async function exportFigure(kind,options={}){if(!['png','svg'].includes(kind))fail('仅支持 PNG/SVG');const captured=getSnapshot();if(!captured)fail('合并绘图正在更新或结果已过期，请等待后导出');if(typeof opts.download!=='function')fail('缺少 download callback');
       const settings=exportSettings(options),size=frozen(plain(figure().exportSize(captured,settings))),name=safeFilename('merged_'+captured.x+'_'+(captured.y||'histogram'))+'.'+kind,text=svg(captured,size.width,size.height,settings);
       if(kind==='svg'){opts.download(text,'image/svg+xml',name);return {snapshot:captured,options:settings,value:text,type:'image/svg+xml',filename:name};}
       const win=doc.defaultView||root,ImageClass=win.Image||root.Image,URLApi=win.URL||root.URL,BlobClass=win.Blob||root.Blob;if(!ImageClass||!URLApi?.createObjectURL||!BlobClass)fail('当前浏览器缺少 PNG 图像编码能力');
@@ -21576,6 +22668,7 @@ const initialDocumentText = initialDocumentClone ? null : '<!doctype html>\n' + 
 const initialDocument = () => initialDocumentText ?? '<!doctype html>\n' + initialDocumentClone.outerHTML;
 const Core = globalThis.FacsCore;
 const Plot = globalThis.FacsPlot;
+const Stats = globalThis.FacsStats;
 const WS = globalThis.FacsWorkspace;
 const Tree = globalThis.FacsTree;
 const PV = globalThis.FacsPopulationViews;
@@ -21584,6 +22677,9 @@ const Quadrant = globalThis.FacsQuadrant;
 let state = clone(embedded);
 state.ui = Object.assign({sampleId:meta.samples[0]?.id ?? null,parent:'root',selected:'root',type:'density',densityStyle:'native',ranges:{},theme:'light',gatePalette:'auto',colormap:'classic',dotPalette:'blue',linePalette:'auto',histMode:'count',autoFillSubplots:true,syncSampleSwitch:false,showPopulationBadge:true,gatesApplyToAll:true,noSample:false,views:{},tableColumns:[]}, state.ui || {});
 state.ui.ranges ||= {}; state.ui.views ||= {}; state.ui.tableColumns ||= [];
+state.ui.statsDesign = state.ui.statsDesign && typeof state.ui.statsDesign === 'object' && !Array.isArray(state.ui.statsDesign) ? state.ui.statsDesign : {};
+state.ui.statsOptions = Object.assign({scope:'sample',gate:'root',channel:null,metric:'percent_parent',metrics:['percent_parent'],multiChart:'separate',chart:'bar',center:'median',error:'iqr',paired:false,test:'auto'}, state.ui.statsOptions || {});
+if(!Array.isArray(state.ui.statsOptions.metrics)||!state.ui.statsOptions.metrics.length)state.ui.statsOptions.metrics=[state.ui.statsOptions.metric||'percent_parent'];
 state.ui.autoFillSubplots=state.ui.autoFillSubplots!==false;state.ui.noSample=state.ui.noSample===true;state.ui.syncSampleSwitch=state.ui.syncSampleSwitch===true;state.ui.showPopulationBadge=state.ui.showPopulationBadge!==false;state.ui.gatesApplyToAll=state.ui.gatesApplyToAll!==false;applyPopulationBadgeVisibility();
 state.ui.showSampleRail=state.ui.showSampleRail!==false;state.ui.showPopulationRail=state.ui.showPopulationRail!==false;applyRailVisibility();
 WS.init(state,meta); WS.bind(state,meta);
@@ -21597,6 +22693,8 @@ const stagedBranches=new Map();
 const stagedGateModels=new Map();
 let boardLayoutController=null;
 let statsReply=null,statsSeq=0,statsPending=null,loadingPanel=false,drawnSize='';
+let statsView=null;
+const statsCache=new Map();
 let tool = 'select', draft = [], drag = null, hover = null, draftSaved = null, saveTimer, refreshTimer;
 // Group switches keep the plot board but re-focus its first subplot, so the
 // active panel always belongs to the group that was just entered.
@@ -21938,7 +23036,23 @@ const metricNames = {count:'事件数',percent_parent:'% 父门',percent_total:'
 function channel(ch){return sample().channels.find(c=>c.pnn===ch) || {pnn:ch,pns:'',range:262144};}
 function channelLabelFor(entry,plan,ch,space='transformed'){return globalThis.FacsDisplayLabels.axisLabel(entry,plan,ch,{space});}
 function label(ch){return channelLabelFor(sample(),analysisPlan(),ch);}
-function groupCompensationBadge(plan){const status=globalThis.FacsDisplayLabels.compensationState(plan);return status.compensated?`<span class="group-compensated" data-compensation-kind="${html(status.kind)}" title="${html(status.label)}">${status.kind==='already_compensated'?'数据已补偿':'已补偿'}</span>`:'';}
+const COMP_CHIP_COLORS=[
+ '--comp-bg:light-dark(#d2efeb,#123b38);--comp-ink:light-dark(#0a5a54,#7fe3d6);--comp-border:light-dark(#6fbfb5,#2c7d76)',
+ '--comp-bg:light-dark(#e4d9f8,#2a2140);--comp-ink:light-dark(#4f2f80,#d8c7ff);--comp-border:light-dark(#a98fce,#6f5a95)',
+ '--comp-bg:light-dark(#ffe9b8,#3a2c12);--comp-ink:light-dark(#714600,#f5d28c);--comp-border:light-dark(#d2a64f,#8a6b2c)',
+ '--comp-bg:light-dark(#fbd9e3,#3a1f2a);--comp-ink:light-dark(#7d2845,#f4b8ca);--comp-border:light-dark(#d990aa,#8a4a60)',
+ '--comp-bg:light-dark(#d9f0e1,#173326);--comp-ink:light-dark(#1a5f34,#a9e2bf);--comp-border:light-dark(#8bc4a1,#4f8a65)'
+];
+function compensationChipStyle(plan,kind){
+ if(kind==='already_compensated')return '';
+ if(kind==='embedded')return COMP_CHIP_COLORS[0];
+ const compensation=plan?.compensation||{};
+ const signature=JSON.stringify([compensation.detectors||[],compensation.matrix||[]]);
+ let hash=2166136261;
+ for(let i=0;i<signature.length;i++){hash^=signature.charCodeAt(i);hash=Math.imul(hash,16777619);}
+ return COMP_CHIP_COLORS[1+((hash>>>0)%(COMP_CHIP_COLORS.length-1))];
+}
+function groupCompensationBadge(plan,groupId){const status=globalThis.FacsDisplayLabels.compensationState(plan);const style=status.compensated?compensationChipStyle(plan,status.kind):'';return status.compensated?`<span class="group-compensated" data-compensation-kind="${html(status.kind)}" data-plan-chip="compensation" data-group-id="${html(groupId)}" tabindex="0" role="button" draggable="false"${style?` style="${style}"`:''} aria-label="拖动已补偿设置到其他分组应用" title="${html(status.label)} · 拖动到其他分组应用补偿；通道必须一致">${status.kind==='already_compensated'?'数据已补偿':'已补偿'}</span>`:'';}
 function fluorColor(ch){const s=String(ch).toLowerCase();if(/fsc|ssc|time/.test(s))return '#617587';if(/gfp|fitc/.test(s))return '#22865a';if(/texas|mcherry|mch|dsred/.test(s))return '#c34b49';if(/bv|pacific|qdot|violet/.test(s))return '#7956a5';if(/cy7|700/.test(s))return '#854165';if(/apc/.test(s))return '#b04170';if(/pe/.test(s))return '#b87810';if(/percp/.test(s))return '#a15b6b';return '#0e7cb5';}
 function statSpace(plan=analysisPlan()){return plan.compensation==='none' && plan.data_state!=='already_compensated'?'raw':'comp';}
 function trSpec(ch){return contextualTransform(sample(),analysisPlan(),ch).spec;}
@@ -22122,8 +23236,8 @@ function sampleRows(){
   try{list.innerHTML=state.workspace.groups.map(g=>{
     const entries=WS.entries(state,meta,g.id),shown=entries.filter(s=>s.name.toLowerCase().includes(filter)||g.name.toLowerCase().includes(filter));
     if((g.recovery||g.blank)&&!entries.length)return '';if(filter&&!shown.length&&editGroupDraft?.id!==g.id)return '';
-    const editing=editGroupDraft?.id===g.id;
-    return `<details class="sample-group ${g.id===current.id?'current-group':''}" data-group="${html(g.id)}" ${filter||!g.collapsed?'open':''}><summary><button type="button" class="list-drag-grip group-drag-grip" data-group-drag="${html(g.id)}" aria-label="排序分组 ${html(g.name)}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="拖动排序；Alt+↑/↓">${grip}</button>${editing?`<input class="group-name-input" data-inline-group-input="${html(g.id)}" aria-label="分组名称" value="${html(editGroupDraft.value)}" autocomplete="off">`:`<button type="button" class="group-name" data-inline-group-name="${html(g.id)}" title="${html(g.name)} · 点击改名">${html(g.name)}</button>`}<small title="${entries.length} 个样本">${entries.length}</small><button type="button" class="group-delete-button" data-delete-group="${html(g.id)}" aria-label="删除分组 ${html(g.name)}" title="删除分组"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M5 6v7h6V6M7 7v4M9 7v4"/></svg></button><span class="group-meta">${groupCompensationBadge(g.plan)}<span class="group-gate-count">${g.plan.gates.filter(q=>!q.ui_internal).length} 个门</span></span></summary>${shown.map(s=>`<div class="sample-item ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''} ${chosen.has(s.id)?'multi-selected':''}" data-entry="${html(s.id)}"><button type="button" class="list-drag-grip sample-drag-grip" data-sample-drag="${html(s.id)}" aria-label="移动 ${html(s.name)} 到分组" title="拖到其他分组">${grip}</button><button class="sample-row ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''}" data-sample="${html(s.id)}" aria-pressed="${chosen.has(s.id)}" ${!state.ui.noSample&&s.id===state.ui.sampleId?'aria-current="true"':''} aria-describedby="sample-selection-hint" title="${html(s.name)}"><span class="sample-name"><span class="sample-name-text">${entryNameMarkup(s.name.replace(/\.fcs$/i,''))}</span></span><small><span>${nf.format(s.event_count)} 事件${s.isCopy?' · 副本':''}</span><span class="${s.event_count<s.total_count?'sampled':''}">${s.event_count<s.total_count?'抽样':'全量'}</span></small></button><div class="sample-item-actions"><button type="button" data-copy-sample="${html(s.id)}" aria-label="复制 ${html(s.name)}">复制</button><button type="button" data-edit-sample="${html(s.id)}" aria-label="设置 ${html(s.name)}">设置</button></div></div>`).join('')}${!entries.length?'<p class="empty-group">空分组，可在样本设置中移入样本。</p>':''}<div class="sample-group-tail" data-group-tail="${html(g.id)}" aria-hidden="true"></div></details>`;
+    const editing=editGroupDraft?.id===g.id,gateCount=g.plan.gates.filter(q=>!q.ui_internal).length;
+    return `<details class="sample-group ${g.id===current.id?'current-group':''}" data-group="${html(g.id)}" ${filter||!g.collapsed?'open':''}><summary><button type="button" class="list-drag-grip group-drag-grip" data-group-drag="${html(g.id)}" aria-label="排序分组 ${html(g.name)}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="拖动排序；Alt+↑/↓">${grip}</button>${editing?`<input class="group-name-input" data-inline-group-input="${html(g.id)}" aria-label="分组名称" value="${html(editGroupDraft.value)}" autocomplete="off">`:`<button type="button" class="group-name" data-inline-group-name="${html(g.id)}" title="${html(g.name)} · 点击改名">${html(g.name)}</button>`}<small title="${entries.length} 个样本">${entries.length}</small><button type="button" class="group-delete-button" data-delete-group="${html(g.id)}" aria-label="删除分组 ${html(g.name)}" title="删除分组"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M5 6v7h6V6M7 7v4M9 7v4"/></svg></button><span class="group-meta">${groupCompensationBadge(g.plan,g.id)}${gateCount?`<span class="group-gate-count" data-plan-chip="gates" data-group-id="${html(g.id)}" tabindex="0" role="button" draggable="false" aria-label="拖动 ${gateCount} 个门到其他分组应用" title="${gateCount} 个门 · 拖动到其他分组应用；通道必须一致">${gateCount} 个门</span>`:`<span class="group-gate-count">0 个门</span>`}</span></summary>${shown.map(s=>`<div class="sample-item ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''} ${chosen.has(s.id)?'multi-selected':''}" data-entry="${html(s.id)}"><button type="button" class="list-drag-grip sample-drag-grip" data-sample-drag="${html(s.id)}" aria-label="移动 ${html(s.name)} 到分组" title="拖到其他分组">${grip}</button><button class="sample-row ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''}" data-sample="${html(s.id)}" aria-pressed="${chosen.has(s.id)}" ${!state.ui.noSample&&s.id===state.ui.sampleId?'aria-current="true"':''} aria-describedby="sample-selection-hint" title="${html(s.name)}"><span class="sample-name"><span class="sample-name-text">${entryNameMarkup(s.name.replace(/\.fcs$/i,''))}</span></span><small><span>${nf.format(s.event_count)} 事件${s.isCopy?' · 副本':''}</span><span class="${s.event_count<s.total_count?'sampled':''}">${s.event_count<s.total_count?'抽样':'全量'}</span></small></button><div class="sample-item-actions"><button type="button" data-copy-sample="${html(s.id)}" aria-label="复制 ${html(s.name)}">复制</button><button type="button" data-edit-sample="${html(s.id)}" aria-label="设置 ${html(s.name)}">设置</button></div></div>`).join('')}${!entries.length?'<p class="empty-group">空分组，可在样本设置中移入样本。</p>':''}<div class="sample-group-tail" data-group-tail="${html(g.id)}" aria-hidden="true"></div></details>`;
   }).join('');
   // Reuse the live editor node so a worker refresh does not interrupt an IME session.
   if(input){const replacement=Array.from(list.querySelectorAll('[data-inline-group-input]')).find(el=>el.dataset.inlineGroupInput===editGroupDraft.id);replacement?.replaceWith(input);if(inputFocused){input.focus({preventScroll:true});input.setSelectionRange(editGroupDraft.start,editGroupDraft.end,editGroupDraft.direction);}}
@@ -22931,8 +24045,366 @@ async function tableData(context=tableContext(),isCurrent=()=>true,columnsForPla
  return data;
 }
 async function yieldUI(){if(globalThis.scheduler?.yield)await scheduler.yield();else await new Promise(resolve=>setTimeout(resolve,0));}
-function setTab(tab){state.ui.drawer=tab;for(const b of document.querySelectorAll('[data-tab]')){b.setAttribute('aria-selected',String(b.dataset.tab===tab));b.tabIndex=b.dataset.tab===tab?0:-1;}$('drawer-content').setAttribute('aria-labelledby','tab-'+tab);syncHistoryButtons();persist();renderDrawer();}
-async function renderDrawer(){const seq=++drawerSeq,tab=state.ui.drawer||'strategy',container=$('drawer-content'),analysis=document.querySelector('.analysis-pane');analysis?.classList.toggle('is-layout-view',tab==='layout');if(tab!=='strategy')disposeFullGateTree();if(tab==='layout'){if(!layoutController)return;layoutController.mount(container);return;}layoutController?.unmount();if(tab==='merged'){if(!container.querySelector('.merge-analysis'))container.replaceChildren();mergeController?.mount(container);return;}mergeController?.unmount();if(drag||state.ui.noSample||(!reply&&!activeUmapView&&!state.ui.sampleId))return;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===tab));if(tab==='strategy'){await renderFullGateTree(seq);return;}if(tab==='table'){container.innerHTML='<p class="small muted">正在计算各样本统计…</p>';const context=tableContext(),rows=await tableData(context,()=>seq===drawerSeq);if(seq!==drawerSeq)return;const cs=context.columns;container.innerHTML=`<div class="drawer-actions"><button id="table-add">添加统计列</button><button id="table-csv">下载 CSV</button><button id="table-copy" type="button" command="--copy-tsv" commandfor="drawer-content">复制为 Excel / Prism 表格</button><span>${html(context.space)} 强度空间</span></div><div class="table-wrap" tabindex="0" aria-label="样本统计表"><table><thead><tr><th>样本</th>${cs.map((c,i)=>`<th>${html(columnTitle(c))}<button data-remove-column="${i}" aria-label="删除 ${html(columnTitle(c))} 列">×</button></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr title="${html(r.error)}"><td>${html(r.sample.name)}${r.sample.event_count<r.sample.total_count?' *':''}</td>${r.values.map(v=>`<td>${number(v,4)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="table-note">* 表示抽样估计。空值是未定义或计算失败，不代表 0；详细原因在导出的 error 列。强度统计不使用 Logicle 等显示变换值。事件不是生物学重复。</p>`;$('table-add').onclick=openColumn;$('table-csv').onclick=()=>exportTable('csv');if(!('CommandEvent' in window))$('table-copy').onclick=()=>exportTable('copy');container.querySelectorAll('[data-remove-column]').forEach(b=>b.onclick=()=>{if(!state.ui.tableColumns.length)state.ui.tableColumns=defaultColumns();state.ui.tableColumns.splice(Number(b.dataset.removeColumn),1);persist();renderDrawer();});return;}
+
+/* 统计绘图：跨分组的描述统计与组间检验。
+ * 数值由 FacsStats 以纯函数提供；这里只负责取数、设计表、表格和导出。
+ * 事件不是生物学重复：每个 entry 是一个独立样本，同源副本按来源去重。 */
+const STATS_COUNT_METRICS=['count','percent_parent','percent_total'];
+const STATS_METRIC_ORDER=['percent_parent','percent_total','count','median','mean','geometric_mean','q25','q75','std','cv','rcv'];
+function statsIsCount(metric){return STATS_COUNT_METRICS.includes(metric);}
+function statsSelectedMetrics(opts=state.ui.statsOptions){
+ const list=Array.isArray(opts.metrics)?opts.metrics.filter(m=>Stats?.metrics?.[m]):[];
+ return list.length?list:[Stats?.metrics?.[opts.metric]?opts.metric:'percent_parent'];
+}
+function statsNeedsChannel(metrics){return (metrics||[]).some(metric=>!statsIsCount(metric));}
+function statsMetricLabel(metric){return Stats?.metrics?.[metric]?.label||metricNames[metric]||metric;}
+function statsGateCatalog(groupId){
+ const map=new Map([['root',{id:'root',label:'全部事件'}]]);
+ const groups=groupId?(state.workspace?.groups||[]).filter(g=>g.id===groupId):(state.workspace?.groups||[]);
+ for(const group of groups){
+  let entries=[];try{entries=WS.entries(state,meta,group.id);}catch{continue;}
+  for(const entry of entries){const plan=planForEntry(entry);for(const g of plan?.gates||[]){if(g.ui_internal)continue;if(!map.has(g.id))map.set(g.id,{id:g.id,label:g.label||g.id});}}
+ }
+ return [...map.values()];
+}
+function statsChannelCatalog(groupId){
+ const map=new Map();
+ const groups=groupId?(state.workspace?.groups||[]).filter(g=>g.id===groupId):(state.workspace?.groups||[]);
+ for(const group of groups){
+  let entries=[];try{entries=WS.entries(state,meta,group.id);}catch{continue;}
+  for(const entry of entries)for(const c of entry.channels||[]){if(c?.pnn&&!map.has(c.pnn))map.set(c.pnn,{pnn:c.pnn,label:c.pns?c.pns+' ('+c.pnn+')':c.pnn});}
+ }
+ return [...map.values()];
+}
+function statsCacheKey(entry,plan,gate,channel,space){
+ return [meta.report_id,entry.id,entry.sourceId,entry.event_count,entry.total_count,gate,channel||'',space,
+  JSON.stringify([plan?.compensation,plan?.data_state,plan?.panel,plan?.transforms,plan?.gates])].join('|');
+}
+async function statsRows(seq){
+ const opts=state.ui.statsOptions,gate=opts.gate||'root',channel=opts.channel||null;
+ const metrics=statsSelectedMetrics(opts),intensity=statsNeedsChannel(metrics),rows=[];
+ const active=WS.activeGroup(state);
+ const groups=opts.scope==='sample'?(active?[active]:[]):(state.workspace?.groups||[]);
+ for(const group of groups){
+  let entries=[];try{entries=WS.entries(state,meta,group.id);}catch{continue;}
+  for(const entry of entries){
+   if(seq!==drawerSeq)return null;
+   const plan=planForEntry(entry),space=plan?statSpace(plan):null;
+   const design=state.ui.statsDesign[entry.id]||{};
+   const condition=(design.condition||group.name||'').trim()||group.name||'未命名';
+   const pair=design.pair||'',exclude=!!design.exclude;
+   const sourceKey=entry.source?.sha256||entry.sha256||entry.sourceId||entry.id;
+   const sampled=Number.isFinite(entry.event_count)&&Number.isFinite(entry.total_count)&&entry.event_count<entry.total_count;
+   const scope=tableSourceScope(entry);
+   const channelPresent=!channel||(entry.channels||[]).some(c=>c.pnn===channel);
+   const gateMap=new Map((plan?.gates||[]).map(g=>[g.id,g]));
+   const gateChain=[];let chainId=gate,seenChain=new Set();
+   while(chainId&&chainId!=='root'&&!seenChain.has(chainId)){seenChain.add(chainId);const g=gateMap.get(chainId);if(!g)break;gateChain.push(g);chainId=g.parent||'root';}
+   const gateSignature=gate==='root'?'root':gateChain.length?JSON.stringify(gateChain):null;
+   let value=null,count=null,parentCount=null,error=null,values={};
+   if(!plan)error='缺少分析方案';
+   else if(intensity&&!channelPresent)error='该样本缺少通道 '+(channel||'');
+   else{
+    const key=statsCacheKey(entry,plan,gate,channel,space);
+    let result=statsCache.get(key);
+    if(!result){
+     try{
+      const specs=channel?[{gate,channel,space,denominator:'root'}]:[];
+      result=await call('summary',{sampleId:entry.sourceId,plan,stats:specs,scan:true});
+      statsCache.set(key,result);
+     }catch(e){result={error:e?.message||String(e)};}
+    }
+    if(result?.error)error=String(result.error);
+    else{
+     const counts=result.counts||[],statistics=result.statistics||[];
+     const cr=counts.find(r=>(r.id??r.gate)===gate);
+     const sr=statistics.find(t=>t.gate===gate&&t.channel===channel);
+     if(cr?.error)error=cr.error;
+     if(sr?.error&&!error)error=sr.error;
+     if(!cr&&!error)error='该样本缺少群体 '+gate;
+     if(cr){count=cr.count;parentCount=cr.parent_count;}
+     for(const metric of STATS_METRIC_ORDER){
+      const next=statsIsCount(metric)?cr?.[metric]:sr?.[metric];
+      values[metric]=Number.isFinite(next)?next:null;
+     }
+     value=values[metrics[0]];
+    }
+   }
+   rows.push({entryId:entry.id,sourceId:entry.sourceId,sha256:entry.source?.sha256||entry.sha256||'',sourceKey,
+    sampleName:entry.name,groupName:group.name,condition,pair,groupLabel:design.group||'',exclude,value,values,count,parentCount,
+    events:entry.event_count,totalEvents:entry.total_count,scope,sampled,space,gateSignature,error});
+   await yieldUI();
+  }
+ }
+ return rows;
+}
+function statsScopeLabel(scope){return scope==='all'?'全部内嵌':scope==='sampled'?'内嵌抽样':scope==='unknown'?'未知':'—';}
+function statsMethodLabel(method){
+ return method==='exact'?'精确':method==='asymptotic-tie-corrected'?'渐近（并列校正）':
+  method==='asymptotic'?'渐近':method==='chi-square'?'卡方近似':method==='t'?'t 近似':method||'—';
+}
+function statsWarnings(model){
+ const list=[...new Set(model.warnings||[])];
+ if(!list.length)return '';
+ return '<ul class="stats-warnings" aria-label="统计提示">'+list.map(w=>'<li>'+html(w)+'</li>').join('')+'</ul>';
+}
+function statsSummaryTable(model){
+ const label=model.scope==='sample'?'样本':'条件';
+ const rows=model.conditions.map(c=>'<tr><th scope="row">'+html(c.name)+'</th><td class="tabular">'+c.n+'</td><td class="tabular">'+html(Stats.formatValue(c.stats.median,model.metric))+'</td><td class="tabular">'+html(Stats.formatValue(c.stats.mean,model.metric))+'</td><td class="tabular">'+html(c.stats.sd==null?'—':Stats.formatValue(c.stats.sd,model.metric))+'</td><td class="tabular">'+html(c.stats.iqr==null?'—':Stats.formatValue(c.stats.iqr,model.metric))+'</td><td class="tabular">'+html(Stats.formatValue(c.stats.min,model.metric))+' – '+html(Stats.formatValue(c.stats.max,model.metric))+'</td></tr>').join('');
+ return '<div class="stats-table-wrap" tabindex="0" role="region" aria-label="'+label+'汇总表"><table class="stats-summary-table"><caption>按'+label+'汇总的描述统计</caption><thead><tr><th scope="col">'+label+'</th><th scope="col">n</th><th scope="col">Median</th><th scope="col">Mean</th><th scope="col">SD</th><th scope="col">IQR</th><th scope="col">范围</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7">没有可汇总的数据；检查群体和通道是否存在于各分组方案。</td></tr>')+'</tbody></table></div>';
+}
+function statsTestsTable(model){
+ if(model.scope==='sample')return '<p class="small muted">当前组样本视图不做组间检验。</p>';
+ const all=model.omnibus?[model.omnibus,...model.tests]:model.tests;
+ if(!all.length){
+  const reason=(model.warnings||[]).find(w=>/样本数不足|至少需要|配对/.test(w))||'样本数不足，当前只显示描述统计。';
+  return '<p class="small muted">'+html(reason)+'</p>';
+ }
+ const rows=all.map(t=>{
+  const comparison=t.kind==='omnibus'?'总体（'+(t.groups||[]).join(' / ')+'）':((t.group1||'')+' vs '+(t.group2||''));
+  const p=Stats.formatP(t.p),adj=Number.isFinite(t.pAdj)?Stats.formatP(t.pAdj):'—';
+  const effect=Number.isFinite(t.effect)?number(t.effect,4)+' '+(t.effectName||''):'—';
+  const n=t.nPairs!=null?('配对 '+t.nPairs):(t.n1!=null&&t.n2!=null?t.n1+' / '+t.n2:'—');
+  const pValue=Number.isFinite(t.pAdj)?t.pAdj:t.p;
+  const mark=Number.isFinite(pValue)&&pValue<.05?' class="stats-significant"':'';
+  return '<tr'+mark+'><th scope="row">'+html(comparison)+'</th><td>'+html(t.testLabel)+'</td><td class="tabular">'+(Number.isFinite(t.statistic)?number(t.statistic,4):'—')+'</td><td class="tabular">'+p+'</td><td class="tabular">'+adj+'</td><td class="tabular">'+html(effect)+'</td><td class="tabular">'+html(n)+'</td><td class="small muted">'+html([statsMethodLabel(t.method),t.note].filter(Boolean).join(' · '))+'</td></tr>';
+ }).join('');
+ return '<div class="stats-table-wrap" tabindex="0" role="region" aria-label="组间检验结果"><table class="stats-tests"><caption>组间检验结果</caption><thead><tr><th scope="col">比较</th><th scope="col">检验</th><th scope="col">统计量</th><th scope="col">p</th><th scope="col">p 校正</th><th scope="col">效应量</th><th scope="col">n</th><th scope="col">方法 / 说明</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function statsSamplesTable(model,opts){
+ const sampleScope=model.scope==='sample';
+ const rows=model.rows.map(r=>{
+  const disabled=r.conflict||r.deduped?' disabled':'';
+  const check='<input type="checkbox" data-entry="'+html(r.entryId)+'" data-stats-field="exclude" aria-label="排除该样本" '+(r.exclude?'checked':'')+disabled+'>';
+  if(sampleScope){
+   return '<tr class="'+(r.exclude?'is-excluded':'')+'" data-entry="'+html(r.entryId)+'"><th scope="row">'+html(r.sampleName||r.entryId)+'</th><td><input class="stats-input" data-entry="'+html(r.entryId)+'" data-stats-field="group" value="'+html(r.groupLabel||'')+'" aria-label="分组" placeholder="可选"></td><td class="tabular">'+html(Stats.formatValue(r.value,opts.metric))+'</td><td class="tabular">'+html(number(r.events,0))+(r.sampled?' *':'')+'</td><td>'+html(statsScopeLabel(r.scope))+'</td><td>'+check+'</td><td class="small muted">'+html(r.note||r.error||'')+'</td></tr>';
+  }
+  return '<tr class="'+(r.exclude?'is-excluded':'')+'" data-entry="'+html(r.entryId)+'"><th scope="row">'+html(r.sampleName||r.entryId)+'</th><td>'+html(r.groupName||'')+'</td><td><input class="stats-input" data-entry="'+html(r.entryId)+'" data-stats-field="condition" value="'+html(r.condition)+'" aria-label="条件"></td><td><input class="stats-input" data-entry="'+html(r.entryId)+'" data-stats-field="pair" value="'+html(r.pair)+'" aria-label="配对键" placeholder="可选"></td><td class="tabular">'+html(Stats.formatValue(r.value,opts.metric))+'</td><td class="tabular">'+html(number(r.events,0))+(r.sampled?' *':'')+'</td><td>'+html(statsScopeLabel(r.scope))+'</td><td>'+check+'</td><td class="small muted">'+html(r.note||r.error||'')+'</td></tr>';
+ }).join('');
+ if(sampleScope){
+  return '<div class="stats-table-wrap" tabindex="0" role="region" aria-label="当前组样本值"><table class="stats-samples"><caption>当前组样本值（填写相同分组名可把重复画在一起）</caption><thead><tr><th scope="col">样本</th><th scope="col">分组</th><th scope="col">值</th><th scope="col">事件</th><th scope="col">范围</th><th scope="col">排除</th><th scope="col">说明</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7">没有样本。</td></tr>')+'</tbody></table></div>';
+ }
+ return '<div class="stats-table-wrap" tabindex="0" role="region" aria-label="逐样本统计"><table class="stats-samples"><caption>逐样本值与条件（条件、配对可编辑）</caption><thead><tr><th scope="col">样本</th><th scope="col">分组</th><th scope="col">条件</th><th scope="col">配对</th><th scope="col">值</th><th scope="col">事件</th><th scope="col">范围</th><th scope="col">排除</th><th scope="col">说明</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">没有样本。</td></tr>')+'</tbody></table></div>';
+}
+function statsSummaryTableMulti(models){
+ const label=models[0]?.scope==='sample'?'样本/分组':'条件';
+ const rows=models.flatMap(model=>model.conditions.map(c=>'<tr><th scope="row">'+html(c.name)+'</th><td>'+html(model.metricLabel)+'</td><td class="tabular">'+c.n+'</td><td class="tabular">'+html(Stats.formatValue(c.stats.median,model.metric))+'</td><td class="tabular">'+html(Stats.formatValue(c.stats.mean,model.metric))+'</td><td class="tabular">'+html(c.stats.sd==null?'—':Stats.formatValue(c.stats.sd,model.metric))+'</td><td class="tabular">'+html(c.stats.iqr==null?'—':Stats.formatValue(c.stats.iqr,model.metric))+'</td><td class="tabular">'+html(Stats.formatValue(c.stats.min,model.metric))+' – '+html(Stats.formatValue(c.stats.max,model.metric))+'</td></tr>')).join('');
+ return '<div class="stats-table-wrap" tabindex="0" role="region" aria-label="'+label+'汇总表"><table class="stats-summary-table"><caption>按'+label+'与指标汇总</caption><thead><tr><th scope="col">'+label+'</th><th scope="col">指标</th><th scope="col">n</th><th scope="col">Median</th><th scope="col">Mean</th><th scope="col">SD</th><th scope="col">IQR</th><th scope="col">范围</th></tr></thead><tbody>'+(rows||'<tr><td colspan="8">没有可汇总的数据。</td></tr>')+'</tbody></table></div>';
+}
+function statsTestsTableMulti(models){
+ if(models.every(model=>model.scope==='sample'))return '<p class="small muted">当前组样本视图不做组间检验。</p>';
+ const all=[];
+ for(const model of models){
+  const tests=model.omnibus?[model.omnibus,...model.tests]:model.tests;
+  for(const t of tests)all.push({...t,metric:model.metric,metricLabel:model.metricLabel});
+ }
+ if(!all.length){
+  const reason=models.map(model=>(model.warnings||[]).find(w=>/样本数不足|至少需要|配对/.test(w))).find(Boolean)||'样本数不足，当前只显示描述统计。';
+  return '<p class="small muted">'+html(reason)+'</p>';
+ }
+ const rows=all.map(t=>{
+  const comparison=t.kind==='omnibus'?'总体（'+(t.groups||[]).join(' / ')+'）':((t.group1||'')+' vs '+(t.group2||''));
+  const p=Stats.formatP(t.p),adj=Number.isFinite(t.pAdj)?Stats.formatP(t.pAdj):'—';
+  const effect=Number.isFinite(t.effect)?number(t.effect,4)+' '+(t.effectName||''):'—';
+  const n=t.nPairs!=null?('配对 '+t.nPairs):(t.n1!=null&&t.n2!=null?t.n1+' / '+t.n2:'—');
+  const pValue=Number.isFinite(t.pAdj)?t.pAdj:t.p;
+  const mark=Number.isFinite(pValue)&&pValue<.05?' class="stats-significant"':'';
+  return '<tr'+mark+'><th scope="row">'+html(t.metricLabel)+'</th><td>'+html(comparison)+'</td><td>'+html(t.testLabel)+'</td><td class="tabular">'+(Number.isFinite(t.statistic)?number(t.statistic,4):'—')+'</td><td class="tabular">'+p+'</td><td class="tabular">'+adj+'</td><td class="tabular">'+html(effect)+'</td><td class="tabular">'+html(n)+'</td><td class="small muted">'+html([statsMethodLabel(t.method),t.note].filter(Boolean).join(' · '))+'</td></tr>';
+ }).join('');
+ return '<div class="stats-table-wrap" tabindex="0" role="region" aria-label="组间检验结果"><table class="stats-tests"><caption>组间检验结果（按指标）</caption><thead><tr><th scope="col">指标</th><th scope="col">比较</th><th scope="col">检验</th><th scope="col">统计量</th><th scope="col">p</th><th scope="col">p 校正</th><th scope="col">效应量</th><th scope="col">n</th><th scope="col">方法 / 说明</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function statsSamplesTableMulti(model,models,opts){
+ const sampleScope=model.scope==='sample',metrics=models.map(m=>m.metric);
+ const valueCells=r=>metrics.map(m=>'<td class="tabular">'+html(Stats.formatValue(r.values?.[m]??(m===opts.metric?r.value:null),m))+'</td>').join('');
+ const rows=model.rows.map(r=>{
+  const disabled=r.conflict||r.deduped?' disabled':'';
+  const check='<input type="checkbox" data-entry="'+html(r.entryId)+'" data-stats-field="exclude" aria-label="排除该样本" '+(r.exclude?'checked':'')+disabled+'>';
+  if(sampleScope){
+   return '<tr class="'+(r.exclude?'is-excluded':'')+'" data-entry="'+html(r.entryId)+'"><th scope="row">'+html(r.sampleName||r.entryId)+'</th><td><input class="stats-input" data-entry="'+html(r.entryId)+'" data-stats-field="group" value="'+html(r.groupLabel||'')+'" aria-label="分组" placeholder="可选"></td>'+valueCells(r)+'<td class="tabular">'+html(number(r.events,0))+(r.sampled?' *':'')+'</td><td>'+html(statsScopeLabel(r.scope))+'</td><td>'+check+'</td><td class="small muted">'+html(r.note||r.error||'')+'</td></tr>';
+  }
+  return '<tr class="'+(r.exclude?'is-excluded':'')+'" data-entry="'+html(r.entryId)+'"><th scope="row">'+html(r.sampleName||r.entryId)+'</th><td>'+html(r.groupName||'')+'</td><td><input class="stats-input" data-entry="'+html(r.entryId)+'" data-stats-field="condition" value="'+html(r.condition)+'" aria-label="条件"></td><td><input class="stats-input" data-entry="'+html(r.entryId)+'" data-stats-field="pair" value="'+html(r.pair)+'" aria-label="配对键" placeholder="可选"></td>'+valueCells(r)+'<td class="tabular">'+html(number(r.events,0))+(r.sampled?' *':'')+'</td><td>'+html(statsScopeLabel(r.scope))+'</td><td>'+check+'</td><td class="small muted">'+html(r.note||r.error||'')+'</td></tr>';
+ }).join('');
+ const metricHeads=metrics.map(m=>'<th scope="col">'+html(statsMetricLabel(m))+'</th>').join('');
+ if(sampleScope){
+  return '<div class="stats-table-wrap" tabindex="0" role="region" aria-label="当前组样本值"><table class="stats-samples"><caption>当前组样本值（填写相同分组名可把重复画在一起）</caption><thead><tr><th scope="col">样本</th><th scope="col">分组</th>'+metricHeads+'<th scope="col">事件</th><th scope="col">范围</th><th scope="col">排除</th><th scope="col">说明</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(7+metrics.length)+'">没有样本。</td></tr>')+'</tbody></table></div>';
+ }
+ return '<div class="stats-table-wrap" tabindex="0" role="region" aria-label="逐样本统计"><table class="stats-samples"><caption>逐样本值与条件（条件、配对可编辑）</caption><thead><tr><th scope="col">样本</th><th scope="col">分组</th><th scope="col">条件</th><th scope="col">配对</th>'+metricHeads+'<th scope="col">事件</th><th scope="col">范围</th><th scope="col">排除</th><th scope="col">说明</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(9+metrics.length)+'">没有样本。</td></tr>')+'</tbody></table></div>';
+}
+function combineChartSvgs(svgs,width=620,height=340,gap=12){
+ const parts=[];let y=0;
+ for(const svg of svgs){const inner=String(svg||'').replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');parts.push('<g transform="translate(0,'+y+')">'+inner+'</g>');y+=height+gap;}
+ const total=Math.max(0,y-gap);
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+total+'" viewBox="0 0 '+width+' '+total+'">'+parts.join('')+'</svg>';
+}
+function statsChartMarkup(models,opts){
+ if(models.length===1){const svg=Stats.svg(models[0],{dark:dark(),width:900,height:440});return {html:svg,svg};}
+ const overlay=opts.multiChart==='overlay'&&['bar','dot'].includes(opts.chart);
+ if(overlay){
+  const svg=Stats.multiSvg(models,{dark:dark(),width:900,height:460,chart:opts.chart,center:opts.center,error:opts.error});
+  return {html:svg,svg};
+ }
+ const svgs=models.map(model=>Stats.svg(model,{dark:dark(),width:620,height:340}));
+ const cards=models.map((model,i)=>'<div class="stats-chart-card"><h4>'+html(model.metricLabel)+'</h4>'+svgs[i]+'</div>').join('');
+ return {html:'<div class="stats-chart-grid">'+cards+'</div>',svg:combineChartSvgs(svgs)};
+}
+function statsMessage(text){return '<div class="stats-view stats-message"><p class="small muted" role="status">'+html(text)+'</p></div>';}
+async function renderStats(seq,container){
+ if(!Stats){container.innerHTML=statsMessage('统计模块未加载。');return;}
+ if(!state.workspace?.entries?.length){container.innerHTML=statsMessage('先导入 FCS 并建立分组，再做统计绘图。');return;}
+ const opts=state.ui.statsOptions;
+ if(opts.scope!=='sample'&&opts.scope!=='condition')opts.scope='sample';
+ opts.metrics=statsSelectedMetrics(opts);opts.metric=opts.metrics[0];
+ const active=WS.activeGroup(state);
+ if(opts.scope==='sample'){
+  let activeEntries=[];try{activeEntries=active?WS.entries(state,meta,active.id):[];}catch{}
+  if(!active||!activeEntries.length){container.innerHTML=statsMessage('当前分组没有样本；请切换到有样本的分组，或改用跨分组条件。');return;}
+  if(!['bar','dot'].includes(opts.chart))opts.chart='bar';
+ }
+ const groupId=opts.scope==='sample'?active?.id:undefined;
+ const gates=statsGateCatalog(groupId),channels=statsChannelCatalog(groupId);
+ if(!gates.some(g=>g.id===opts.gate))opts.gate=gates[0]?.id||'root';
+ if(!opts.metrics.length)opts.metrics=['percent_parent'];opts.metric=opts.metrics[0];
+ if(statsNeedsChannel(opts.metrics)&&!channels.some(c=>c.pnn===opts.channel)){
+  const preferred=channels.find(c=>c.pnn===state.ui.x)||channels.find(c=>!/^(fsc|ssc|time)/i.test(c.pnn))||channels[0];
+  opts.channel=preferred?.pnn||null;
+ }
+ if(statsNeedsChannel(opts.metrics)&&!opts.channel){container.innerHTML=statsMessage('该报告没有可用的强度通道，无法比较强度指标。');return;}
+ container.innerHTML=statsMessage('正在计算各分组统计…');
+ const rows=await statsRows(seq);
+ if(seq!==drawerSeq||!rows)return;
+ paintStats(container,rows,{gates,channels});
+}
+function paintStats(container,rows,catalogs){
+ const opts=state.ui.statsOptions;
+ const gate=catalogs.gates.find(g=>g.id===opts.gate)||{label:opts.gate};
+ const channel=catalogs.channels.find(c=>c.pnn===opts.channel)||{label:opts.channel||''};
+ const metrics=statsSelectedMetrics(opts);opts.metrics=metrics;opts.metric=metrics[0];
+ const channelLabel=statsNeedsChannel(metrics)?(opts.channel?channel.label:null):null;
+ const sampleScope=opts.scope==='sample';
+ const scopeLabel=sampleScope?(WS.activeGroup(state)?.name||''):null;
+ // Re-apply the editable design to freshly fetched rows: a condition/pair/
+ // exclude change only re-models, it does not refetch every sample.
+ const hydrated=rows.map(r=>{const d=state.ui.statsDesign[r.entryId]||{};return {...r,
+  condition:(d.condition||r.groupName||'').trim()||r.groupName||'未命名',
+  pair:d.pair||'',groupLabel:d.group||'',exclude:!!d.exclude};});
+ const models=metrics.map(metric=>{
+  const metricRows=hydrated.map(r=>({...r,value:r.values?.[metric]??(metric===opts.metric?r.value:null)}));
+  return Stats.model(metricRows,{...opts,metric,gateLabel:gate.label,channelLabel,scope:opts.scope,scopeLabel});
+ });
+ const model=models[0],chart=statsChartMarkup(models,opts);
+ statsView={rows:model.rows,model,models,figureSvg:chart.svg,catalogs,opts:{...opts,metrics}};
+ const channelHidden=!statsNeedsChannel(metrics);
+ const distributionChart=!sampleScope&&(opts.chart==='box'||opts.chart==='violin');
+ const hideCenterError=sampleScope||distributionChart;
+ const metricChecks=STATS_METRIC_ORDER.filter(m=>Stats.metrics?.[m]).map(m=>'<label class="stats-metric-check"><input type="checkbox" data-stats-metric="'+html(m)+'" '+(metrics.includes(m)?'checked':'')+'> '+html(statsMetricLabel(m))+'</label>').join('');
+ const multiLayout=metrics.length>1?'<label>多指标<select id="stats-multi-chart"><option value="separate" '+(opts.multiChart!=='overlay'?'selected':'')+'>分图</option><option value="overlay" '+(opts.multiChart==='overlay'?'selected':'')+'>同图</option></select></label>':'';
+ const gateOptions=catalogs.gates.map(g=>'<option value="'+html(g.id)+'" '+(g.id===opts.gate?'selected':'')+'>'+html(g.label)+'</option>').join('');
+ const channelOptions=(catalogs.channels.map(c=>'<option value="'+html(c.pnn)+'" '+(c.pnn===opts.channel?'selected':'')+'>'+html(c.label)+'</option>').join(''))||'<option value="">—</option>';
+ const testOptions=[['auto','自动（非参数）'],['mannwhitney','Mann-Whitney U'],['wilcoxon','Wilcoxon 符号秩'],['welch','Welch t'],['paired-t','配对 t'],['kruskal','Kruskal-Wallis']].map(([value,label])=>'<option value="'+value+'" '+(value===opts.test?'selected':'')+'>'+label+'</option>').join('');
+ container.innerHTML='<div class="stats-view"><div class="stats-workspace">'
+  +'<section class="stats-figure-pane" aria-label="统计图">'
+  +'<div class="stats-chart">'+chart.html+'</div>'
+  +statsWarnings(model)
+  +'<p class="stats-note">'+(sampleScope?'当前组样本视图：填写相同分组名可把重复画在一起；未填分组的样本各自成柱；不做组间检验。':'条件默认取分组名；同源副本自动去重；n&lt;3 不做检验；p 值为探索性。')+'事件不是生物学重复。当前使用内嵌事件'+(model.sampled?'（含抽样样本，标 *）':'')+'。</p>'
+  +'</section>'
+  +'<aside class="stats-sidebar" aria-label="统计参数"><h3>参数</h3>'
+  +'<div class="stats-toolbar" role="group" aria-label="统计绘图选项">'
+  +'<label>范围<select id="stats-scope"><option value="sample" '+(sampleScope?'selected':'')+'>当前组样本</option><option value="condition" '+(!sampleScope?'selected':'')+'>跨分组条件</option></select></label>'
+  +'<label>群体<select id="stats-gate">'+gateOptions+'</select></label>'
+  +'<fieldset class="stats-metrics"><legend>指标（可多选）</legend><div class="stats-metric-list">'+metricChecks+'</div></fieldset>'
+  +'<label '+(channelHidden?'hidden':'')+'>通道<select id="stats-channel">'+channelOptions+'</select></label>'
+  +multiLayout
+  +'<label>图型<select id="stats-chart"><option value="bar" '+(opts.chart==='bar'||!['dot','box','violin'].includes(opts.chart)?'selected':'')+'>柱+点</option><option value="dot" '+(opts.chart==='dot'?'selected':'')+'>点图</option>'+(sampleScope?'':'<option value="box" '+(opts.chart==='box'?'selected':'')+'>箱线图</option><option value="violin" '+(opts.chart==='violin'?'selected':'')+'>小提琴图</option>')+'</select></label>'
+  +'<label '+(hideCenterError?'hidden':'')+'>中心<select id="stats-center"><option value="median" '+(opts.center!=='mean'?'selected':'')+'>中位数</option><option value="mean" '+(opts.center==='mean'?'selected':'')+'>均值</option></select></label>'
+  +'<label '+(hideCenterError?'hidden':'')+'>误差<select id="stats-error"><option value="iqr" '+(opts.error!=='sd'&&opts.error!=='sem'?'selected':'')+'>IQR</option><option value="sd" '+(opts.error==='sd'?'selected':'')+'>SD</option><option value="sem" '+(opts.error==='sem'?'selected':'')+'>SEM</option></select></label>'
+  +'<label class="stats-check" '+(sampleScope?'hidden':'')+'><input id="stats-paired" type="checkbox" '+(opts.paired?'checked':'')+'> 配对</label>'
+  +'<label '+(sampleScope?'hidden':'')+'>检验<select id="stats-test">'+testOptions+'</select></label>'
+  +'<div class="stats-actions">'
+  +'<button id="stats-recalc" type="button">重新计算</button>'
+  +'<button id="stats-values-csv" type="button">数据 CSV</button>'
+  +'<button id="stats-tests-csv" type="button">检验 CSV</button>'
+  +'<button id="stats-svg" type="button">图 SVG</button>'
+  +'<button id="stats-png" type="button">图 PNG</button>'
+  +'</div>'
+  +'</div>'
+  +'</aside>'
+  +'<div class="stats-results">'
+  +(sampleScope
+   ?'<section class="stats-section" aria-label="说明"><h3>说明</h3><p class="small muted">在下方“分组”列给重复样本填相同名称，x 轴会按该分组汇总；未填分组的样本各自成柱。当前组样本视图不做组间检验。</p></section>'
+   :'<section class="stats-section" aria-label="条件汇总"><h3>条件汇总</h3>'+(metrics.length>1?statsSummaryTableMulti(models):statsSummaryTable(model))+'</section><section class="stats-section" aria-label="组间检验"><h3>组间检验</h3>'+(metrics.length>1?statsTestsTableMulti(models):statsTestsTable(model))+'</section>')
+  +'</div>'
+  +'</div>'
+  +'<section class="stats-section stats-samples-section" aria-label="逐样本统计"><h3>'+(sampleScope?'样本值':'逐样本')+'</h3>'+(metrics.length>1?statsSamplesTableMulti(model,models,opts):statsSamplesTable(model,opts))+'</section>'
+  +'</div>';
+ $('stats-scope').onchange=()=>{const scope=$('stats-scope').value;state.ui.statsOptions.scope=scope;if(scope==='sample'&&!['bar','dot'].includes(state.ui.statsOptions.chart))state.ui.statsOptions.chart='bar';persist();renderDrawer();};
+ $('stats-gate').onchange=()=>{state.ui.statsOptions.gate=$('stats-gate').value;persist();renderDrawer();};
+ $('stats-channel').onchange=()=>{state.ui.statsOptions.channel=$('stats-channel').value||null;persist();renderDrawer();};
+ if($('stats-multi-chart'))$('stats-multi-chart').onchange=()=>{state.ui.statsOptions.multiChart=$('stats-multi-chart').value;persist();renderDrawer();};
+ $('stats-chart').onchange=()=>{state.ui.statsOptions.chart=$('stats-chart').value;persist();renderDrawer();};
+ $('stats-center').onchange=()=>{state.ui.statsOptions.center=$('stats-center').value;persist();renderDrawer();};
+ $('stats-error').onchange=()=>{state.ui.statsOptions.error=$('stats-error').value;persist();renderDrawer();};
+ $('stats-paired').onchange=()=>{state.ui.statsOptions.paired=$('stats-paired').checked;persist();renderDrawer();};
+ $('stats-test').onchange=()=>{state.ui.statsOptions.test=$('stats-test').value;persist();renderDrawer();};
+ $('stats-recalc').onclick=()=>{statsCache.clear();renderDrawer();};
+ $('stats-values-csv').onclick=exportStatsValuesCsv;
+ $('stats-tests-csv').onclick=exportStatsTestsCsv;
+ $('stats-svg').onclick=()=>exportStatsFigure('svg');
+ $('stats-png').onclick=()=>exportStatsFigure('png');
+ container.onchange=event=>{
+  const metricBox=event.target.closest?.('[data-stats-metric]');
+  if(metricBox){
+   const selected=[...container.querySelectorAll('[data-stats-metric]')].filter(box=>box.checked).map(box=>box.dataset.statsMetric);
+   if(!selected.length){metricBox.checked=true;message('至少保留一个指标',true);return;}
+   state.ui.statsOptions.metrics=selected;state.ui.statsOptions.metric=selected[0];persist();renderDrawer();return;
+  }
+  const input=event.target.closest?.('[data-stats-field]');if(!input)return;
+  const entryId=input.dataset.entry,field=input.dataset.statsField,row=rows.find(r=>r.entryId===entryId);if(!row)return;
+  const before=snapshot(),next={...(state.ui.statsDesign[entryId]||{})};
+  if(field==='condition'){const value=input.value.trim();if(value&&value!==row.groupName)next.condition=value;else delete next.condition;}
+  else if(field==='pair'){const value=input.value.trim();if(value)next.pair=value;else delete next.pair;}
+  else if(field==='group'){const value=input.value.trim();if(value)next.group=value;else delete next.group;}
+  else if(field==='exclude'){if(input.checked)next.exclude=true;else delete next.exclude;}
+  if(Object.keys(next).length)state.ui.statsDesign[entryId]=next;else delete state.ui.statsDesign[entryId];
+  pushUndo(before,'修改统计条件');persist();paintStats(container,rows,catalogs);
+  const again=container.querySelector('[data-entry="'+entryId+'"][data-stats-field="'+field+'"]');if(again)again.focus();
+ };
+}
+function exportStatsValuesCsv(){
+ if(!statsView){message('统计绘图尚未计算',true);return;}
+ const opts=statsView.opts,metrics=statsSelectedMetrics(opts);
+ const header=['condition','pair','exclude','deduped','conflict','sample','group','entry_id','source_id','sha256','gate','channel',...metrics.map(m=>'value_'+m),'count','parent_count','events','total_events','scope','space','error','note'];
+ const rows=statsView.rows.map(r=>[r.condition,r.pair,r.exclude,r.deduped,r.conflict,r.sampleName,r.groupName,r.entryId,r.sourceId,r.sha256,opts.gate,opts.channel,...metrics.map(m=>r.values?.[m]??(m===opts.metric?r.value:null)),r.count,r.parentCount,r.events,r.totalEvents,r.scope,r.space,r.error,r.note]);
+ const text=[header,...rows].map(row=>row.map(value=>csvValue(value,',')).join(',')).join('\r\n');
+ download('\ufeff'+text,'text/csv;charset=utf-8',safeFilename()+'_stats_values.csv');
+}
+function exportStatsTestsCsv(){
+ if(!statsView){message('统计绘图尚未计算',true);return;}
+ const tests=[];
+ for(const model of statsView.models||[statsView.model]){
+  const rows=model.omnibus?[model.omnibus,...model.tests]:model.tests;
+  for(const t of rows)tests.push({...t,metric:model.metric});
+ }
+ const header=['metric','kind','group1','group2','groups','test','statistic','statistic_name','df','p','p_adj','effect','effect_name','n1','n2','n_pairs','method','note'];
+ const rows=(tests||[]).map(t=>[t.metric,t.kind,t.group1,t.group2,(t.groups||[]).join(' / '),t.test,t.statistic,t.statisticName,t.df,t.p,t.pAdj,t.effect,t.effectName,t.n1,t.n2,t.nPairs,t.method,t.note]);
+ const text=[header,...rows].map(row=>row.map(value=>csvValue(value,',')).join(',')).join('\r\n');
+ download('\ufeff'+text,'text/csv;charset=utf-8',safeFilename()+'_stats_tests.csv');
+}
+async function exportStatsFigure(kind){
+ if(!statsView){message('统计绘图尚未计算',true);return;}
+ const svg=statsView.figureSvg||Stats.svg(statsView.model,{dark:dark(),width:760,height:380});
+ if(kind==='svg'){download(svg,'image/svg+xml',safeFilename()+'_stats.svg');return;}
+ const image=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+ try{
+  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('图像生成失败'));image.src=url;});
+  const box=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/),w=box?Number(box[1]):760,h=box?Number(box[2]):380;
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*2));c.height=Math.max(1,Math.round(h*2));c.getContext('2d').drawImage(image,0,0,c.width,c.height);
+  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+  if(!blob)throw new Error('无法编码 PNG');
+  download(blob,'image/png',safeFilename()+'_stats.png');
+ }finally{URL.revokeObjectURL(url);}
+}
+function setTab(tab){state.ui.drawer=tab;for(const b of document.querySelectorAll('[data-tab]')){const selected=b.dataset.tab===tab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;if(selected)b.scrollIntoView?.({block:'nearest',inline:'nearest'});}$('drawer-content').setAttribute('aria-labelledby','tab-'+tab);syncHistoryButtons();persist();renderDrawer();}
+async function renderDrawer(){const seq=++drawerSeq,tab=state.ui.drawer||'strategy',container=$('drawer-content'),analysis=document.querySelector('.analysis-pane');analysis?.classList.toggle('is-layout-view',tab==='layout');analysis?.classList.toggle('is-data-view',tab==='merged'||tab==='stats');for(const b of document.querySelectorAll('[data-tab]')){b.setAttribute('aria-selected',String(b.dataset.tab===tab));b.tabIndex=b.dataset.tab===tab?0:-1;}container.setAttribute('aria-labelledby','tab-'+tab);if(tab!=='strategy')disposeFullGateTree();if(tab==='layout'){if(!layoutController)return;layoutController.mount(container);return;}layoutController?.unmount();if(tab==='merged'){if(!container.querySelector('.merge-analysis'))container.replaceChildren();mergeController?.mount(container);return;}mergeController?.unmount();if(tab==='stats'){await renderStats(seq,container);return;}if(drag||state.ui.noSample||(!reply&&!activeUmapView&&!state.ui.sampleId))return;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===tab));if(tab==='strategy'){await renderFullGateTree(seq);return;}if(tab==='table'){container.innerHTML='<p class="small muted">正在计算各样本统计…</p>';const context=tableContext(),rows=await tableData(context,()=>seq===drawerSeq);if(seq!==drawerSeq)return;const cs=context.columns;container.innerHTML=`<div class="drawer-actions"><button id="table-add">添加统计列</button><button id="table-csv">下载 CSV</button><button id="table-copy" type="button" command="--copy-tsv" commandfor="drawer-content">复制为 Excel / Prism 表格</button><span>${html(context.space)} 强度空间</span></div><div class="table-wrap" tabindex="0" aria-label="样本统计表"><table><thead><tr><th>样本</th>${cs.map((c,i)=>`<th>${html(columnTitle(c))}<button data-remove-column="${i}" aria-label="删除 ${html(columnTitle(c))} 列">×</button></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr title="${html(r.error)}"><td>${html(r.sample.name)}${r.sample.event_count<r.sample.total_count?' *':''}</td>${r.values.map(v=>`<td>${number(v,4)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="table-note">* 表示抽样估计。空值是未定义或计算失败，不代表 0；详细原因在导出的 error 列。强度统计不使用 Logicle 等显示变换值。事件不是生物学重复。</p>`;$('table-add').onclick=openColumn;$('table-csv').onclick=()=>exportTable('csv');if(!('CommandEvent' in window))$('table-copy').onclick=()=>exportTable('copy');container.querySelectorAll('[data-remove-column]').forEach(b=>b.onclick=()=>{if(!state.ui.tableColumns.length)state.ui.tableColumns=defaultColumns();state.ui.tableColumns.splice(Number(b.dataset.removeColumn),1);persist();renderDrawer();});return;}
 if(tab==='batch'){await renderBatch(seq,container);return;}}
 async function exportBatchGrid(holder, scopeLabel){
  const tiles=[...holder.children];
@@ -23262,7 +24734,7 @@ async function exportTable(mode){
     state.workspace?.entries?.filter(entry=>entry.groupId===group?.id),run,
     branch?(stagedGateModels.get(branch.runId)||state.embeddingGates?.[branch.runId]):null,meta.samples]);
   };
-  const context=tableContext(),stamp=signature(),filename=safeFilename()+'_statistics.csv';
+  const context=tableContext(),stamp=signature(),filename=safeFilename()+(mode==='csv-full'?'_statistics_full.csv':'_statistics.csv');
   if(!context.entries.length)throw new Error('当前分组没有可导出的统计样本');
   const rows=await tableData(context,current,mode==='csv'?csvGateColumns:undefined);
   if(!current()||signature()!==stamp||rows.length!==context.entries.length)throw new Error('导出期间样本或统计方案已改变，请重新导出');
@@ -23406,7 +24878,7 @@ async function exportAction(kind){try{
  if(kind==='plan')download(JSON.stringify(buildPlan(),null,2),'application/json',safeFilename()+'_plan.json');
  else if(kind==='workspace')download(JSON.stringify(WS.bundle(snapshot(),meta,{version:2}),null,2),'application/json',safeFilename()+'_workspace.json');
  else if(kind==='html'||kind==='html-archive')saveWorkbench(kind==='html-archive');
- else if(kind==='csv')await exportTable('csv');else if(kind==='strategy')await exportStrategy();else await exportFigure(kind);
+ else if(kind==='csv'||kind==='csv-full')await exportTable(kind);else if(kind==='strategy')await exportStrategy();else await exportFigure(kind);
 }catch(e){message('导出失败：'+e.message,true);}}
 function sourceDialog(){const sampled=meta.samples.filter(s=>s.event_count<s.total_count);$('source-content').innerHTML=`<p><strong>${meta.samples.length} 个样本</strong>；${nf.format(meta.samples.reduce((a,s)=>a+s.event_count,0))} 个内嵌事件。${sampled.length?'其中 '+sampled.length+' 个样本经过固定种子抽样。':'全部样本全量内嵌。'}</p><p>每个门和统计使用全部内嵌事件；抽样数据的数字是估计。需要正式全量结果时，导出全部分组方案，再运行 <code>facs.py workspace-analyze</code>，按每个条目的来源和所属组分别复算。当前组 plan.json 仅适用于该组列出的原 FCS。原始文件不会被修改。</p><p>补偿：${html(JSON.stringify(state.plan.compensation))}；数据状态：${html(state.plan.data_state)}。raw 是 FlowKit 采集预处理后的值。强度使用 ${statSpace()} 空间，不在 Logicle 显示坐标上算 MFI。</p><p>创建时间 ${html(meta.created_utc)}。所有脚本和事件内嵌，不上传、不依赖 CDN。HTML 包含事件数据，分享该文件即分享数据。</p>${(meta.warnings||[]).map(w=>`<p>${html(w)}</p>`).join('')}${(meta.failures||[]).length?'<p class="form-error">部分输入失败：'+html(JSON.stringify(meta.failures))+'</p>':''}${meta.samples.map(s=>`<details><summary>${html(s.name)}：${nf.format(s.event_count)} / ${nf.format(s.total_count)}</summary><p>${html(s.source?.path||'')}</p><pre>SHA256 ${html(s.source?.sha256||'')}\n${html(JSON.stringify({channels:s.channels.map(c=>({pnn:c.pnn,pns:c.pns,dtype:c.dtype})),spillover:s.spillover,labels:s.labels},null,2))}</pre></details>`).join('')}`;$('source-dialog').showModal();}
 document.addEventListener('command',e=>{if(e.command==='--copy-tsv')exportTable('copy');},true);
@@ -23595,6 +25067,156 @@ function sampleListDragFrame(time){
   if(speed){list.scrollTop+=speed*dt/1000;d.target=sampleListDropTarget(d);paintSampleListDrag();}
   d.frame=requestAnimationFrame(sampleListDragFrame);
 }
+// Group chips: drag the compensation state or the gate set onto another group.
+// A chip is a plan-level action, not a sample move: channels used by the gates
+// (or the compensation detectors) must exist in every target entry.
+let planChipDrag=null;
+function groupPlanEntries(groupId){try{return WS.entries(state,meta,groupId);}catch{return [];}}
+function groupPlanChannels(groupId){
+ const channels=new Set();
+ for(const entry of groupPlanEntries(groupId))for(const c of entry.channels||[])if(c?.pnn)channels.add(c.pnn);
+ return channels;
+}
+function resolvedPlanChannel(plan,label){
+ const target=plan?.panel?.[label];
+ if(typeof target==='string')return target;
+ if(target&&typeof target.channel==='string')return target.channel;
+ return label;
+}
+function planGateChannels(plan){
+ const channels=new Set();
+ for(const g of plan?.gates||[]){if(g.ui_internal)continue;for(const d of g.dimensions||[])if(d&&typeof d.channel==='string')channels.add(resolvedPlanChannel(plan,d.channel));}
+ return channels;
+}
+function groupPlanCompatibility(sourceId,targetId,kind){
+ if(sourceId===targetId)return {ok:false,reason:'请拖到另一个分组上。'};
+ const source=state.workspace.groups.find(g=>g.id===sourceId),target=state.workspace.groups.find(g=>g.id===targetId);
+ if(!source||!target)return {ok:false,reason:'分组不存在。'};
+ if(WS.usesEntryPlans(state,source)||WS.usesEntryPlans(state,target))return {ok:false,reason:'源或目标分组启用了逐样本方案，不能整组应用；请先启用“分群应用到所有样品”。'};
+ const targetEntries=groupPlanEntries(targetId),targetChannels=groupPlanChannels(targetId);
+ if(kind==='gates'){
+  const required=planGateChannels(source.plan);
+  if(!required.size)return {ok:false,reason:'源分组没有可应用的门。'};
+  const missing=[...required].filter(ch=>!targetChannels.has(ch));
+  if(missing.length)return {ok:false,reason:'通道不一致：目标分组缺少 '+missing.join('、')+'，不能应用门。'};
+  for(const entry of targetEntries){
+   const channels=new Set((entry.channels||[]).map(c=>c.pnn));
+   const absent=[...required].filter(ch=>!channels.has(ch));
+   if(absent.length)return {ok:false,reason:'目标样本「'+entry.name+'」缺少通道：'+absent.join('、')+'，不能应用门。'};
+  }
+  return {ok:true,required:[...required]};
+ }
+ if(kind==='compensation'){
+  const compensation=source.plan.compensation;
+  if(compensation==='none'&&source.plan.data_state!=='already_compensated')return {ok:false,reason:'源分组没有已应用的补偿。'};
+  if(target.plan.data_state==='already_compensated')return {ok:false,reason:'目标分组已标记为数据已补偿，不能再次应用补偿。'};
+  if(compensation&&typeof compensation==='object'&&Array.isArray(compensation.detectors)){
+   const missing=compensation.detectors.filter(ch=>!targetChannels.has(ch));
+   if(missing.length)return {ok:false,reason:'通道不一致：目标分组缺少补偿检测器 '+missing.join('、')+'。'};
+   for(const entry of targetEntries){
+    const channels=new Set((entry.channels||[]).map(c=>c.pnn));
+    const absent=compensation.detectors.filter(ch=>!channels.has(ch));
+    if(absent.length)return {ok:false,reason:'目标样本「'+entry.name+'」缺少补偿检测器：'+absent.join('、')+'。'};
+   }
+  }
+  if(compensation==='embedded'){
+   const missing=targetEntries.filter(entry=>!entry.spillover);
+   if(missing.length)return {ok:false,reason:'目标样本没有内嵌补偿矩阵：'+missing.map(entry=>entry.name).join('、')+'。'};
+  }
+  if(source.plan.data_state==='already_compensated'){
+   const a=[...groupPlanChannels(sourceId)].sort(),b=[...targetChannels].sort();
+   if(a.join('|')!==b.join('|'))return {ok:false,reason:'通道集合不一致：源 '+a.join('、')+'；目标 '+b.join('、')+'。'};
+  }
+  return {ok:true};
+ }
+ return {ok:false,reason:'未知操作。'};
+}
+function applyGroupPlanPart(sourceId,targetId,kind){
+ const check=groupPlanCompatibility(sourceId,targetId,kind);
+ if(!check.ok){message(check.reason,true);return false;}
+ const source=state.workspace.groups.find(g=>g.id===sourceId),target=state.workspace.groups.find(g=>g.id===targetId);
+ const before=snapshot(),previous=clone(target.plan);
+ try{
+  if(kind==='gates'){
+   const gates=clone(source.plan.gates||[]);
+   for(const g of gates)for(const d of g.dimensions||[])if(d&&typeof d.channel==='string')d.channel=resolvedPlanChannel(source.plan,d.channel);
+   target.plan.gates=gates;
+   target.plan.transforms={...(target.plan.transforms||{})};
+   for(const channel of check.required||[])if(source.plan.transforms?.[channel])target.plan.transforms[channel]=clone(source.plan.transforms[channel]);
+   const ids=new Set(['root',...gates.map(g=>g.id)]);
+   target.plan.statistics=(target.plan.statistics||[]).filter(spec=>ids.has(spec.gate||'root')&&ids.has(spec.denominator||'root'));
+   target.plan.plots=(target.plan.plots||[]).filter(spec=>ids.has(spec.gate||'root'));
+   if(WS.activeGroup(state)?.id===target.id)state.ui.tableColumns=(state.ui.tableColumns||[]).filter(column=>ids.has(column.gate||'root')&&ids.has(column.denominator||'root'));
+   WS.checkPlan(target.plan);
+   if(WS.activeGroup(state)?.id===target.id)state.plan=target.plan;
+   commit(before,'已把 '+gates.filter(g=>!g.ui_internal).length+' 个门应用到「'+target.name+'」');
+  }else if(kind==='compensation'){
+   target.plan.compensation=clone(source.plan.compensation);
+   target.plan.data_state=source.plan.data_state;
+   WS.checkPlan(target.plan);
+   if(WS.activeGroup(state)?.id===target.id)state.plan=target.plan;
+   commit(before,'已把补偿设置应用到「'+target.name+'」'+(source.plan.data_state==='already_compensated'?'；请确认目标原始数据确实已补偿':''));
+  }else return false;
+  return true;
+ }catch(error){
+  target.plan=previous;
+  if(WS.activeGroup(state)?.id===target.id)state.plan=target.plan;
+  message('应用失败：'+error.message,true);
+  return false;
+ }
+}
+function planChipDropGroup(x,y){
+ const node=document.elementFromPoint?.(x,y)?.closest?.('.sample-group');
+ return node&&$('sample-list').contains(node)?node.dataset.group||null:null;
+}
+function clearPlanChipDrag(){
+ for(const node of document.querySelectorAll('.sample-group'))node.classList.remove('plan-chip-drop-target','plan-chip-drop-reject');
+ $('sample-list').classList.remove('list-is-dragging');
+}
+function beginPlanChipDrag(e){
+ const chip=e.target.closest?.('[data-plan-chip]');
+ if(!chip||e.button!==0||e.isPrimary===false||planChipDrag)return;
+ const groupId=chip.dataset.groupId,kind=chip.dataset.planChip;
+ if(!groupId||!kind)return;
+ e.preventDefault();e.stopPropagation();
+ planChipDrag={chip,groupId,kind,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,started:false,target:null,ghost:null};
+ document.addEventListener('pointermove',movePlanChipDrag,true);
+ document.addEventListener('pointerup',releasePlanChipDrag,true);
+ document.addEventListener('pointercancel',cancelPlanChipDrag,true);
+}
+function movePlanChipDrag(e){
+ const d=planChipDrag;if(!d||e.pointerId!==d.pointerId)return;
+ d.x=e.clientX;d.y=e.clientY;
+ if(!d.started){
+  if(Math.hypot(d.x-d.startX,d.y-d.startY)<4)return;
+  d.started=true;d.chip.classList.add('is-dragging');d.ghost=document.createElement('div');
+  d.ghost.className='sample-list-drag-preview';d.ghost.setAttribute('aria-hidden','true');
+  d.ghost.textContent=d.chip.textContent.trim();document.body.append(d.ghost);$('sample-list').classList.add('list-is-dragging');
+ }
+ e.preventDefault();
+ d.ghost.style.left=(d.x+13)+'px';d.ghost.style.top=(d.y+13)+'px';
+ const targetId=planChipDropGroup(d.x,d.y);
+ d.target=targetId&&targetId!==d.groupId?targetId:null;
+ for(const node of document.querySelectorAll('.sample-group'))node.classList.remove('plan-chip-drop-target','plan-chip-drop-reject');
+ if(d.target){
+  const node=Array.from(document.querySelectorAll('.sample-group')).find(el=>el.dataset.group===d.target);
+  if(node){const check=groupPlanCompatibility(d.groupId,d.target,d.kind);node.classList.add(check.ok?'plan-chip-drop-target':'plan-chip-drop-reject');}
+ }
+}
+function finishPlanChipDrag(e,apply){
+ const d=planChipDrag;if(!d||(e?.pointerId!==undefined&&e.pointerId!==d.pointerId))return false;
+ planChipDrag=null;
+ document.removeEventListener('pointermove',movePlanChipDrag,true);
+ document.removeEventListener('pointerup',releasePlanChipDrag,true);
+ document.removeEventListener('pointercancel',cancelPlanChipDrag,true);
+ d.ghost?.remove();d.chip.classList.remove('is-dragging');clearPlanChipDrag();
+ if(!apply||!d.started)return true;
+ if(!d.target){message('请把「'+d.chip.textContent.trim()+'」拖到另一个分组；通道必须一致。',true);return true;}
+ applyGroupPlanPart(d.groupId,d.target,d.kind);
+ return true;
+}
+function releasePlanChipDrag(e){finishPlanChipDrag(e,true);}
+function cancelPlanChipDrag(){finishPlanChipDrag(null,false);}
 function beginSampleListDrag(e){
   if(e.button!==0||e.isPrimary===false||sampleListDrag)return;
   const grip=e.target.closest('[data-sample-drag],[data-group-drag]');
@@ -23666,6 +25288,8 @@ function cancelSampleListDrag(e){finishSampleListDrag(e,false);}
 function sampleListDragKey(e){if(e.key==='Escape'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.stopImmediatePropagation();cancelSampleListDrag();}}
 $('sample-list').onclick=e=>{if(suppressSampleClick){suppressSampleClick=false;e.preventDefault();e.stopPropagation();return;}const removeGroup=e.target.closest('[data-delete-group]');if(removeGroup){e.preventDefault();e.stopPropagation();requestGroupDeletion(removeGroup.dataset.deleteGroup);return;}const copy=e.target.closest('[data-copy-sample]'),edit=e.target.closest('[data-edit-sample]'),rename=e.target.closest('[data-inline-group-name]');if(e.target.closest('[data-sample-drag],[data-group-drag]')){e.preventDefault();e.stopPropagation();return;}if(e.target.closest('[data-inline-group-input]')){e.stopPropagation();return;}if(copy){copySample(copy.dataset.copySample);return;}if(edit){sampleDialog(edit.dataset.editSample);return;}if(rename){e.preventDefault();e.stopPropagation();beginGroupRename(rename.dataset.inlineGroupName);return;}const b=e.target.closest('[data-sample]');if(b)selectSample(b.dataset.sample,e);};
 $('sample-list').addEventListener('pointerdown',beginSampleListDrag);
+$('sample-list').addEventListener('pointerdown',beginPlanChipDrag);
+$('sample-list').addEventListener('click',e=>{if(e.target.closest('[data-plan-chip]')){e.preventDefault();e.stopPropagation();}},true);
 $('sample-list').addEventListener('dragstart',e=>{if(e.target.closest('[data-sample-drag],[data-group-drag]'))e.preventDefault();});
 // Population rows use a pointer drag: native HTML5 drag on the row button is
 // unreliable in Chromium once the list is re-rendered, and the tree already
@@ -23949,7 +25573,7 @@ function resetBlankWorkspace(){
  const search=$('sample-search');if(search)search.value='';
  for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab==='strategy';b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}
  $('drawer-content').setAttribute('aria-labelledby','tab-strategy');
- document.querySelector('.analysis-pane')?.classList.remove('is-layout-view');layoutController?.unmount();
+ document.querySelector('.analysis-pane')?.classList.remove('is-layout-view','is-data-view');layoutController?.unmount();
 }
 function deleteSamples(ids=selectedSampleIds()){if(!ids.length)return;try{cancelPointerDrag();const before=snapshot(),result=WS.removeEntries(state,meta,ids);if(result.empty)resetBlankWorkspace();pruneLayouts();reply=null;mapping=null;++viewSeq;++drawerSeq;state.ui.plotBoard=globalThis.FacsPlotBoard.normalizeBoard(state.ui.plotBoard);panelReplyCache.clear();commit(before,'已移除 '+result.removed.length+' 个分析条目；原 FCS 不变，可撤销');}catch(e){message(e.message,true);}}
 function restorePhysicalSamples(){const before=snapshot(),group=WS.activeGroup(state);delete group.recovery;const existing=new Set(state.workspace.entries.map(e=>e.id));for(const s of meta.samples)if(!existing.has(s.id))state.workspace.entries.push({id:s.id,sourceId:s.id,name:s.name,groupId:group.id});if(state.workspace.entries.length){state.ui.sampleId=state.workspace.entries[0].id;WS.bind(state,meta);state.ui.sampleSelection=[state.ui.sampleId];}reply=null;mapping=null;commit(before,'已从内嵌来源恢复分析样本，原数据未改变');}

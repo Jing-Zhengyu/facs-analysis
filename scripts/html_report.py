@@ -297,6 +297,7 @@ def export_shell(out_file, *, title=SHELL_TITLE, asset_dir=None, bundle_dir=None
             try:
                 shell_file.parent.mkdir(parents=True, exist_ok=True)
                 shell_file.write_bytes(content)
+                (shell_file.parent / f'workbench-{VERSION}.html').write_bytes(content)
                 manifest_file.write_text(json.dumps({'asset_digest': digest, 'title': title,
                                                      'bytes': len(content)}, ensure_ascii=False) + '\n',
                                          encoding='utf-8')
