@@ -872,6 +872,25 @@ test('workbench.settings-label-renames-gate-shade-to-opacity', async () => {
   assert.doesNotMatch(label.textContent, /门填充强度/);
 });
 
+
+test('workbench.sample-rail-keeps-index-chip-outside-name-scroll', async () => {
+  const h = blankHarness({ ids: ['006_20261127-R2-E38-D4-SKJ_Experiment_GE'] });
+  await h.ready();
+  const row = h.element('sample-list').querySelector('.sample-row');
+  assert.ok(row, 'sample row is rendered');
+  const index = row.querySelector('.entry-index');
+  const scroller = row.querySelector('.sample-name-scroll');
+  const text = row.querySelector('.sample-name-text');
+  assert.ok(index && scroller && text);
+  assert.equal(index.textContent, '006');
+  assert.equal(scroller.querySelector('.entry-index'), null, 'index chip stays outside the scrolling stem');
+  assert.equal(text.textContent, '20261127-R2-E38-D4-SKJ_Experiment_GE');
+  const css = fs.readFileSync(path.join(assetDir, 'report.css'), 'utf8');
+  assert.match(css, /\.sample-name-scroll\s*\{[^}]*container-type:\s*inline-size/,
+    'scroll viewport is the size container so cqw excludes the fixed chip');
+  assert.match(css, /\.sample-name-text\s*\{[^}]*display:\s*inline-block/);
+});
+
 (async () => {
   let passed = 0;
   const cases = tests.filter(t => !selected || t.id.includes(selected));

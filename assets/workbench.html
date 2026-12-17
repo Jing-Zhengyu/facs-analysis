@@ -721,15 +721,24 @@
 }
 
 /* 1.31.24: a long sample name scrolls into view on hover / keyboard focus and
-   on the active row, instead of being cut off with an ellipsis. The name block
-   is its own size container, so `100cqw` is that row's width and the same rule
-   works for every name length (min(0px, …) keeps short names still). */
+   on the active row, instead of being cut off with an ellipsis.
+   1.34.2: the 001_/002_ chip stays fixed; only the name stem scrolls in the
+   remaining width. `.sample-name-scroll` is the size container, so `100cqw`
+   is the available stem width and min(0px, …) keeps short names still. */
 .sample-row .sample-name {
-  display: block;
+  display: flex;
+  align-items: baseline;
   min-inline-size: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: clip;
+}
+.sample-row .sample-name > .entry-index { flex: none; }
+.sample-name-scroll {
+  display: block;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
   container-type: inline-size;
 }
 .sample-name-text { display: inline-block; white-space: nowrap; }
@@ -2715,7 +2724,7 @@ body.layout-fullscreen-open{overflow:hidden}
 <dialog id="sample-dialog" aria-labelledby="sample-title"><form id="sample-form"><h2 id="sample-title">样本设置</h2><label>样本显示名称<input id="sample-name" maxlength="150" required autofocus></label><label>所属分组<select id="sample-group"></select></label><p class="form-hint">移动分组后使用目标组的门。若要保留两套逻辑，请先复制样本到独立分组；副本复用原事件，不是新的生物学重复。</p><p id="sample-source-note" class="form-hint"></p><p id="sample-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="sample-dialog">取消</button><button type="submit" class="primary">保存样本设置</button></div></form></dialog>
 <dialog id="delete-group-dialog" aria-labelledby="delete-group-title"><form id="delete-group-form"><h2 id="delete-group-title">删除分组</h2><p id="delete-group-message"></p><p class="form-hint">仅移除分组及其中的分析条目；原始 FCS 和报告内嵌事件保留。删除后可用撤销恢复。</p><p id="delete-group-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="delete-group-dialog" autofocus>取消</button><button type="submit" class="danger">删除分组及样本</button></div></form></dialog>
 <dialog id="umap-numeric-dialog" aria-labelledby="umap-numeric-title"><form id="umap-numeric-form"><h2 id="umap-numeric-title">UMAP 圈选边界</h2><label>群体名称<input id="umap-numeric-name" maxlength="100" required autofocus></label><label>几何参数<textarea id="umap-numeric-geometry" rows="9" spellcheck="false"></textarea></label><p class="form-hint">边界使用本次共同 UMAP 的坐标；进入群体后可在原始通道继续分析。</p><p id="umap-numeric-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="umap-numeric-dialog">取消</button><button type="submit" class="primary">保存边界</button></div></form></dialog>
-<script id="facs-meta" type="application/json">{"format":"facs-html-1","title":"FACS 离线工作台","report_id":"shell-7ef8b67a300e2830","created_utc":"2026-12-17T06:03:27.129969+00:00","versions":{"skill":"1.34.1","python":"3.13.2","flowkit":"1.3.2","flowio":"1.4.0","flowutils":"1.2.2","numpy":"2.5.4","scipy":"1.18.1","matplotlib":"3.11.2","plotly":"6.9.0"},"raw_definition":"FlowKit preprocess=True: gain/lin-log/time preprocessing; no compensation or display transform.","max_events":100000,"seed":42,"samples":[],"failures":[],"warnings":[]}</script>
+<script id="facs-meta" type="application/json">{"format":"facs-html-1","title":"FACS 离线工作台","report_id":"shell-746fee7f04a6682f","created_utc":"2026-12-17T06:32:59.211376+00:00","versions":{"skill":"1.34.2","python":"3.13.2","flowkit":"1.3.2","flowio":"1.4.0","flowutils":"1.2.2","numpy":"2.5.4","scipy":"1.18.1","matplotlib":"3.11.2","plotly":"6.9.0"},"raw_definition":"FlowKit preprocess=True: gain/lin-log/time preprocessing; no compensation or display transform.","max_events":100000,"seed":42,"samples":[],"failures":[],"warnings":[]}</script>
 <script id="facs-state" type="application/json">{"plan":{"schema_version":1,"compensation":"none","data_state":"uncompensated","panel":{},"transforms":{},"gates":[],"statistics":[],"plots":[],"seed":42},"ui":{"sampleId":null,"parent":"root","selected":"root","x":null,"y":null,"type":"density","ranges":{},"theme":"light","statsDesign":{},"statsOptions":{"scope":"sample","gate":"root","channel":null,"metric":"percent_parent","metrics":["percent_parent"],"multiChart":"separate","chart":"bar","center":"median","error":"iqr","paired":false,"test":"auto"}}}</script>
 
 <script id="facs-quadrant">/* Pure four-arm data-coordinate quadrants. Browser/worker: FacsQuadrant;
@@ -22967,6 +22976,11 @@ const html = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const ENTRY_INDEX = /^(\d{3,})_(.+)$/;
 const entryNameMarkup = name => { const m = ENTRY_INDEX.exec(String(name ?? ''));
   return m ? `<span class="entry-index">${html(m[1])}</span><span class="entry-stem">${html(m[2])}</span>` : html(name); };
+// The sample rail scrolls only the name text; the 001_/002_ chip stays fixed.
+const sampleRailNameMarkup = name => { const text=String(name ?? ''), m=ENTRY_INDEX.exec(text);
+  const chip = m ? `<span class="entry-index">${html(m[1])}</span>` : '';
+  const stem = m ? m[2] : text;
+  return `${chip}<span class="sample-name-scroll"><span class="sample-name-text">${html(stem)}</span></span>`; };
 const allSamples = () => WS.entries(state,meta);
 const groupSamples = () => WS.entries(state,meta,WS.activeGroup(state).id);
 const physicalSources = new Map(meta.samples.map(s=>[s.id,s]));
@@ -23481,7 +23495,7 @@ function sampleRows(){
     const entries=WS.entries(state,meta,g.id),shown=entries.filter(s=>s.name.toLowerCase().includes(filter)||g.name.toLowerCase().includes(filter));
     if((g.recovery||g.blank)&&!entries.length)return '';if(filter&&!shown.length&&editGroupDraft?.id!==g.id)return '';
     const editing=editGroupDraft?.id===g.id,gateCount=g.plan.gates.filter(q=>!q.ui_internal).length;
-    return `<details class="sample-group ${g.id===current.id?'current-group':''}" data-group="${html(g.id)}" ${filter||!g.collapsed?'open':''}><summary><button type="button" class="list-drag-grip group-drag-grip" data-group-drag="${html(g.id)}" aria-label="排序分组 ${html(g.name)}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="拖动排序；Alt+↑/↓">${grip}</button>${editing?`<input class="group-name-input" data-inline-group-input="${html(g.id)}" aria-label="分组名称" value="${html(editGroupDraft.value)}" autocomplete="off">`:`<button type="button" class="group-name" data-inline-group-name="${html(g.id)}" title="${html(g.name)} · 点击改名">${html(g.name)}</button>`}<small title="${entries.length} 个样本">${entries.length}</small><button type="button" class="group-delete-button" data-delete-group="${html(g.id)}" aria-label="删除分组 ${html(g.name)}" title="删除分组"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M5 6v7h6V6M7 7v4M9 7v4"/></svg></button><span class="group-meta">${groupCompensationBadge(g.plan,g.id)}${gateCount?`<span class="group-gate-count" data-plan-chip="gates" data-group-id="${html(g.id)}" tabindex="0" role="button" draggable="false" aria-label="拖动 ${gateCount} 个门到其他分组应用" title="${gateCount} 个门 · 拖动到其他分组应用；通道必须一致">${gateCount} 个门</span>`:`<span class="group-gate-count">0 个门</span>`}</span></summary>${shown.map(s=>`<div class="sample-item ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''} ${chosen.has(s.id)?'multi-selected':''}" data-entry="${html(s.id)}"><button type="button" class="list-drag-grip sample-drag-grip" data-sample-drag="${html(s.id)}" aria-label="移动 ${html(s.name)} 到分组" title="拖到其他分组">${grip}</button><button class="sample-row ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''}" data-sample="${html(s.id)}" aria-pressed="${chosen.has(s.id)}" ${!state.ui.noSample&&s.id===state.ui.sampleId?'aria-current="true"':''} aria-describedby="sample-selection-hint" title="${html(s.name)}"><span class="sample-name"><span class="sample-name-text">${entryNameMarkup(s.name.replace(/\.fcs$/i,''))}</span></span><small><span>${nf.format(s.event_count)} 事件${s.isCopy?' · 副本':''}</span><span class="${s.event_count<s.total_count?'sampled':''}">${s.event_count<s.total_count?'抽样':'全量'}</span></small></button><div class="sample-item-actions"><button type="button" data-copy-sample="${html(s.id)}" aria-label="复制 ${html(s.name)}">复制</button><button type="button" data-edit-sample="${html(s.id)}" aria-label="设置 ${html(s.name)}">设置</button></div></div>`).join('')}${!entries.length?'<p class="empty-group">空分组，可在样本设置中移入样本。</p>':''}<div class="sample-group-tail" data-group-tail="${html(g.id)}" aria-hidden="true"></div></details>`;
+    return `<details class="sample-group ${g.id===current.id?'current-group':''}" data-group="${html(g.id)}" ${filter||!g.collapsed?'open':''}><summary><button type="button" class="list-drag-grip group-drag-grip" data-group-drag="${html(g.id)}" aria-label="排序分组 ${html(g.name)}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="拖动排序；Alt+↑/↓">${grip}</button>${editing?`<input class="group-name-input" data-inline-group-input="${html(g.id)}" aria-label="分组名称" value="${html(editGroupDraft.value)}" autocomplete="off">`:`<button type="button" class="group-name" data-inline-group-name="${html(g.id)}" title="${html(g.name)} · 点击改名">${html(g.name)}</button>`}<small title="${entries.length} 个样本">${entries.length}</small><button type="button" class="group-delete-button" data-delete-group="${html(g.id)}" aria-label="删除分组 ${html(g.name)}" title="删除分组"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M5 6v7h6V6M7 7v4M9 7v4"/></svg></button><span class="group-meta">${groupCompensationBadge(g.plan,g.id)}${gateCount?`<span class="group-gate-count" data-plan-chip="gates" data-group-id="${html(g.id)}" tabindex="0" role="button" draggable="false" aria-label="拖动 ${gateCount} 个门到其他分组应用" title="${gateCount} 个门 · 拖动到其他分组应用；通道必须一致">${gateCount} 个门</span>`:`<span class="group-gate-count">0 个门</span>`}</span></summary>${shown.map(s=>`<div class="sample-item ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''} ${chosen.has(s.id)?'multi-selected':''}" data-entry="${html(s.id)}"><button type="button" class="list-drag-grip sample-drag-grip" data-sample-drag="${html(s.id)}" aria-label="移动 ${html(s.name)} 到分组" title="拖到其他分组">${grip}</button><button class="sample-row ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''}" data-sample="${html(s.id)}" aria-pressed="${chosen.has(s.id)}" ${!state.ui.noSample&&s.id===state.ui.sampleId?'aria-current="true"':''} aria-describedby="sample-selection-hint" title="${html(s.name)}"><span class="sample-name">${sampleRailNameMarkup(s.name.replace(/\.fcs$/i,''))}</span><small><span>${nf.format(s.event_count)} 事件${s.isCopy?' · 副本':''}</span><span class="${s.event_count<s.total_count?'sampled':''}">${s.event_count<s.total_count?'抽样':'全量'}</span></small></button><div class="sample-item-actions"><button type="button" data-copy-sample="${html(s.id)}" aria-label="复制 ${html(s.name)}">复制</button><button type="button" data-edit-sample="${html(s.id)}" aria-label="设置 ${html(s.name)}">设置</button></div></div>`).join('')}${!entries.length?'<p class="empty-group">空分组，可在样本设置中移入样本。</p>':''}<div class="sample-group-tail" data-group-tail="${html(g.id)}" aria-hidden="true"></div></details>`;
   }).join('');
   // Reuse the live editor node so a worker refresh does not interrupt an IME session.
   if(input){const replacement=Array.from(list.querySelectorAll('[data-inline-group-input]')).find(el=>el.dataset.inlineGroupInput===editGroupDraft.id);replacement?.replaceWith(input);if(inputFocused){input.focus({preventScroll:true});input.setSelectionRange(editGroupDraft.start,editGroupDraft.end,editGroupDraft.direction);}}

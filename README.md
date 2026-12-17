@@ -1,4 +1,6 @@
-# facs-analysis 1.34.1
+# facs-analysis 1.34.2
+
+1.34.2：修复样本栏长样本名横向滚动时把前面的编号标签一起滚走的问题；编号标签固定在左侧，只滚动名称文本。见[1.34.2验证](references/workbench1342-sample-index-scroll-validation.md)。
 
 1.34.1：数据来源对话框改为左侧样本列表 + 右侧当前样本详情，样本多时点选切换，不再依次展开堆叠；采集时间显示完整年月日（如 `2019-08-02 13:29:18 – 13:29:28`）。见[1.34.1验证](references/workbench1341-metadata-layout-validation.md)。
 

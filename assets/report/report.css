@@ -712,15 +712,24 @@
 }
 
 /* 1.31.24: a long sample name scrolls into view on hover / keyboard focus and
-   on the active row, instead of being cut off with an ellipsis. The name block
-   is its own size container, so `100cqw` is that row's width and the same rule
-   works for every name length (min(0px, …) keeps short names still). */
+   on the active row, instead of being cut off with an ellipsis.
+   1.34.2: the 001_/002_ chip stays fixed; only the name stem scrolls in the
+   remaining width. `.sample-name-scroll` is the size container, so `100cqw`
+   is the available stem width and min(0px, …) keeps short names still. */
 .sample-row .sample-name {
-  display: block;
+  display: flex;
+  align-items: baseline;
   min-inline-size: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: clip;
+}
+.sample-row .sample-name > .entry-index { flex: none; }
+.sample-name-scroll {
+  display: block;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
   container-type: inline-size;
 }
 .sample-name-text { display: inline-block; white-space: nowrap; }
