@@ -245,7 +245,7 @@ test('blank.import-then-save-produces-a-data-file', async () => {
   assert.equal(reopened.meta.samples.length, 1);
 });
 
-test('blank.import-strips-trailing-name-index-by-default', async () => {
+test('blank.import-preserves-trailing-index-and-allows-stripping', async () => {
   const fcsPath = flag('import-fcs');
   assert.ok(fcsPath, 'Use the pytest wrapper or supply --import-fcs=<synthetic.fcs>');
   const h = blankHarness();
@@ -258,12 +258,9 @@ test('blank.import-strips-trailing-name-index-by-default', async () => {
   const dialog = await h.waitFor(() => h.doc.querySelectorAll('dialog').find(n => n.open && n.id === 'fcs-import-dialog'), staged);
   const strip = h.doc.getElementById('fcs-import-strip-index');
   assert.ok(strip, 'the confirmation dialog offers the trailing-index option');
-  assert.equal(strip.checked, true, 'the option is checked by default');
+  assert.equal(strip.checked, false, 'the original index is preserved by default');
   const listText = () => dialog.querySelector('.fcs-import-list').textContent;
-  assert.match(listText(), /001_HEK cell line_2\.fcs/, 'the trailing _002 is removed from the preview');
-  strip.checked = false;
-  await h.fire(strip, 'change');
-  assert.match(listText(), /001_HEK cell line_2_002\.fcs/, 'unchecking restores the original file name');
+  assert.match(listText(), /001_HEK cell line_2_002\.fcs/, 'the preview includes the source index');
   strip.checked = true;
   await h.fire(strip, 'change');
   await h.fire('fcs-import-confirm', 'click');
@@ -308,6 +305,7 @@ test('blank.re-import-after-deleting-all-keeps-unchecked-name', async () => {
     arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
   const staged = importer.importFiles([file()]);
   await h.waitFor(() => h.doc.querySelectorAll('dialog').find(n => n.open && n.id === 'fcs-import-dialog'), staged);
+  h.doc.getElementById('fcs-import-strip-index').checked = true;
   await h.fire('fcs-import-confirm', 'click');
   await staged; await h.ready();
   assert.equal(h.app.state.workspace.entries[0].name, '001_HEK cell line_2.fcs');

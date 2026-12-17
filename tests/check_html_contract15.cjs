@@ -590,6 +590,31 @@ test('groups.same-gate-id-does-not-prune-another-layout',async()=>{
  assert.equal(h.app.state.layouts.items.find(layout=>layout.groupId===group.id).items.length,1);
  assert.equal(h.app.state.layouts.items.find(layout=>layout.groupId===other).items.length,3);
 });
+test('batch.png-preserves-the-sample-prefix-separator',async()=>{
+ const h=createHarness(assetDir,{plan:plan([])});await h.setup();
+ h.app.state.workspace.entries[0].name='013_1-1H.fcs';
+ h.app.state.ui.drawer='batch';await h.app.renderDrawer();await h.settle();
+ let labels=[];
+ h.doc.onCanvasBlob=(canvas,done,type)=>{
+  labels=canvas.getContext('2d').calls.filter(call=>call.method==='fillText').map(call=>call.args[0]);
+  done(new Blob(['fixture'],{type}));
+ };
+ await h.doc.querySelector('.batch-export-png').onclick();
+ assert.ok(labels.includes('013_1-1H'));
+});
+test('table.exports-seven-columns-and-full-statistics',async()=>{
+ const h=createHarness(assetDir,{plan:plan(['Gate 1','Gate 2','BFP','GFP'].map(id=>rect(id)))});await h.ready();
+ const exportRows=async kind=>{
+  await h.app.exportAction(kind);
+  const value=h.downloads.at(-1).value;
+  return (value instanceof Blob?await value.text():value).trim().split(/\r?\n/).map(row=>row.split(','));
+ };
+ const [header,...rows]=await exportRows('csv');
+ assert.deepEqual(header,['group','sample','全部事件 / 事件数','Gate 1 / % 父门','Gate 2 / % 父门','BFP','GFP']);
+ assert.ok(rows.length>0&&rows.every(row=>row.length===7&&row.slice(2).every(value=>value!=='')));
+ const [fullHeader]=await exportRows('csv-full');
+ assert.ok(fullHeader.includes('entry_id')&&fullHeader.includes('source_id'));
+});
 test('table.resolves-each-entry-plan-and-missing-gates',async()=>{
  const h=createHarness(assetDir,{plan:plan([rect('P')])});await h.ready();
  const state=h.app.state,group=activeGroup(h);group.gatesApplyToAll=false;

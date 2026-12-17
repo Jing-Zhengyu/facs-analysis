@@ -335,6 +335,18 @@
     while (used.has(name)) name = base + ' ' + n++;
     return name;
   }
+  function restoreExperimentGroupIndex(entry, source) {
+    const original = source.source?.name;
+    if (!/^fcs-/.test(entry.sourceId) || typeof original !== 'string') return;
+    const parts = /^(.*_Experiment_Group)_(\d+)(\.fcs)$/i.exec(original);
+    const display = /^(\d{3,})(?:_(.*))?\.fcs$/i.exec(entry.name);
+    if (!parts || !display) return;
+    const [, base, number, extension] = parts;
+    const [, prefix, stem] = display;
+    const recovered = stem === base ? prefix + '_' + original
+      : stem === undefined ? prefix + '_' + number + extension : null;
+    if (recovered && recovered.length <= 150) entry.name = recovered;
+  }
   function init(state, meta) {
     object(state, 'state');
     const bySource = sources(meta);
@@ -358,6 +370,7 @@
     }
     state.ui ||= {};
     const w = workspace(state);
+    for (const entry of w.entries) restoreExperimentGroupIndex(entry, bySource.get(entry.sourceId));
     if (!w.entries.some(e => e.id === state.ui.sampleId)) state.ui.sampleId = w.entries[0]?.id ?? null;
     for (const g of w.groups) { g.collapsed ??= false; g.view = view(g.view); }
     isolate(w, activeGroup(state));

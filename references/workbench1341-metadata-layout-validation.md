@@ -10,7 +10,7 @@
 
 - 定向测试：`check_html_shell.cjs --case=source-info` 与 `--case=source-dialog` 均通过；新增 `workbench.source-dialog-switches-samples-without-stacking-cards` 验证 3 个样本只有 1 个详情面板、点击第 2 个样本后详情与 `aria-pressed` 同步切换；日期断言为 `2019-08-02 12:46:50 – 12:47:27`。
 - Chrome 实测 8 样本报告：左侧 8 个样本条目、右侧单个详情；点击第 6 个样本后详情切换为 `006_preview_6.fcs` 并高亮对应条目；对话框宽 1080px。
-- 完整回归：`pytest tests` 共 **407 passed in 339.02s**（0 failed / 0 skipped）。
+- 完整回归：`pytest tests` 共 **409 passed in 208.30s**（0 failed / 0 skipped）。
 - 真实 LSRFortessa 报告（`2024-04-24`）：采集时间显示 `2024-04-24 12:46:50 – 12:47:27`，不再有单独的“采集日期”行。
-- 内置工作台重建（1.34.1）：`asset_digest = d86b45cc2841a5191ac7827526b5554609f278230409ce73adfd759677761ba7`，版本徽标 `v1.34.1`。
+- 合并 GitHub main 的 1.34.0 离线工作台改动后重建（1.34.1）：`assets/workbench.html`、`assets/workbench-1.34.1.html` 与 `asset_digest = 7ef8b67a300e28305211c093ceab0801a84f33e5c29fab49abe6123e5bb660d9`；旧版 `workbench-1.34.0.html` 保留。`asset_digest = 7ef8b67a300e28305211c093ceab0801a84f33e5c29fab49abe6123e5bb660d9`，版本徽标 `v1.34.1`。
 - 版本同步：`scripts/facs_version.py`、`SKILL.md`、`README.md` 更新为 1.34.1。

@@ -1,5 +1,7 @@
 # 1.34.0 数据来源按钮与采集元数据对话框验证
 
+> 本记录为 1.34.0 中间状态；样本卡片布局已在 1.34.1 改为主从列表，见 [1.34.1 验证](workbench1341-metadata-layout-validation.md)。
+
 ## 改动
 
 - 顶部 `数据来源`（`#source-info`）与吸顶工具条镜像 `#dock-source-info` 使用带边框的 `.source-trigger` 按钮样式，颜色、边框、背景与 `补偿设置` 一致，`cursor: pointer`，悬停高亮。

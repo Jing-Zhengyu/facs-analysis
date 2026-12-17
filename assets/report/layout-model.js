@@ -672,6 +672,11 @@
 
   function round(value) { const n = Math.round(value * 100) / 100; return String(Object.is(n, -0) ? 0 : n); }
 
+  function resolveTemplateGate(wanted, savedGate, names) {
+    if (wanted === 'root' || (wanted === '全部事件' && savedGate === 'root')) return 'root';
+    return names.get(wanted) || (wanted === '全部事件' ? 'root' : undefined);
+  }
+
   // Match a template's figure items to another group's gates by display name.
   // Items whose gate is missing keep their slot and are reported as placeholder.
   function matchTemplate(template, {gateNames, entryIds} = {}) {
@@ -683,10 +688,10 @@
     for (const item of template.items || []) {
       const copy = clone(item);
       if (copy.kind === 'figure') {
-        const gate = copy.plot?.gate ?? 'root';
-        const resolved = gate === 'root' ? 'root' : names.get(gate);
-        if (!resolved) { unresolved.push(item.id); copy.missingGate = gate; copy.plot.gate = 'root'; }
-        else copy.plot.gate = resolved;
+        const gate = copy.missingGate || copy.gateName || copy.plot?.gate || 'root';
+        const resolved = resolveTemplateGate(gate, copy.plot?.gate, names);
+        if (!resolved) { unresolved.push(item.id); copy.missingGate = gate; copy.plot = {...copy.plot, gate: 'root'}; }
+        else { copy.plot = {...copy.plot, gate: resolved}; delete copy.missingGate; }
         if (entries && copy.sample !== 'current' && !entries.has(copy.sample)) copy.sample = 'current';
       }
       if (copy.kind === 'sample' && entries && copy.sample !== 'current' && !entries.has(copy.sample)) copy.sample = 'current';
@@ -707,7 +712,10 @@
       items: (layout.items || []).filter(item => item.kind === 'figure' || item.kind === 'text' || item.kind === 'letter' || item.kind === 'stat' || item.kind === 'sample')
         .map(item => {
           const copy = clone(item);
-          if (copy.kind === 'figure') copy.gateName = nameForGate(copy.plot?.gate) || copy.plot?.gate || 'root';
+          if (copy.kind === 'figure') {
+            const gate = copy.plot?.gate || 'root';
+            copy.gateName = copy.missingGate || (gate === 'root' ? 'root' : nameForGate(gate) || gate);
+          }
           if (copy.kind === 'stat') copy.attach = null;
           return copy;
         })
@@ -726,10 +734,10 @@
       copy.id = nextId(copy.kind + '-', usedIds);
       usedIds.add(copy.id);
       if (copy.kind === 'figure') {
-        const wanted = copy.gateName || copy.plot?.gate || 'root';
-        const resolved = wanted === 'root' ? 'root' : nameToId.get(wanted);
+        const wanted = copy.missingGate || copy.gateName || copy.plot?.gate || 'root';
+        const resolved = resolveTemplateGate(wanted, copy.plot?.gate, nameToId);
         if (!resolved) { unresolved.push(wanted); copy.missingGate = wanted; copy.plot = {...(copy.plot || {}), gate: 'root'}; }
-        else copy.plot = {...copy.plot, gate: resolved};
+        else { copy.plot = {...copy.plot, gate: resolved}; delete copy.missingGate; }
       }
       layout.items.push(copy);
     }
@@ -783,10 +791,13 @@
           const base = {id: item.id, kind: item.kind, ...box, z: Number.isInteger(item.z) ? item.z : 1,
             locked: item.locked === true, hidden: item.hidden === true};
           if (item.kind === 'figure') {
-            layout.items.push({...base, plot: clone(item.plot || {}),
+            const plot = clone(item.plot || {});
+            const falseRootWarning = item.missingGate === '全部事件' && (plot.gate === 'root' || plot.gate === '全部事件');
+            if (falseRootWarning) plot.gate = 'root';
+            layout.items.push({...base, plot,
               sample: typeof item.sample === 'string' && entryIds && !entryIds.has(item.sample) ? 'current' : (item.sample || 'current'),
               title: typeof item.title === 'string' ? item.title : '',
-              missingGate: typeof item.missingGate === 'string' ? item.missingGate : undefined,
+              missingGate: !falseRootWarning && typeof item.missingGate === 'string' ? item.missingGate : undefined,
               showGate: item.showGate !== false, showPercent: item.showPercent !== false, style: rawStyle(item.style)});
           } else if (item.kind === 'stat') {
             layout.items.push({...base, gate: typeof item.gate === 'string' ? item.gate : 'root',

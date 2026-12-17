@@ -1374,11 +1374,18 @@ function tableSourceScope(sample){
  if((n!==null&&total!==null&&n<total)||scope==='subset'||scope==='sampled')return 'sampled';
  return (n!==null&&n===total)||scope==='all'?'all':'unknown';
 }
-async function tableData(context=tableContext(),isCurrent=()=>true){
- const cs=context.columns,data=[],countMetrics=['count','percent_parent','percent_total'];
+function csvGateColumns(plan){
+ const gates=(plan?.gates||[]).filter(g=>!g.ui_internal);
+ const markerGate=(marker,fallback)=>gates.find(g=>g.id.toUpperCase()===marker)?.id||fallback;
+ return ['root','Gate 1','Gate 2',markerGate('BFP','Gate 3'),markerGate('GFP','Gate 4')]
+  .map((gate,i)=>({gate,metric:i===0?'count':'percent_parent'}));
+}
+async function tableData(context=tableContext(),isCurrent=()=>true,columnsForPlan=()=>context.columns){
+ const data=[],countMetrics=['count','percent_parent','percent_total'];
  for(const s of context.entries){
   if(!isCurrent())return data;
   const plan=context.plans[s.id],space=plan?statSpace(plan):null,sourceScope=tableSourceScope(s);
+  const cs=columnsForPlan(plan);
   const base={sample:s,space,sourceScope,analysisScope:context.branchId?'subset':sourceScope,analyzedCount:null,
    branchId:context.branchId,runId:context.runId,runGateId:context.runGateId,dataState:plan?.data_state};
   try{
@@ -1767,16 +1774,52 @@ async function exportStatsFigure(kind){
 function setTab(tab){state.ui.drawer=tab;for(const b of document.querySelectorAll('[data-tab]')){const selected=b.dataset.tab===tab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;if(selected)b.scrollIntoView?.({block:'nearest',inline:'nearest'});}$('drawer-content').setAttribute('aria-labelledby','tab-'+tab);syncHistoryButtons();persist();renderDrawer();}
 async function renderDrawer(){const seq=++drawerSeq,tab=state.ui.drawer||'strategy',container=$('drawer-content'),analysis=document.querySelector('.analysis-pane');analysis?.classList.toggle('is-layout-view',tab==='layout');analysis?.classList.toggle('is-data-view',tab==='merged'||tab==='stats');for(const b of document.querySelectorAll('[data-tab]')){b.setAttribute('aria-selected',String(b.dataset.tab===tab));b.tabIndex=b.dataset.tab===tab?0:-1;}container.setAttribute('aria-labelledby','tab-'+tab);if(tab!=='strategy')disposeFullGateTree();if(tab==='layout'){if(!layoutController)return;layoutController.mount(container);return;}layoutController?.unmount();if(tab==='merged'){if(!container.querySelector('.merge-analysis'))container.replaceChildren();mergeController?.mount(container);return;}mergeController?.unmount();if(tab==='stats'){await renderStats(seq,container);return;}if(drag||state.ui.noSample||(!reply&&!activeUmapView&&!state.ui.sampleId))return;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===tab));if(tab==='strategy'){await renderFullGateTree(seq);return;}if(tab==='table'){container.innerHTML='<p class="small muted">正在计算各样本统计…</p>';const context=tableContext(),rows=await tableData(context,()=>seq===drawerSeq);if(seq!==drawerSeq)return;const cs=context.columns;container.innerHTML=`<div class="drawer-actions"><button id="table-add">添加统计列</button><button id="table-csv">下载 CSV</button><button id="table-copy" type="button" command="--copy-tsv" commandfor="drawer-content">复制为 Excel / Prism 表格</button><span>${html(context.space)} 强度空间</span></div><div class="table-wrap" tabindex="0" aria-label="样本统计表"><table><thead><tr><th>样本</th>${cs.map((c,i)=>`<th>${html(columnTitle(c))}<button data-remove-column="${i}" aria-label="删除 ${html(columnTitle(c))} 列">×</button></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr title="${html(r.error)}"><td>${html(r.sample.name)}${r.sample.event_count<r.sample.total_count?' *':''}</td>${r.values.map(v=>`<td>${number(v,4)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="table-note">* 表示抽样估计。空值是未定义或计算失败，不代表 0；详细原因在导出的 error 列。强度统计不使用 Logicle 等显示变换值。事件不是生物学重复。</p>`;$('table-add').onclick=openColumn;$('table-csv').onclick=()=>exportTable('csv');if(!('CommandEvent' in window))$('table-copy').onclick=()=>exportTable('copy');container.querySelectorAll('[data-remove-column]').forEach(b=>b.onclick=()=>{if(!state.ui.tableColumns.length)state.ui.tableColumns=defaultColumns();state.ui.tableColumns.splice(Number(b.dataset.removeColumn),1);persist();renderDrawer();});return;}
 if(tab==='batch'){await renderBatch(seq,container);return;}}
+async function exportBatchGrid(holder, scopeLabel){
+ const tiles=[...holder.children];
+ if(!tiles.length)throw new Error('当前批量检查没有图可导出');
+ const captions=tiles.map(tile=>[
+  tile.dataset.sampleName,
+  tile.querySelector('.batch-population-count').textContent,
+  ...[...tile.querySelectorAll('.batch-gate-counts li')].map(item=>[...item.children].map(part=>part.textContent).filter(Boolean).join(' · '))
+ ].filter(Boolean));
+ const cols=Math.min(tiles.length, tiles.filter(tile=>tile.offsetTop===tiles[0].offsetTop).length||1);
+ const rows=Math.ceil(tiles.length/cols), cellWidth=420, plotHeight=300, gap=18, lineHeight=23, header=54;
+ const rowHeights=Array.from({length:rows},(_,r)=>plotHeight+32+lineHeight*Math.max(...captions.slice(r*cols,(r+1)*cols).map(lines=>lines.length)));
+ const width=cols*(cellWidth+gap)+gap, height=header+gap+rowHeights.reduce((sum,value)=>sum+value+gap,0);
+ const scale=Math.min(1,8192/Math.max(width,height),Math.sqrt(20_000_000/(width*height)));
+ const output=document.createElement('canvas');output.width=Math.floor(width*scale);output.height=Math.floor(height*scale);
+ const ctx=output.getContext('2d');ctx.scale(scale,scale);
+ const isDark=dark();ctx.fillStyle=isDark?'#10151b':'#fff';ctx.fillRect(0,0,width,height);
+ ctx.fillStyle=isDark?'#edf2f7':'#15202b';ctx.font='bold 22px system-ui';ctx.textBaseline='top';ctx.fillText(scopeLabel,gap,gap,width-2*gap);
+ let top=header;
+ for(let row=0;row<rows;row++){
+  for(let col=0;col<cols;col++){
+   const index=row*cols+col,tile=tiles[index];if(!tile)break;
+   const x=gap+col*(cellWidth+gap),source=tile.querySelector('canvas');
+   ctx.strokeStyle=isDark?'#536171':'#ccd5dd';ctx.strokeRect(x,top,cellWidth,rowHeights[row]);
+   if(tile.dataset.plotReady==='true'){
+    const ratio=Math.min((cellWidth-16)/source.width,plotHeight/source.height);
+    const w=source.width*ratio,h=source.height*ratio;
+    ctx.drawImage(source,x+(cellWidth-w)/2,top+8+(plotHeight-h)/2,w,h);
+   }
+   captions[index].forEach((caption,line)=>{ctx.font=line?'15px system-ui':'bold 17px system-ui';ctx.fillText(caption,x+12,top+plotHeight+16+line*lineHeight,cellWidth-24);});
+  }
+  top+=rowHeights[row]+gap;
+ }
+ const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));
+ if(!blob)throw new Error('无法生成批量检查 PNG');
+ download(blob,'image/png','批量检查-'+scopeLabel.replace(/[\\/:*?"<>|]/g,'_')+'.png');
+}
 async function renderBatch(seq,container){
  const cfg=clone(capturePlot()),plan=clone(analysisPlan()),branch=activeBranch(),groupId=WS.activeGroup(state).id,run=cfg.kind==='umap'?(state.embeddings||[]).find(r=>r.id===cfg.runId):null;
  const groupName=WS.activeGroup(state).name,gateLabel=cfg.kind==='umap'?(run?.name||'降维运行'):(cfg.gate&&cfg.gate!=='root'?cfg.gate:'全部事件'),scopeLabel=[groupName,gateLabel].filter(Boolean).join(' · ');
- container.innerHTML='<div class="batch-scope-row"><span class="batch-scope"></span></div><div class="batch-grid"></div>';container.querySelector('.batch-scope').textContent=scopeLabel;const holder=container.querySelector('.batch-grid');
+ container.innerHTML='<div class="batch-scope-row"><span class="batch-scope"></span> <button type="button" class="batch-export-png" disabled>导出整组 PNG</button></div><div class="batch-grid"></div>';container.querySelector('.batch-scope').textContent=scopeLabel;const holder=container.querySelector('.batch-grid'),exportButton=container.querySelector('.batch-export-png');
  let batchDrag=null;
  const settleOrder=(id,beforeId)=>{for(const tile of Array.from(holder.children))tile.classList.remove('drop-before','drop-after','is-dragging');const tile=[...holder.children].find(n=>n.dataset.entry===id);if(!tile)return;holder.insertBefore(tile,beforeId?[...holder.children].find(n=>n.dataset.entry===beforeId)||null:null);};
  const moveTile=(id,beforeId)=>{if(beforeId===id)return false;if(!moveEntryBefore(id,beforeId))return false;settleOrder(id,beforeId);return true;};
  for(const entry of groupSamples()){
   if(seq!==drawerSeq)return;const button=document.createElement('button');button.type='button';button.className='strategy-tile';button.innerHTML='<span class="tile-plot"><canvas aria-hidden="true"></canvas></span><span class="tile-caption"><strong></strong></span>';
-  const sampleName=entry.name.replace(/\.fcs$/i,'');button.querySelector('strong').innerHTML=entryNameMarkup(sampleName);button.title=sampleName+' — '+scopeLabel;
+  const sampleName=entry.name.replace(/\.fcs$/i,'');button.dataset.sampleName=sampleName;button.querySelector('strong').innerHTML=entryNameMarkup(sampleName);button.title=sampleName+' — '+scopeLabel;
   const caption=document.createElement('span');caption.className='batch-population-count';button.querySelector('.tile-caption').append(caption);holder.append(button);
   button.dataset.entry=entry.id;button.draggable=true;button.setAttribute('aria-roledescription','可拖动排序，Alt+左右方向键调整顺序');
   const tileHalf=event=>{const box=button.getBoundingClientRect();return event.clientX>=box.left+box.width/2;};
@@ -1798,10 +1841,18 @@ async function renderBatch(seq,container){
     resizeCanvas(c,w,h);const opts=ordinaryPlotOptions(entry,entryPlan,cfg,data,{width:w,height:h,title:'',subtitle:'',compact:true,preview:true,highlight:null}),map=Plot.draw(c.getContext('2d'),w,h,opts);
     contextualGates(c.getContext('2d'),map,cfg,entry,entryPlan,data,{labels:true,labelFont:11});batchPopulationCaption(button,caption,next,data.counts,entryPlan);
    }
+   button.dataset.plotReady='true';
    button.onclick=()=>{if(seq!==drawerSeq)return;loadPanel(next,boardController?.activePanel());};
   }catch(error){caption.textContent='不可用';button.title=error.message;button.disabled=true;}
   await yieldUI();
  }
+ if(seq!==drawerSeq)return;
+ exportButton.disabled=!holder.querySelector('[data-plot-ready="true"]');
+ exportButton.onclick=async()=>{
+  exportButton.disabled=true;
+  try{await exportBatchGrid(holder,scopeLabel);}catch(error){message(error.message,true);}
+  finally{if(seq===drawerSeq)exportButton.disabled=false;}
+ };
 }
 // A quadrant group is visible in the tree only when it is actually used: the
 // active population, or a sector that already has child gates. Unused sectors
@@ -2051,15 +2102,16 @@ async function exportTable(mode){
     state.workspace?.entries?.filter(entry=>entry.groupId===group?.id),run,
     branch?(stagedGateModels.get(branch.runId)||state.embeddingGates?.[branch.runId]):null,meta.samples]);
   };
-  const context=tableContext(),stamp=signature(),filename=safeFilename()+'_statistics.csv';
+  const context=tableContext(),stamp=signature(),filename=safeFilename()+(mode==='csv-full'?'_statistics_full.csv':'_statistics.csv');
   if(!context.entries.length)throw new Error('当前分组没有可导出的统计样本');
-  const rows=await tableData(context,current);
+  const rows=await tableData(context,current,mode==='csv'?csvGateColumns:undefined);
   if(!current()||signature()!==stamp||rows.length!==context.entries.length)throw new Error('导出期间样本或统计方案已改变，请重新导出');
   if(!rows.some(row=>row.analyzedCount!==null))throw new Error('没有可导出的统计结果'+(rows[0]?.error?'：'+rows[0].error:''));
   const sep=mode==='copy'?'\t':',';
   const header=['group','entry_id','sample','source_id','analysis_copy','embedded_events','total_events','sampled','space',
    'source_scope','analysis_input_scope','analyzed_events','branch_id','run_id','run_gate_id','group_id','source_sha256','data_state','report_id',...context.titles,'error'];
-  const matrix=[header,...rows.map(r=>{
+  const matrix=mode==='csv'?[['group','sample','全部事件 / 事件数','Gate 1 / % 父门','Gate 2 / % 父门','BFP','GFP'],
+   ...rows.map(r=>[r.sample.groupName,r.sample.name,...r.values])]:[header,...rows.map(r=>{
    const s=r.sample;
    return [s.groupName,s.id,s.name,s.sourceId,s.isCopy,tableEventCount(s.event_count),tableEventCount(s.total_count),
     r.sourceScope==='unknown'?null:r.sourceScope==='sampled',r.space,r.sourceScope,r.analysisScope,r.analyzedCount,r.branchId,r.runId,r.runGateId,
@@ -2194,7 +2246,7 @@ async function exportAction(kind){try{
  if(kind==='plan')download(JSON.stringify(buildPlan(),null,2),'application/json',safeFilename()+'_plan.json');
  else if(kind==='workspace')download(JSON.stringify(WS.bundle(snapshot(),meta,{version:2}),null,2),'application/json',safeFilename()+'_workspace.json');
  else if(kind==='html'||kind==='html-archive')saveWorkbench(kind==='html-archive');
- else if(kind==='csv')await exportTable('csv');else if(kind==='strategy')await exportStrategy();else await exportFigure(kind);
+ else if(kind==='csv'||kind==='csv-full')await exportTable(kind);else if(kind==='strategy')await exportStrategy();else await exportFigure(kind);
 }catch(e){message('导出失败：'+e.message,true);}}
 function sourceText(value,fallback='—'){if(value===null||value===undefined)return fallback;const text=String(value).trim();return text||fallback;}
 function sourceNumber(value,fallback='—'){if(value===null||value===undefined||value==='')return fallback;const n=Number(value);return Number.isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:4}):sourceText(value);}
