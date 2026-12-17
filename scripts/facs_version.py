@@ -5,4 +5,4 @@ without importing numpy/flowkit. Keep SKILL.md, README.md and this constant in
 step when releasing.
 """
 
-VERSION = '1.33.0'
+VERSION = '1.34.1'

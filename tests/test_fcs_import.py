@@ -469,6 +469,26 @@ def test_escaped_text_delimiter_and_unicode_preserved(tmp_path, delimiter):
     assert actual['sample']['acquisition']['cytometer'] == '仪器'
 
 
+def test_acquisition_metadata_keeps_machine_lasers_and_channel_settings(tmp_path):
+    path = fixture_fcs(tmp_path / 'input' / 'meta.fcs', extra={
+        '$CYT': 'LSRFortessa', '$CYTNUM': '1', 'CREATOR': 'BD FACSDiva', 'OP': 'Admin',
+        'TUBE NAME': 'T1', 'EXPERIMENT NAME': 'Exp', '$DATE': '24-APR-2024',
+        '$BTIM': '12:00:00', '$ETIM': '12:01:00', '$LASER1NAME': 'Blue',
+        '$LASER1DELAY': '10.00', '$LASER1ASF': '0.92', 'THRESHOLD': 'FSC,5000',
+        '$P1V': '480', '$P1F': '525/50 BP', '$P1G': '2', '$P1E': '4,1'})
+    acquisition = js(tmp_path, 'parse', path=str(path))['sample']['acquisition']
+    assert acquisition['cytometer'] == 'LSRFortessa'
+    assert acquisition['creator'] == 'BD FACSDiva'
+    assert acquisition['operator'] == 'Admin'
+    assert acquisition['tube'] == 'T1'
+    assert acquisition['experiment'] == 'Exp'
+    assert acquisition['threshold'] == 'FSC,5000'
+    assert acquisition['lasers'] == [{'name': 'Blue', 'delay': '10.00', 'asf': '0.92'}]
+    channel = acquisition['channels'][0]
+    assert channel['pnv'] == '480' and channel['png'] == 2 and channel['pne'] == [4, 1]
+    assert channel['pnf'] == '525/50 BP' and channel['filterCenterNm'] == 525 and channel['pnb'] == 32
+
+
 @pytest.mark.parametrize('extra,omit,message', [
     ({'$NEXTDATA': '7000'}, (), 'multiple datasets'), ({'$MODE': 'C'}, (), 'list-mode'),
     ({'$DATATYPE': 'A'}, (), 'DATATYPE'), ({'$BYTEORD': '1,3,2,4'}, (), 'BYTEORD'),

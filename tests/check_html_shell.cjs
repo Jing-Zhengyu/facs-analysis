@@ -810,6 +810,70 @@ test('workbench.deleting-a-group-drops-its-layouts', async () => {
     'the layout of an emptied group is pruned with the group');
 });
 
+
+test('workbench.source-info-is-clickable-and-dialog-shows-acquisition-metadata', async () => {
+  const acquisition = {
+    cytometer: 'LSRFortessa', cytometerConfig: '20220908-x20', creator: 'BD FACSDiva 8.0.3',
+    operator: 'Administrator', experiment: 'Exp A', tube: 'Tube 1', threshold: 'FSC,5000',
+    date: '02-AUG-2019', beginTime: '12:46:50', endTime: '12:47:27', timestep: '0.01',
+    datatype: 'F', byteord: '4,3,2,1', lasers: [{ name: 'Violet', delay: '-36.46', asf: '0.92' }],
+    channels: [
+      { pnn: 'X', pns: 'CD3', pnr: 100, pnb: 32, png: 1, pne: [0, 0], pnv: '480', pnf: '525/50', filterCenterNm: 525 },
+      { pnn: 'Y', pns: '', pnr: 100, pnb: 32, png: 1, pne: [0, 0], pnv: '520', pnf: null },
+      { pnn: 'Z', pns: '', pnr: 100, pnb: 32, png: 1, pne: [0, 0], pnv: '603', pnf: null }
+    ]
+  };
+  const h = blankHarness({ ids: ['s1'], samplePatch: { acquisition } });
+  await h.ready();
+  const trigger = h.element('source-info');
+  assert.equal(trigger.classList.contains('source-trigger'), true, '数据来源 uses the bordered trigger style');
+  assert.equal(trigger.classList.contains('quiet-button'), false);
+  assert.match(trigger.getAttribute('title'), /采集元数据/);
+  trigger.click();
+  assert.equal(h.element('source-dialog').open, true);
+  const content = h.element('source-content');
+  assert.match(content.textContent, /LSRFortessa/, 'machine name is shown');
+  assert.match(content.textContent, /BD FACSDiva/, 'acquisition software is shown');
+  assert.match(content.textContent, /Admini?strator/, 'operator is shown');
+  assert.match(content.textContent, /Violet/, 'laser parameters are shown');
+  assert.match(content.textContent, /480/, 'per-channel voltage is shown');
+  assert.match(content.textContent, /520/);
+  assert.match(content.textContent, /525\/50/, 'filter metadata is shown');
+  assert.match(content.textContent, /CD3/, 'marker label is shown');
+  assert.match(content.textContent, /2019-08-02 12:46:50 – 12:47:27/, 'acquisition time includes year-month-day');
+  assert.equal(content.querySelectorAll('tr').length, 4, 'header plus three channel rows');
+  h.element('source-dialog').close();
+});
+
+test('workbench.source-dialog-switches-samples-without-stacking-cards', async () => {
+  const h = blankHarness({ ids: ['s1', 's2', 's3'] });
+  await h.ready();
+  h.element('source-info').click();
+  const content = h.element('source-content');
+  const tabs = content.querySelectorAll('.source-sample-tab');
+  assert.equal(tabs.length, 3, 'one navigation tab per sample');
+  assert.equal(content.querySelectorAll('.source-sample-detail').length, 1, 'one detail panel is shown at a time');
+  const detail = h.element('source-sample-detail');
+  assert.match(detail.textContent, /s1\.fcs/);
+  assert.doesNotMatch(detail.textContent, /s2\.fcs/);
+  tabs[1].click();
+  assert.match(detail.textContent, /s2\.fcs/, 'clicking a sample tab swaps the detail panel');
+  assert.doesNotMatch(detail.textContent, /s1\.fcs/);
+  assert.equal(tabs[1].classList.contains('active'), true);
+  assert.equal(tabs[1].getAttribute('aria-pressed'), 'true');
+  assert.equal(tabs[0].getAttribute('aria-pressed'), 'false');
+  h.element('source-dialog').close();
+});
+
+test('workbench.settings-label-renames-gate-shade-to-opacity', async () => {
+  const h = blankHarness();
+  await h.ready();
+  const label = h.doc.querySelector('label[for="gate-shade"]');
+  assert.ok(label, 'gate-shade setting exists');
+  assert.match(label.textContent, /门阴影不透明度/);
+  assert.doesNotMatch(label.textContent, /门填充强度/);
+});
+
 (async () => {
   let passed = 0;
   const cases = tests.filter(t => !selected || t.id.includes(selected));

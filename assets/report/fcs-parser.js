@@ -232,10 +232,27 @@
     if (options.sha256 !== undefined) {
       if (!/^[a-fA-F0-9]{64}$/.test(options.sha256)) fail('invalid source SHA256'); source.sha256 = options.sha256.toLowerCase();
     }
-    const acquisition = {cytometer: metadata.cyt ?? null, date: metadata.date ?? null,
+    const laserRows = new Map();
+    for (const key of Object.keys(metadata)) {
+      const match = /^laser(\d+)(name|delay|asf)$/.exec(key);
+      if (!match) continue;
+      const index = Number(match[1]);
+      if (!laserRows.has(index)) laserRows.set(index, {});
+      laserRows.get(index)[match[2]] = metadata[key];
+    }
+    const lasers = [...laserRows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) =>
+      ({name: row.name ?? null, delay: row.delay ?? null, asf: row.asf ?? null}));
+    const acquisition = {cytometer: metadata.cyt ?? null,
+      cytometerConfig: metadata['cytometer config name'] ?? null,
+      creator: metadata.creator ?? null, operator: metadata.op ?? null,
+      experiment: metadata['experiment name'] ?? null, tube: metadata['tube name'] ?? null,
+      threshold: metadata.threshold ?? null, settings: metadata.settings ?? null,
+      date: metadata.date ?? null,
       beginTime: metadata.btim ?? null, endTime: metadata.etim ?? null,
-      timestep, datatype, byteord,
-      channels: channels.map(ch => ({pnn: ch.pnn, pns: ch.pns, pnr: ch.range, png: ch.png, pne: ch.pne.slice(), pnv: ch.pnv}))};
+      timestep, datatype, byteord, lasers,
+      channels: channels.map((ch, i) => ({pnn: ch.pnn, pns: ch.pns, pnr: ch.range, pnb: ch.bits,
+        png: ch.png, pne: ch.pne.slice(), pnv: ch.pnv, pnf: metadata['p' + (i + 1) + 'f'] ?? null,
+        ...filterMetadata(metadata['p' + (i + 1) + 'f'])}))};
     const sample = {id: options.id || 'unregistered', name, event_count: count, total_count: count,
       channels: channels.map((ch, i) => ({pnn: ch.pnn, pns: ch.pns, range: ch.range,
         ...filterMetadata(metadata['p' + (i + 1) + 'f'])})),

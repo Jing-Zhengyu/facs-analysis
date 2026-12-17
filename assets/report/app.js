@@ -2196,7 +2196,101 @@ async function exportAction(kind){try{
  else if(kind==='html'||kind==='html-archive')saveWorkbench(kind==='html-archive');
  else if(kind==='csv')await exportTable('csv');else if(kind==='strategy')await exportStrategy();else await exportFigure(kind);
 }catch(e){message('导出失败：'+e.message,true);}}
-function sourceDialog(){const sampled=meta.samples.filter(s=>s.event_count<s.total_count);$('source-content').innerHTML=`<p><strong>${meta.samples.length} 个样本</strong>；${nf.format(meta.samples.reduce((a,s)=>a+s.event_count,0))} 个内嵌事件。${sampled.length?'其中 '+sampled.length+' 个样本经过固定种子抽样。':'全部样本全量内嵌。'}</p><p>每个门和统计使用全部内嵌事件；抽样数据的数字是估计。需要正式全量结果时，导出全部分组方案，再运行 <code>facs.py workspace-analyze</code>，按每个条目的来源和所属组分别复算。当前组 plan.json 仅适用于该组列出的原 FCS。原始文件不会被修改。</p><p>补偿：${html(JSON.stringify(state.plan.compensation))}；数据状态：${html(state.plan.data_state)}。raw 是 FlowKit 采集预处理后的值。强度使用 ${statSpace()} 空间，不在 Logicle 显示坐标上算 MFI。</p><p>创建时间 ${html(meta.created_utc)}。所有脚本和事件内嵌，不上传、不依赖 CDN。HTML 包含事件数据，分享该文件即分享数据。</p>${(meta.warnings||[]).map(w=>`<p>${html(w)}</p>`).join('')}${(meta.failures||[]).length?'<p class="form-error">部分输入失败：'+html(JSON.stringify(meta.failures))+'</p>':''}${meta.samples.map(s=>`<details><summary>${html(s.name)}：${nf.format(s.event_count)} / ${nf.format(s.total_count)}</summary><p>${html(s.source?.path||'')}</p><pre>SHA256 ${html(s.source?.sha256||'')}\n${html(JSON.stringify({channels:s.channels.map(c=>({pnn:c.pnn,pns:c.pns,dtype:c.dtype})),spillover:s.spillover,labels:s.labels},null,2))}</pre></details>`).join('')}`;$('source-dialog').showModal();}
+function sourceText(value,fallback='—'){if(value===null||value===undefined)return fallback;const text=String(value).trim();return text||fallback;}
+function sourceNumber(value,fallback='—'){if(value===null||value===undefined||value==='')return fallback;const n=Number(value);return Number.isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:4}):sourceText(value);}
+function sourceBytes(value){const n=Number(value);if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(2)+' MB';}
+function sourceTimeText(value){const text=sourceText(value,'');if(!text)return '—';const d=new Date(text);return Number.isNaN(d.getTime())?text:d.toLocaleString('zh-CN',{hour12:false});}
+function sourceDateText(value){
+ const text=sourceText(value,'');if(!text)return '';
+ const months={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
+ let m=/^(\d{1,2})[-\/ ]([A-Za-z]{3,})[-\/ ](\d{4})$/.exec(text);
+ if(m){const mon=months[m[2].slice(0,3).toLowerCase()];if(mon)return m[3]+'-'+mon+'-'+m[1].padStart(2,'0');}
+ m=/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/.exec(text);
+ if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+ const d=new Date(text);
+ if(!Number.isNaN(d.getTime()))return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ return text;
+}
+function sourceCompensationText(){const c=state.plan.compensation;if(c==='none')return '未启用';if(c==='embedded')return '内嵌矩阵';if(c&&typeof c==='object'&&Array.isArray(c.detectors))return '自定义矩阵 · '+c.detectors.length+' 通道';return sourceText(c);}
+function sourceStateText(){const value=state.plan.data_state||'uncompensated';return value==='uncompensated'?'未补偿':value==='already_compensated'?'数据已补偿':sourceText(value);}
+function sourceFactCard(label,value){return `<div class="source-fact"><span class="source-fact-label">${html(label)}</span><span class="source-fact-value">${html(sourceText(value))}</span></div>`;}
+function sourceFactRow(label,value){return `<div class="source-fact-row"><dt>${html(label)}</dt><dd>${html(sourceText(value))}</dd></div>`;}
+function sourceScaleText(pne){if(!Array.isArray(pne)||pne.length<2)return '—';const a=Number(pne[0]),b=Number(pne[1]);if(!a&&!b)return '线性';return sourceText(pne.join(', '));}
+function sourceFilterText(channel,acqChannel){const raw=sourceText(acqChannel?.pnf??channel?.pnf,'');if(raw)return raw;const center=channel?.filterCenterNm??acqChannel?.filterCenterNm;return center!==null&&center!==undefined&&center!==''?center+' nm':'—';}
+function sourceSampleHtml(s){
+ const acq=s.acquisition&&typeof s.acquisition==='object'?s.acquisition:null;
+ const acqChannels=Array.isArray(acq?.channels)?acq.channels:[];
+ const acqByPnn=new Map(acqChannels.filter(c=>c&&c.pnn).map(c=>[c.pnn,c]));
+ const columns=(s.channels||[]).map(channel=>{const acqChannel=acqByPnn.get(channel.pnn)||{};return {channel,acqChannel};});
+ const facts=[];
+ if(acq){
+  const machine=[sourceText(acq.cytometer,''),sourceText(acq.cytometerConfig,'')].filter(Boolean).join(' · ');
+  if(machine)facts.push(['仪器',machine]);
+  const dateText=sourceDateText(acq.date);
+  const begin=sourceText(acq.beginTime,''),end=sourceText(acq.endTime,'');
+  const timeRange=begin||end?(begin||'—')+(end?' – '+end:''):'';
+  const captured=[dateText,timeRange].filter(Boolean).join(' ');
+  if(captured)facts.push(['采集时间',captured]);
+  if(sourceText(acq.timestep,''))facts.push(['时间步长',acq.timestep]);
+  if(sourceText(acq.creator,''))facts.push(['采集软件',acq.creator]);
+  if(sourceText(acq.operator,''))facts.push(['操作者',acq.operator]);
+  if(sourceText(acq.experiment,''))facts.push(['实验名称',acq.experiment]);
+  if(sourceText(acq.tube,''))facts.push(['样本 / 管',acq.tube]);
+  if(sourceText(acq.threshold,''))facts.push(['阈值',acq.threshold]);
+  if(sourceText(acq.settings,''))facts.push(['设置',acq.settings]);
+  const format=[sourceText(acq.datatype,''),sourceText(acq.byteord,'')].filter(Boolean).join(' · ');
+  if(format)facts.push(['数据格式',format]);
+ }
+ if(s.source&&Number.isFinite(Number(s.source.size)))facts.push(['文件大小',sourceBytes(s.source.size)]);
+ const spill=s.spillover&&Array.isArray(s.spillover.detectors)?s.spillover.detectors.length:0;
+ facts.push(['内嵌补偿矩阵',spill?spill+' 通道':'无']);
+ if(s.event_count<s.total_count)facts.push(['抽样','固定种子抽样 · '+nf.format(s.event_count)+' / '+nf.format(s.total_count)]);
+ const path=sourceText(s.source?.path,'')||sourceText(s.source?.relativePath,'');
+ if(path)facts.push(['文件路径',path]);
+ if(sourceText(s.source?.sha256,''))facts.push(['SHA-256',sourceText(s.source.sha256).slice(0,16)+'…']);
+ const factsHtml=facts.length?`<dl class="source-facts">${facts.map(([label,value])=>sourceFactRow(label,value)).join('')}</dl>`:'';
+ const lasers=Array.isArray(acq?.lasers)?acq.lasers.filter(l=>l&&(sourceText(l.name,'')||sourceText(l.delay,'')||sourceText(l.asf,''))):[];
+ const lasersHtml=lasers.length?`<div class="source-lasers" aria-label="激光器参数">${lasers.map((laser,i)=>{const parts=[sourceText(laser.name,'激光 '+(i+1))];if(sourceText(laser.delay,''))parts.push('延迟 '+laser.delay);if(sourceText(laser.asf,''))parts.push('ASF '+laser.asf);return `<span class="source-laser">${html(parts.join(' · '))}</span>`;}).join('')}</div>`:'';
+ const rows=columns.map(({channel,acqChannel})=>{
+  const bits=acqChannel.pnb??acqChannel.bits;
+  const dtype=channel.dtype?String(channel.dtype):'';
+  const sub=[dtype,bits?bits+'-bit':''].filter(Boolean).join(' · ');
+  const pns=sourceText(channel.pns??acqChannel.pns,'');
+  return `<tr><td><span class="source-channel-name">${html(sourceText(channel.pnn))}</span>${sub?`<span class="source-channel-sub">${html(sub)}</span>`:''}</td><td>${html(pns)}</td><td class="num">${html(sourceText(acqChannel.pnv))}</td><td class="num">${html(sourceNumber(acqChannel.png))}</td><td class="num">${html(sourceNumber(channel.range??acqChannel.pnr))}</td><td class="num">${html(sourceScaleText(acqChannel.pne))}</td><td>${html(sourceFilterText(channel,acqChannel))}</td></tr>`;
+ }).join('');
+ const channelHtml=rows?`<div class="source-table-wrap"><table class="source-channels"><thead><tr><th>通道</th><th>标记</th><th class="num">电压</th><th class="num">增益</th><th class="num">量程</th><th class="num">刻度 (PnE)</th><th>滤光片</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="source-empty">此样本没有通道信息。</p>';
+ const rawPayload={acquisition:s.acquisition||null,spillover:s.spillover||null,labels:s.labels||null,channels:(s.channels||[]).map(c=>c)};
+ const rawHtml=`<details class="source-raw"><summary>原始元数据 JSON</summary><pre>SHA256 ${html(sourceText(s.source?.sha256))}\n${html(JSON.stringify(rawPayload,null,2))}</pre></details>`;
+ const warnings=(s.warnings||[]).map(w=>`<p class="form-error">${html(w)}</p>`).join('');
+ const note=acq?'':'<p class="source-empty">此样本未保存采集元数据（仪器、电压等）。</p>';
+ const machine=acq?sourceText(acq.cytometer,''):'';
+ const detail=`<div class="source-detail-head"><span class="source-sample-name">${html(s.name)}</span><span class="source-sample-meta">${nf.format(s.event_count)} / ${nf.format(s.total_count)} 事件${machine?' · '+html(machine):''}</span></div><div class="source-sample-body">${note}${factsHtml}${lasersHtml}${channelHtml}${rawHtml}${warnings}</div>`;
+ const meta=`${nf.format(s.event_count)} 事件${machine?' · '+html(machine):''}`;
+ return {detail,meta};
+}
+function sourceDialog(){
+ const sampled=meta.samples.filter(s=>s.event_count<s.total_count);
+ const embedded=meta.samples.reduce((a,s)=>a+s.event_count,0),total=meta.samples.reduce((a,s)=>a+s.total_count,0);
+ const summary=[sourceFactCard('样本',meta.samples.length+' 个'),sourceFactCard('内嵌 / 原始事件',nf.format(embedded)+' / '+nf.format(total)),sourceFactCard('抽样',sampled.length?sampled.length+' 个样本经过固定种子抽样':'全部样本全量内嵌'),sourceFactCard('当前补偿',sourceCompensationText()),sourceFactCard('数据状态',sourceStateText()),sourceFactCard('强度空间',statSpace()),sourceFactCard('生成时间',sourceTimeText(meta.created_utc))].join('');
+ const warnings=(meta.warnings||[]).map(w=>`<p>${html(w)}</p>`).join('');
+ const failures=(meta.failures||[]).length?`<p class="form-error">部分输入失败：${html(JSON.stringify(meta.failures))}</p>`:'';
+ const details=meta.samples.map(sourceSampleHtml);
+ const nav=meta.samples.map((s,index)=>`<button type="button" class="source-sample-tab${index===0?' active':''}" data-source-sample="${index}" aria-pressed="${index===0?'true':'false'}" title="${html(s.name)}"><span class="source-tab-index">${String(index+1).padStart(3,'0')}</span><span class="source-tab-name">${html(s.name)}</span><span class="source-tab-meta">${details[index].meta}</span></button>`).join('');
+ const browser=meta.samples.length?`<div class="source-browser"><div class="source-sample-nav" role="group" aria-label="样本列表">${nav}</div><div class="source-sample-detail" id="source-sample-detail" role="region" aria-label="样本采集元数据"></div></div>`:'<p class="source-empty">此报告没有样本。</p>';
+ $('source-content').innerHTML=`<div class="source-summary">${summary}</div><div class="source-conventions"><p>每个门和统计使用全部内嵌事件；抽样样本的数字是估计。需要正式全量结果时，导出全部分组方案，再运行 <code>facs.py workspace-analyze</code>，按每个条目的来源和所属组分别复算。当前组 plan.json 仅适用于该组列出的原 FCS，原始文件不会被修改。</p><p>raw 是 FlowKit 采集预处理后的值；强度使用 ${html(statSpace())} 空间，不在 Logicle 显示坐标上算 MFI。</p><p>所有脚本和事件内嵌，不上传、不依赖 CDN。HTML 包含事件数据，分享该文件即分享数据。</p></div>${warnings}${failures}<div class="source-section-head"><strong>样本与采集元数据</strong><span>${meta.samples.length} 个样本 · 左侧点选切换</span></div>${browser}`;
+ if(meta.samples.length){
+  const detail=$('source-sample-detail');
+  const buttons=[...$('source-content').querySelectorAll('.source-sample-tab')];
+  const select=index=>{
+   const item=meta.samples[index];if(!item)return;
+   detail.innerHTML=details[index].detail;
+   for(const button of buttons){const active=Number(button.getAttribute('data-source-sample'))===index;button.classList.toggle('active',active);button.setAttribute('aria-pressed',active?'true':'false');}
+  };
+  buttons.forEach(button=>button.addEventListener('click',()=>select(Number(button.getAttribute('data-source-sample')))));
+  select(0);
+ }
+ $('source-dialog').showModal();
+}
 document.addEventListener('command',e=>{if(e.command==='--copy-tsv')exportTable('copy');},true);
 let editingGroupId=null,editingEntryId=null;
 // A plain single selection follows the active sample when the pager or a

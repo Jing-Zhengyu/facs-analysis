@@ -2346,3 +2346,230 @@ body.layout-fullscreen-open{overflow:hidden}
  .stats-table-wrap table{font-size:11.5px;min-inline-size:560px}
 }
 @media (prefers-reduced-motion: reduce){.stats-view *{transition:none!important;animation:none!important}}
+
+/* 1.34.0: make 数据来源 read as a clickable control and give the data-source
+   dialog a structured sample/acquisition metadata layout. */
+#source-info, .source-trigger {
+  cursor: pointer;
+  min-height: 34px;
+  font-size: 13px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+#source-info:hover, .source-trigger:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+#gate-tools .toolbar-dock .source-trigger {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--paper);
+}
+#gate-tools .toolbar-dock .source-trigger:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+
+#source-dialog {
+  width: min(1080px, calc(100vw - 32px));
+  max-height: 88vh;
+}
+#source-content { font-size: 13px; line-height: 1.6; }
+#source-content p { margin-bottom: 10px; }
+.source-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.source-fact {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: var(--bench, var(--paper));
+  min-inline-size: 0;
+}
+.source-fact-label {
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.source-fact-value {
+  display: block;
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.45;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.source-conventions {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.source-conventions p { margin: 0 0 4px; }
+.source-conventions p:last-child { margin-bottom: 0; }
+.source-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 16px 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.source-section-head strong { font-size: 13px; color: var(--ink); }
+.source-browser {
+  display: grid;
+  grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.source-sample-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 58vh;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bench, var(--paper));
+  scrollbar-gutter: stable;
+}
+.source-sample-tab {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 7px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 0;
+  padding: 7px 8px;
+  text-align: left;
+  white-space: normal;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+.source-sample-tab:hover { border-color: var(--line); background: var(--paper); }
+.source-sample-tab.active { border-color: var(--accent); background: var(--paper); color: var(--ink); }
+.source-sample-tab.active .source-tab-name { color: var(--accent); font-weight: 650; }
+.source-tab-index { grid-row: 1; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.source-tab-name { grid-column: 2; grid-row: 1; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-tab-meta { grid-column: 2; grid-row: 2; font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-sample-detail {
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+}
+.source-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bench, var(--paper));
+}
+.source-sample-name { flex: 1 1 220px; min-inline-size: 0; font-size: 13px; font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
+.source-sample-meta {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.source-sample-body { padding: 0 12px 12px; }
+@media (max-width: 720px) {
+  .source-browser { grid-template-columns: 1fr; }
+  .source-sample-nav { flex-direction: row; max-height: none; overflow-x: auto; }
+  .source-sample-tab { flex: 0 0 auto; min-width: 180px; }
+}
+.source-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 5px 16px;
+  margin: 10px 0;
+}
+.source-fact-row { display: flex; gap: 8px; min-inline-size: 0; font-size: 12px; line-height: 1.55; }
+.source-fact-row dt { flex: 0 0 78px; color: var(--muted); }
+.source-fact-row dd { margin: 0; min-inline-size: 0; color: var(--ink); overflow-wrap: anywhere; }
+.source-fact-row code { font-size: 11px; }
+.source-lasers { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.source-laser {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bench, var(--paper));
+  font-size: 11px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.source-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 8px 0;
+}
+#source-content table.source-channels {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#source-content table.source-channels th,
+#source-content table.source-channels td {
+  position: static;
+  z-index: auto;
+  max-width: none;
+  overflow: visible;
+  text-align: left;
+  background: transparent;
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--line);
+}
+#source-content table.source-channels th {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--bench, var(--paper));
+}
+#source-content table.source-channels tbody tr:last-child td { border-bottom: 0; }
+#source-content table.source-channels .num { text-align: right; font-variant-numeric: tabular-nums; }
+.source-channel-name { font-weight: 600; color: var(--ink); }
+.source-channel-sub { display: block; font-size: 10px; font-weight: 400; color: var(--muted); }
+.source-empty { font-size: 12px; color: var(--muted); }
+#source-content details.source-raw {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+#source-content details.source-raw > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+#source-content pre {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bench, var(--paper));
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+}

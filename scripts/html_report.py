@@ -356,15 +356,44 @@ def _acquisition_metadata(sample, metadata):
         except (TypeError, ValueError):
             return None
 
-    return {'cytometer': metadata.get('cyt'), 'date': metadata.get('date'),
-            'beginTime': metadata.get('btim'), 'endTime': metadata.get('etim'),
+    def bits(index):
+        try:
+            value = float(metadata.get(f'p{index + 1}b'))
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return int(value) if math.isfinite(value) and value > 0 and value == int(value) else None
+
+    lasers = {}
+    for key, value in metadata.items():
+        if not isinstance(key, str) or not key.startswith('laser'):
+            continue
+        suffix = key[len('laser'):]
+        number_text = ''.join(ch for ch in suffix if ch.isdigit())
+        field = suffix[len(number_text):]
+        if not number_text or field not in ('name', 'delay', 'asf'):
+            continue
+        lasers.setdefault(int(number_text), {})[field] = value
+    laser_rows = [{'name': row.get('name'), 'delay': row.get('delay'), 'asf': row.get('asf')}
+                  for _, row in sorted(lasers.items())
+                  if any(row.get(key) is not None for key in ('name', 'delay', 'asf'))]
+
+    def channel_row(index, pnn):
+        row = {'pnn': pnn,
+               'pns': sample.pns_labels[index] if index < len(sample.pns_labels) else '',
+               'pnr': _channel_range(metadata, index), 'pnb': bits(index),
+               'png': gain(index), 'pne': scale(index), 'pnv': metadata.get(f'p{index + 1}v'),
+               'pnf': metadata.get(f'p{index + 1}f')}
+        row.update(_channel_filter_metadata(metadata, index))
+        return row
+
+    return {'cytometer': metadata.get('cyt'), 'cytometerConfig': metadata.get('cytometer config name'),
+            'creator': metadata.get('creator'), 'operator': metadata.get('op'),
+            'experiment': metadata.get('experiment name'), 'tube': metadata.get('tube name'),
+            'threshold': metadata.get('threshold'), 'settings': metadata.get('settings'),
+            'date': metadata.get('date'), 'beginTime': metadata.get('btim'), 'endTime': metadata.get('etim'),
             'timestep': metadata.get('timestep'), 'datatype': metadata.get('datatype'),
-            'byteord': metadata.get('byteord'),
-            'channels': [{'pnn': pnn,
-                          'pns': sample.pns_labels[i] if i < len(sample.pns_labels) else '',
-                          'pnr': _channel_range(metadata, i), 'png': gain(i),
-                          'pne': scale(i), 'pnv': metadata.get(f'p{i + 1}v')}
-                         for i, pnn in enumerate(sample.pnn_labels)]}
+            'byteord': metadata.get('byteord'), 'lasers': laser_rows,
+            'channels': [channel_row(i, pnn) for i, pnn in enumerate(sample.pnn_labels)]}
 
 
 def _embedded_spillover(sample, metadata):
