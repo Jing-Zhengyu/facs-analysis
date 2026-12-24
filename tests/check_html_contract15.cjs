@@ -827,6 +827,48 @@ test('header.hides-the-version-badge-without-a-recorded-version',async()=>{
   assert.equal(badge.textContent,'');
 });
 
+test('board.plan-repaint-reuses-inactive-card-and-canvas-in-place',async()=>{
+ const {h}=await fixtures(),base=configFor(h),root={...base,gate:'root',x:'X',y:'Y',type:'dots'};
+ const configs=[root,{...root,x:'X',y:'Z'},{...root,x:'Z',y:'Y'}];
+ const controller=await configurePanels(h,configs);
+ const node=h.element('comparison-board');
+ const cards=()=>[...node.querySelectorAll('.board-panel')];
+ await h.waitFor(()=>cards().filter(card=>card.getAttribute('data-board-status')==='ready').length>=2);
+ const idle=cards().find(card=>card.getAttribute('data-panel-active')==='false');
+ const idleId=idle.dataset.panelId, idleCanvas=idle.querySelector('canvas');
+ assert.ok(idleCanvas,'the inactive panel has a canvas');
+ const before=h.requests.length;
+ h.app.renameGate('P','P2');
+ await h.settle();
+ await h.waitFor(()=>h.requests.slice(before).some(request=>request.action==='view'));
+ const same=node.querySelector('[data-panel-id="'+idleId+'"]');
+ assert.equal(same,idle,'the non-active card DOM is not rebuilt on a global repaint');
+ assert.equal(same.querySelector('canvas'),idleCanvas,'the non-active canvas is repainted in place');
+ assert.equal(same.getAttribute('data-board-status'),'ready','the quiet repaint leaves the card ready');
+});
+
+test('panel.moving-gate-label-does-not-repaint-the-board',async()=>{
+ const {h}=await fixtures();const controller=await setup(h);const mapping=h.app.mapping;
+ assert.ok(mapping,'active plot has a mapping');
+ const corners=[[20,20],[20,80],[80,20],[80,80]].map(p=>mapping.toPixel(p));
+ const minX=Math.min(...corners.map(p=>p[0])), minY=Math.min(...corners.map(p=>p[1]));
+ const boxW=7*6+6, boxH=19, rect=mapping.rect;
+ const lx=Math.max(rect.left+3,Math.min(rect.right-boxW-3,minX+3));
+ const ly=Math.max(rect.top+3,Math.min(rect.bottom-boxH-2,minY));
+ const px=lx+boxW/2, py=ly+boxH/2;
+ let renders=0; const render=controller.render.bind(controller);
+ controller.render=(...args)=>{renders++; return render(...args);};
+ const requests=h.requests.length;
+ const overlay=h.element('gate-canvas');
+ await h.fire(overlay,'pointerdown',{button:0,pointerId:7,isPrimary:true,clientX:px,clientY:py});
+ await h.fire(overlay,'pointermove',{pointerId:7,isPrimary:true,clientX:px+25,clientY:py+18});
+ await h.fire(overlay,'pointerup',{pointerId:7,isPrimary:true,clientX:px+25,clientY:py+18});
+ await h.settle();
+ assert.ok(h.app.state.ui.gateLabelPos?.B,'dragging the percentage label stores its new position');
+ assert.equal(renders,0,'moving a label must not re-render the plot board');
+ assert.equal(h.requests.length,requests,'moving a label must not recompute the view');
+});
+
 (async()=>{
   let passed=0;const cases=tests.filter(t=>!selected||t.id.includes(selected));assert.ok(cases.length,'No matching contract cases');
   for(const {id,fn} of cases){try{await fn();passed++;console.log('PASS '+id);}catch(error){console.error('FAIL '+id+'\n'+(error.stack||error));}}

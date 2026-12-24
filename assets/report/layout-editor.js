@@ -39,8 +39,11 @@
     let sampleBlocks = [], samplePaintTimer = null, sampleJobRunning = false;
     let connectorTimer = null;
     const connectorDirty = new Set();
-    let spaceDown = false, pan = null, dragMoved = false, insideCanvas = false, cleanupDocument = null, resizeObserver = null;
+    let spaceDown = false, panTool = false, pan = null, dragMoved = false, insideCanvas = false, cleanupDocument = null, resizeObserver = null;
     let dragPayload = null, guideLayer = null, dropIndicator = null, marquee = null;
+    // Pointer capture on the canvas retargets click/dblclick to the canvas itself,
+    // so remember what the press actually hit (and still resolve by coordinates).
+    let pointerDownTarget = null;
 
     const state = () => options.getState();
     const layouts = () => state().layouts || model.emptyLayouts();
@@ -53,8 +56,11 @@
     };
 
     function commitLayouts(next, text, before) {
+      // Snapshot before replacing the layouts: callers that omit `before` used
+      // to capture the already-mutated state, so undo restored the deletion.
+      const prior = before || options.snapshot();
       options.setLayouts(next);
-      options.commit(before || options.snapshot(), text);
+      options.commit(prior, text);
     }
     function writeLayout(layout, text, before) {
       const all = model.clone(layouts());
@@ -159,7 +165,26 @@
       ensureTemplateSampleName();
     }
 
+    // The 抓手 tool turns the whole viewport into a pan surface: the cursor
+    // becomes grab and a left-button drag moves the camera instead of picking
+    // or marquee-selecting. Keep the button and viewport class in step with
+    // the flag from every entry point (mount, paint, toolbar refresh).
+    function syncPanToolUi() {
+      viewport?.classList.toggle('is-pan-tool', panTool);
+      const button = shell?.querySelector('.layout-toolbar .layout-pan-tool');
+      if (!button) return;
+      button.setAttribute('aria-pressed', String(panTool));
+      button.classList.toggle('is-active', panTool);
+    }
+    function setPanTool(on) {
+      panTool = !!on;
+      if (!panTool && pan) endPan();
+      syncPanToolUi();
+      updateToolbar();
+    }
+
     function updateToolbar() {
+      syncPanToolUi();
       const bar = shell?.querySelector('.layout-toolbar');
       if (!bar) return;
       const mode = viewMode(), layout = currentLayout(), samples = bar.querySelector('.layout-mode-samples');
@@ -183,9 +208,11 @@
       samples?.toggleAttribute('aria-pressed', mode === 'samples');
       bar.querySelector('.layout-fit-content')?.toggleAttribute('hidden', mode !== 'template');
       const status = bar.querySelector('.layout-toolbar-status');
-      if (status) status.textContent = mode === 'samples'
-        ? `${layout?.applied?.blocks?.length || 0} 个样品 · 空格拖动画布`
-        : '模板编辑 · 空格拖动画布';
+      if (status) status.textContent = panTool
+        ? '抓手模式 · 拖动画布平移（再点抓手或按 Esc 退出）'
+        : mode === 'samples'
+          ? `${layout?.applied?.blocks?.length || 0} 个样品 · 空格拖动画布`
+          : '模板编辑 · 空格拖动画布';
       const full = bar.querySelector('.layout-fullscreen-button');
       if (full) {
         full.setAttribute('aria-pressed', String(!!fullscreenState));
@@ -206,14 +233,14 @@
         if (count) count.textContent = alignCount ? `已选 ${alignCount} 个` : '未选中元素';
       }
     }
-    function zoomAt(factor, clientX, clientY) {
+    function zoomAt(factor) {
       if (!viewport) return;
       const next = Math.max(.15, Math.min(8, zoom * factor));
       if (Math.abs(next - zoom) < 0.0005 || drag || marquee || pan) return;
-      const rect = viewport.getBoundingClientRect();
-      const px = clientX - rect.left, py = clientY - rect.top;
+      // Zoom around the centre of what is actually displayed, not the cursor.
+      const px = (viewport.clientWidth || viewport.getBoundingClientRect().width || 0) / 2;
+      const py = (viewport.clientHeight || viewport.getBoundingClientRect().height || 0) / 2;
       cameraMode = 'manual';
-      // Keep the point under the cursor fixed while the scale changes.
       camera.x = px - (px - camera.x) * (next / zoom);
       camera.y = py - (py - camera.y) * (next / zoom);
       zoom = next;
@@ -223,7 +250,7 @@
       event.preventDefault();
       const delta = Number(event.deltaY || event.deltaX || 0);
       if (!Number.isFinite(delta) || !delta) return;
-      zoomAt(Math.exp(Math.max(-60, Math.min(60, -delta * 0.002))), event.clientX, event.clientY);
+      zoomAt(Math.exp(Math.max(-60, Math.min(60, -delta * 0.002))));
     }
 
     // ------------------------------------------------------------- rendering
@@ -355,7 +382,15 @@
         // sample currently open in the workbench.
         const span = doc.createElement('span');
         span.className = 'layout-sample-name';
-        span.textContent = sampleTextFor(item, blockEntryId);
+        const value = sampleTextFor(item, blockEntryId);
+        span.title = value;
+        // Keep an inner box so a too-narrow caption (esp. centered/right
+        // aligned) ellipsizes at the end instead of clipping the leading
+        // characters of the sample name.
+        const text = doc.createElement('span');
+        text.className = 'layout-sample-text';
+        text.textContent = value;
+        span.appendChild(text);
         span.style.fontSize = item.size + 'px';
         span.style.color = item.color;
         span.style.fontWeight = item.bold ? '600' : '400';
@@ -785,8 +820,8 @@
       if (!pan || (event?.pointerId !== undefined && event.pointerId !== pan.id)) return;
       const finished = pan;
       pan = null;
-      viewport.classList.remove('is-panning');
-      if (viewport.hasPointerCapture?.(finished.id)) try { viewport.releasePointerCapture(finished.id); } catch (_) {}
+      viewport?.classList.remove('is-panning');
+      if (viewport?.hasPointerCapture?.(finished.id)) try { viewport.releasePointerCapture(finished.id); } catch (_) {}
       dragMoved = finished.moved;
     }
 
@@ -848,7 +883,9 @@
       if (pan) { movePan(event); return; }
       if (marquee) { moveMarquee(event); return; }
       if (!drag && canvasArea) {
-        const hit = axisLabelHit(event);
+        // While the 抓手 tool is on the viewport owns the cursor; don't let an
+        // axis label hover swap the grab cursor for a resize one.
+        const hit = panTool ? null : axisLabelHit(event);
         canvasArea.style.cursor = hit ? (hit.axis === 'x' ? 'ns-resize' : 'ew-resize') : '';
       }
       moveDrag(event);
@@ -875,12 +912,24 @@
       const tag = target?.tagName;
       return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY' || target?.isContentEditable;
     }
+    // Esc shortcuts may fire while a toolbar button has focus; only a real
+    // text-entry control should keep the key for itself.
+    function isTextEntryTarget(target) {
+      const tag = target?.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable;
+    }
 
     function handleGlobalKeyDown(event) {
       if (fullscreenState && event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
         exitFullscreen();
+        return;
+      }
+      // Esc leaves the 抓手 tool, but never while a text field is focused and
+      // only after fullscreen has had its own Esc above.
+      if (panTool && event.key === 'Escape' && !isTextEntryTarget(event.target)) {
+        setPanTool(false);
         return;
       }
       if (!insideCanvas || isInteractiveTarget(event.target)) return;
@@ -905,7 +954,10 @@
     }
 
     function beginInlineEdit(event) {
-      const node = event.target.closest?.('.layout-item');
+      const at = doc.elementFromPoint?.(event.clientX, event.clientY);
+      const node = event.target.closest?.('.layout-item')
+        || at?.closest?.('.layout-item')
+        || pointerDownTarget?.closest?.('.layout-item');
       const layout = currentLayout();
       if (!node || !layout) return;
       const item = layout.items.find(entry => entry.id === node.dataset.itemId);
@@ -966,8 +1018,18 @@
         .then(() => refreshConnectors()).catch(() => {});
     }
     function beginDrag(event) {
-      if (event.isPrimary === false || (event.button !== undefined && event.button !== 0) || drag || pan || marquee) return;
-      if (spaceDown) { startPan(event); return; }
+      const button = event.button === undefined ? 0 : event.button;
+      if (event.isPrimary === false || (button !== 0 && button !== 1) || drag || pan || marquee) return;
+      // Panning wins over every hit test: with the 抓手 tool on, while Space is
+      // held, or for a middle-button drag, pressing anywhere (element or empty
+      // canvas) moves the camera. Form controls inside the canvas keep their
+      // own input behaviour.
+      if (button === 1 || panTool || spaceDown) {
+        if (isInteractiveTarget(event.target)) return;
+        startPan(event);
+        if (button === 1) event.preventDefault();
+        return;
+      }
       const handle = event.target.closest?.('.layout-handle');
       const node = event.target.closest?.('.layout-item, .layout-block');
       if (!node) {
@@ -1952,7 +2014,16 @@
     function patchItem(item, patch) {
       const layout = currentLayout();
       if (!layout) return;
-      writeLayout(model.updateItem(layout, item.id, patch).layout, '调整组图元素'); paint();
+      let next = patch;
+      // Free text keeps its box hugging the words so a short caption does not
+      // leave a large empty frame (or selection outline) around it.
+      if (item.kind === 'text' && ('text' in patch || 'size' in patch || 'bold' in patch)) {
+        const text = 'text' in patch ? patch.text : item.text;
+        const size = 'size' in patch ? patch.size : item.size;
+        const bold = 'bold' in patch ? patch.bold : item.bold;
+        next = {...patch, ...textBoxFit(text, size, bold)};
+      }
+      writeLayout(model.updateItem(layout, item.id, next).layout, '调整组图元素'); paint();
     }
     function patchStyle(item, patch) {
       const layout = currentLayout();
@@ -2100,16 +2171,37 @@
     // shrink every sample figure at once. Start it in the middle of the
     // content instead: the framing stays as the user arranged it, and the new
     // text is right where they are looking.
+    // Measure the rendered text so the box hugs its content. Line height follows
+    // the inherited 1.5 used by .layout-text; the 1 px item border takes 2 px.
+    function textBoxFit(text, size, bold) {
+      const value = String(text ?? ''), px = Math.max(6, Number(size) || 15);
+      const lines = value.split('\n');
+      const probe = content?.querySelector?.('.layout-text');
+      const styleOf = el => { try { return doc.defaultView?.getComputedStyle?.(el); } catch (_) { return null; } };
+      const family = styleOf(probe)?.fontFamily || styleOf(host)?.fontFamily || '"Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", sans-serif';
+      let measured = null;
+      try { measured = doc.createElement('canvas').getContext?.('2d'); } catch (_) { measured = null; }
+      let max = 0;
+      if (measured) {
+        measured.font = `${bold ? 600 : 400} ${px}px ${family}`;
+        for (const line of lines) max = Math.max(max, measured.measureText(line).width || 0);
+      } else {
+        for (const line of lines) max = Math.max(max, line.length * px * 0.6);
+      }
+      return {w: Math.max(24, Math.ceil(max) + 6), h: Math.max(24, Math.ceil(px * 1.5 * lines.length) + 2)};
+    }
+
     function addText(layout) {
       const before = options.snapshot();
-      const size = {w: 220, h: 30};
+      const text = '双击这里改文字', fontSize = 15;
+      const size = textBoxFit(text, fontSize, false);
       let point;
       if (viewMode() === 'samples' && layout.applied?.blocks?.length) {
         const bounds = contentBounds(layout, 0);
         // A box wider/taller than the content would grow the bounds anyway, so
         // keep it inside even for a small single-figure template. The user can
         // still drag it out or resize it afterwards.
-        size.w = Math.max(60, Math.min(size.w, Math.round(bounds.w)));
+        size.w = Math.max(24, Math.min(size.w, Math.round(bounds.w)));
         size.h = Math.max(24, Math.min(size.h, Math.round(bounds.h)));
         point = {x: bounds.x + (bounds.w - size.w) / 2, y: bounds.y + (bounds.h - size.h) / 2};
       } else {
@@ -2118,7 +2210,7 @@
           clientY: (viewport?.getBoundingClientRect().top || 0) + (viewport?.clientHeight || 0) / 2});
         point = {x: centre.x - layout.page.margin, y: centre.y - layout.page.margin};
       }
-      const added = model.addItem(layout, 'text', {...size, x: Math.round(point.x), y: Math.round(point.y), text: '双击这里改文字'});
+      const added = model.addItem(layout, 'text', {...size, x: Math.round(point.x), y: Math.round(point.y), text});
       writeLayout(added.layout, '添加文字', before);
       selection = new Set([added.item.id]); paint();
     }
@@ -2594,7 +2686,8 @@
         + '<button type="button" class="layout-fullscreen-button" aria-pressed="false" title="在浏览器内全屏编辑组图">⛶ 全屏</button>'
         + '<button type="button" class="layout-fit-content">适应内容</button>'
         + '<button type="button" class="layout-reset-view" title="回到内容并保持 100%">重置视图</button>'
-        + '<button type="button" class="layout-zoom-reset">100%</button></div>'
+        + '<button type="button" class="layout-zoom-reset">100%</button>'
+        + '<button type="button" class="layout-pan-tool" aria-pressed="false" title="抓手：点击后拖动平移画布（空格也可临时平移）">抓手</button></div>'
         + '</div>'
         + '<span class="layout-toolbar-status"></span>'
         + '</div>'
@@ -2631,9 +2724,10 @@
       toolbar.querySelector('.layout-fit-content').onclick = () => fitToWorkspace('content');
       toolbar.querySelector('.layout-reset-view').onclick = () => resetView();
       toolbar.querySelector('.layout-zoom-reset').onclick = () => {
-        const rect = viewport.getBoundingClientRect();
-        zoomAt(1 / zoom, rect.left + rect.width / 2, rect.top + rect.height / 2);
+        zoomAt(1 / zoom);
       };
+      const panButton = toolbar.querySelector('.layout-pan-tool');
+      if (panButton) panButton.onclick = () => setPanTool(!panTool);
       toolbar.querySelector('.layout-fullscreen-button').onclick = () => toggleFullscreen();
       wireLayoutActions(toolbar);
       shell.querySelector('.layout-inspector-toggle').onclick = () => setPane('inspector', false);
@@ -2644,6 +2738,7 @@
       canvasArea.addEventListener('pointerleave', () => { if (!pan && !drag && !marquee) insideCanvas = false; });
       canvasArea.addEventListener('dblclick', beginInlineEdit);
       canvasArea.addEventListener('pointerdown', event => {
+        pointerDownTarget = event.target;
         insideCanvas = true;
         canvasArea.focus({preventScroll: true});
         beginDrag(event);
@@ -2691,8 +2786,10 @@
       resizeObserver = null;
       host?.replaceChildren?.();
       doc.querySelector?.('.workbench')?.classList.remove('layout-rail-collapsed');
+      host?.classList.remove('layout-space-down');
+      viewport?.classList.remove('is-pan-tool', 'is-panning', 'is-space-down');
       host = null; viewport = null; stage = null; content = null; shell = null;
-      insideCanvas = false; spaceDown = false; pan = null; marquee = null;
+      insideCanvas = false; spaceDown = false; panTool = false; pan = null; marquee = null;
       selection.clear(); drag = null;
     }
 

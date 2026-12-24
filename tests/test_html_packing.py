@@ -80,7 +80,7 @@ SCRIPT_SEQUENCE = [
     'facs-matrix-editor', 'facs-comp-sheet', 'facs-compensation',
     'facs-group-umap', 'facs-embedding-gates', 'facs-subset-analysis', 'facs-layout-picker',
     'facs-umap-view', 'facs-merge-figure', 'facs-merge-analysis', 'facs-layout-model', 'facs-layout-editor', 'facs-advanced', 'facs-umap-vendor',
-    'facs-umap-worker', 'facs-third-party', 'facs-app',
+    'facs-umap-worker', 'facs-third-party', 'facs-workbench-ui', 'facs-app',
 ]
 TEXT_SCRIPTS = {'facs-comp-overview', 'facs-worker', 'facs-umap-vendor', 'facs-umap-worker', 'facs-third-party'}
 
@@ -91,7 +91,7 @@ def assets(tmp_path):
     root.mkdir()
     script_ids = {'UMAPVENDOR': 'umap-vendor', 'UMAPWORKER': 'umap-worker', 'NOTICES': 'third-party',
                   'FCSPARSER': 'fcs-parser', 'FCSIMPORT': 'fcs-import',
-                  'WORKBENCHCORE': 'workbench-core', 'BOARDLAYOUT': 'board-layout', 'TREECAMERA': 'tree-camera',
+                  'WORKBENCHCORE': 'workbench-core', 'WORKBENCHUI': 'workbench-ui', 'BOARDLAYOUT': 'board-layout', 'TREECAMERA': 'tree-camera',
                   'DISPLAYLABELS': 'display-labels', 'HIGHLIGHTMODE': 'highlight-mode',
                   'COMPOVERVIEW': 'comp-overview', 'POPVIEWS': 'population-views',
                   'GROUPUMAP': 'group-umap', 'EMBEDDINGGATES': 'embedding-gates',
@@ -464,7 +464,7 @@ def test_installed_assets_cli_integration(fcs, tmp_path):
                      'FCSIMPORT': 'facs-fcs-import', 'COMPOVERVIEW': 'facs-comp-overview',
                      'DISPLAYLABELS': 'facs-display-labels', 'HIGHLIGHTMODE': 'facs-highlight-mode',
                      'POPVIEWS': 'facs-population-views', 'MATRIXEDITOR': 'facs-matrix-editor',
-                     'WORKBENCHCORE': 'facs-workbench-core', 'BOARDLAYOUT': 'facs-board-layout', 'TREECAMERA': 'facs-tree-camera',
+                     'WORKBENCHCORE': 'facs-workbench-core', 'WORKBENCHUI': 'facs-workbench-ui', 'BOARDLAYOUT': 'facs-board-layout', 'TREECAMERA': 'facs-tree-camera',
                      'GROUPUMAP': 'facs-group-umap', 'EMBEDDINGGATES': 'facs-embedding-gates',
                      'SUBSETANALYSIS': 'facs-subset-analysis', 'LAYOUTPICKER': 'facs-layout-picker',
                      'UMAPVIEW': 'facs-umap-view',

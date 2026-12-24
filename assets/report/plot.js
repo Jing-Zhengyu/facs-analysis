@@ -982,7 +982,7 @@
       measurement:painter.measurement || 'canvas'};
   }
 
-  function classicMinorTicks(p, m, major, range, transform, horizontal, length) {
+  function classicMinorTicks(p, m, major, range, transform, horizontal, length, ink, width) {
     if (major.length < 2 || nonlinear(transform, range)) return;
     const step = (major[1].value - major[0].value) / 5;
     if (!(step > 0) || !finite(step)) return;
@@ -993,13 +993,49 @@
     if (!finite(a) || !finite(b)) return;
     const start = Math.ceil(Math.min(a, b) / step - 1e-9), end = Math.floor(Math.max(a, b) / step + 1e-9);
     if (end - start > 100) return;
+    const draw = length * .62;
     for (let i = start; i <= end; i++) {
       const value = Number((i * step).toPrecision(14));
       if (major.some(t => Math.abs(t.value - value) < step * 1e-7)) continue;
       const offset = position(value);
       if (!finite(offset) || offset < 0 || offset > side) continue;
-      if (horizontal) p.line(r.left + offset, r.bottom, r.left + offset, r.bottom + length * .55, '#000000', 1);
-      else p.line(r.left - length * .55, r.bottom - offset, r.left, r.bottom - offset, '#000000', 1);
+      if (horizontal) p.line(r.left + offset, r.bottom, r.left + offset, r.bottom + draw, ink, width);
+      else p.line(r.left - draw, r.bottom - offset, r.left, r.bottom - offset, ink, width);
+    }
+  }
+
+  // Log-like axes (log/logicle/asinh): decimal minor ticks at 2×…×9×10^e in
+  // every decade, like log paper. Spacing is checked in pixels so the closer
+  // upper multiples (8, 9) only drop out when the axis is too small.
+  function logMinorTicks(p, m, major, range, transform, horizontal, length, ink, width) {
+    if (major.length < 2 || !nonlinear(transform, range)) return;
+    const a = callTransform(transform, 'inverse', range[0]), b = callTransform(transform, 'inverse', range[1]);
+    if (!finite(a) || !finite(b)) return;
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    if (!(hi > 0)) return;
+    const r = m.rect, side = horizontal ? r.width : r.height;
+    const position = value => fraction(callTransform(transform, 'forward', value), range) * side;
+    const majorPositions = major.map(t => fraction(t.position, range) * side).filter(finite);
+    const maxExp = Math.floor(Math.log10(hi));
+    const minExp = Math.max(-12, maxExp - 12);
+    const candidates = [];
+    for (let e = maxExp; e >= minExp; e--) {
+      const base = Math.pow(10, e);
+      for (let digit = 2; digit <= 9; digit++) {
+        const value = base * digit;
+        if (!(value > lo && value < hi)) continue;
+        const offset = position(value);
+        if (finite(offset) && offset >= 0 && offset <= side) candidates.push(offset);
+      }
+    }
+    candidates.sort((u, v) => u - v);
+    const placed = [], gap = 3, draw = length * .62;
+    for (const offset of candidates) {
+      if (majorPositions.some(pos => Math.abs(pos - offset) < gap)) continue;
+      if (placed.some(pos => Math.abs(pos - offset) < gap)) continue;
+      placed.push(offset);
+      if (horizontal) p.line(r.left + offset, r.bottom, r.left + offset, r.bottom + draw, ink, width);
+      else p.line(r.left - draw, r.bottom - offset, r.left, r.bottom - offset, ink, width);
     }
   }
 
@@ -1008,11 +1044,13 @@
     const compact = !!m.o.compact || !!preview;
     const requestedTick = finite(Number(m.o.tickFontSize)) && Number(m.o.tickFontSize) > 0 ? Number(m.o.tickFontSize) : 0;
     const fs = requestedTick || (preview ? preview.fonts.tick : compact ? 10 : 12);
-    const tickLength = preview ? preview.tickLength : compact ? 4 : 5;
+    const tickLength = preview ? 4 : compact ? 6 : 7;
+    const tickWidth = 1.5, minorWidth = 1.25;
     const labelOptions = preview ? {minSize:preview.fonts.min} : {};
     const scale = preview ? preview.fontScale : 1;
     const classic = lightClassicDensity(m.o), border = classic ? '#000000' : m.border;
     const tickInk = color(m.o.tickColor, classic ? '#000000' : m.muted);
+    const tickStroke = tickInk;
     const axisInk = color(m.o.axisLabelColor, classic ? '#000000' : m.foreground);
     // Use the same target spacing for both sides of the square. Formatting is
     // local to this style; public ticks() still returns its original raw labels.
@@ -1025,15 +1063,17 @@
     if (classic) {
       p.line(r.left, r.top, r.right, r.top, border, 1);
       p.line(r.right, r.top, r.right, r.bottom, border, 1);
-      classicMinorTicks(p, m, tx, m.xr, m.o.xTransform, true, tickLength);
-      classicMinorTicks(p, m, ty, m.yr, m.o.yTransform, false, tickLength);
+      classicMinorTicks(p, m, tx, m.xr, m.o.xTransform, true, tickLength, tickStroke, minorWidth);
+      classicMinorTicks(p, m, ty, m.yr, m.o.yTransform, false, tickLength, tickStroke, minorWidth);
     }
+    logMinorTicks(p, m, tx, m.xr, m.o.xTransform, true, tickLength, tickStroke, minorWidth);
+    logMinorTicks(p, m, ty, m.yr, m.o.yTransform, false, tickLength, tickStroke, minorWidth);
     p.line(r.left, r.top, r.left, r.bottom, border, 1);
     p.line(r.left, r.bottom, r.right, r.bottom, border, 1);
     let previousRight = -Infinity;
     for (const t of tx) {
       const x = r.left + clamp(fraction(t.position, m.xr), 0, 1) * r.width;
-      p.line(x, r.bottom, x, r.bottom + tickLength, border, 1);
+      p.line(x, r.bottom, x, r.bottom + tickLength, tickStroke, tickWidth);
       const width = p.measure(t.label, fs), labelX = clamp(x, width / 2 + 2, Math.max(width / 2 + 2, m.w - width / 2 - 2));
       if (labelX - width / 2 < previousRight + 5) continue;
       fittedText(p, t.label, labelX, Math.min(m.h - fs / 2 - 1, r.bottom + tickLength + fs / 2 + 5), fs,
@@ -1043,7 +1083,7 @@
     let previousY = Infinity;
     for (const t of ty) {
       const y = r.bottom - clamp(fraction(t.position, m.yr), 0, 1) * r.height;
-      p.line(r.left - tickLength, y, r.left, y, border, 1);
+      p.line(r.left - tickLength, y, r.left, y, tickStroke, tickWidth);
       if (preview && previousY - y < fs + 4) continue;
       fittedText(p, t.label, r.left - tickLength - 4, clamp(y, fs / 2 + 1, m.h - fs / 2 - 1), fs,
         Math.max(4, r.left - tickLength - (preview ? preview.fonts.axis + 3 : compact ? 15 : 24)),

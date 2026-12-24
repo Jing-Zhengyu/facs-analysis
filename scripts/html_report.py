@@ -82,7 +82,7 @@ ASSET_FILES = {
     'LAYOUTMODEL': 'layout-model.js', 'LAYOUTEDITOR': 'layout-editor.js',
     'AUTOCOMP': 'autocomp.js', 'COMPENSATION': 'compensation.js', 'ADVANCED': 'advanced.js',
     'UMAPVENDOR': 'vendor/umap-js.min.js', 'UMAPWORKER': 'umap-worker.js',
-    'NOTICES': 'vendor/THIRD_PARTY.txt', 'APP': 'app.js',
+    'NOTICES': 'vendor/THIRD_PARTY.txt', 'WORKBENCHUI': 'workbench-ui.js', 'APP': 'app.js',
 }
 TOKENS = frozenset({'TITLE', 'META', 'STATE', 'EVENTS', *ASSET_FILES})
 TOKEN_PATTERN = re.compile(r'@@([A-Z][A-Z0-9_]*)@@')

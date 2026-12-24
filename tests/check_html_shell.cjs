@@ -102,11 +102,14 @@ test('import.batch-order-follows-the-file-names', () => {
   assert.deepEqual(importer.orderFiles(same), same, 'identical names keep the incoming order');
 });
 
-test('workbench.population-rail-has-desktop-sticky-and-narrow-fallback', async () => {
+test('workbench.population-rail-stays-desktop-sticky', async () => {
   const css = fs.readFileSync(path.join(assetDir, 'report.css'), 'utf8');
   assert.match(css, /\.populations-pane\s*\{[^}]*position:\s*sticky/);
   assert.match(css, /\.populations-pane\s*\{[^}]*scrollbar-gutter:\s*stable/);
-  assert.match(css, /@media\s*\(max-width:\s*1000px\)[\s\S]*?\.populations-pane\s*\{[\s\S]*?position:\s*static/);
+  assert.match(css, /body\s*\{\s*min-width:\s*1320px/,
+    'smaller desktop viewports scroll horizontally instead of reflowing the workbench');
+  assert.doesNotMatch(css, /@media\s*\(max-width:\s*1000px\)[\s\S]{0,400}\.populations-pane\s*\{[\s\S]{0,200}position:\s*static/,
+    'the population rail keeps its desktop sticky behavior without a narrow-screen fallback');
 });
 
 test('workbench.axis-title-font-grows-except-twenty-up', async () => {
@@ -889,6 +892,263 @@ test('workbench.sample-rail-keeps-index-chip-outside-name-scroll', async () => {
   assert.match(css, /\.sample-name-scroll\s*\{[^}]*container-type:\s*inline-size/,
     'scroll viewport is the size container so cqw excludes the fixed chip');
   assert.match(css, /\.sample-name-text\s*\{[^}]*display:\s*inline-block/);
+});
+
+test('workbench.layout-text-double-click-edits-through-pointer-capture', async () => {
+  const h = blankHarness({ ids: ['s1'] });
+  await h.setup(); h.app.useRealDrawer(); h.doc.createElementNS ||= (_namespace, tag) => h.doc.createElement(tag);
+  const groupId = h.app.state.workspace.groups[0].id;
+  h.app.state.layouts = {version: 1, items: [{id: 'layout-inline', name: 'L', groupId,
+    page: {w: 800, h: 600, margin: 20, background: 'white', grid: 10, snap: true},
+    options: {connectors: {on: true, style: 'curve', width: 1, arrow: false}, letters: {size: 18, color: '#25313c', bold: true}},
+    items: [{id: 'text-1', kind: 'text', x: 20, y: 20, w: 220, h: 30, z: 1, locked: false, hidden: false,
+      text: '双击这里改文字', size: 15, color: '#25313c', bold: false, align: 'left'}], applied: null}]};
+  h.app.state.ui.layoutId = 'layout-inline';
+  h.app.state.ui.layoutViewMode = 'template';
+  h.app.state.ui.drawer = 'layout';
+  await h.app.renderDrawer(); await h.settle();
+  const drawer = h.element('drawer-content');
+  const canvas = drawer.querySelector('.layout-canvas');
+  const item = drawer.querySelector('.layout-item-text');
+  assert.ok(canvas && item, 'the text item is rendered in the template view');
+  // Pointer capture retargets dblclick to the canvas; the editor must resolve
+  // the item from the hit point (or the remembered pointerdown target).
+  h.doc.pointTarget = item;
+  h.host.prompt = () => 'PBMC';
+  h.doc.dispatchSync(canvas, 'dblclick', {clientX: 40, clientY: 40});
+  await h.settle();
+  let text = h.app.state.layouts.items[0].items[0];
+  assert.equal(text.text, 'PBMC', 'double-clicking a text item edits its text');
+  assert.equal(text.w, 4 * 6 + 6, 'the text box width hugs the new text');
+  assert.equal(text.h, Math.ceil(15 * 1.5) + 2, 'the text box height hugs one line');
+  // Even a multi-line text keeps a tight box, and the full name stays in title.
+  h.host.prompt = () => 'panT\nPBMC';
+  h.doc.pointTarget = drawer.querySelector('.layout-item-text');
+  h.doc.dispatchSync(canvas, 'dblclick', {clientX: 40, clientY: 40});
+  await h.settle();
+  text = h.app.state.layouts.items[0].items[0];
+  assert.equal(text.text, 'panT\nPBMC');
+  assert.equal(text.w, 4 * 6 + 6, 'the widest line sets the width');
+  assert.equal(text.h, Math.ceil(15 * 1.5 * 2) + 2, 'two lines set the height');
+});
+
+test('workbench.add-text-starts-with-a-box-fitted-to-its-text', async () => {
+  const h = blankHarness({ ids: ['s1'] });
+  await h.setup(); h.app.useRealDrawer(); h.doc.createElementNS ||= (_namespace, tag) => h.doc.createElement(tag);
+  const groupId = h.app.state.workspace.groups[0].id;
+  h.app.state.layouts = {version: 1, items: [{id: 'layout-new-text', name: 'L', groupId,
+    page: {w: 800, h: 600, margin: 20, background: 'white', grid: 10, snap: true},
+    options: {connectors: {on: true, style: 'curve', width: 1, arrow: false}, letters: {size: 18, color: '#25313c', bold: true}},
+    items: [], applied: null}]};
+  h.app.state.ui.layoutId = 'layout-new-text';
+  h.app.state.ui.layoutViewMode = 'template';
+  h.app.state.ui.drawer = 'layout';
+  await h.app.renderDrawer(); await h.settle();
+  const drawer = h.element('drawer-content');
+  drawer.querySelector('[data-inspector-tab="arrange"]').click();
+  await h.settle();
+  const add = [...drawer.querySelectorAll('button')].find(button => button.textContent.trim() === '加文字');
+  assert.ok(add, '加文字 is present in the arrange tab');
+  add.click(); await h.settle();
+  const text = h.app.state.layouts.items[0].items.find(item => item.kind === 'text');
+  assert.ok(text, 'the text item is added');
+  assert.equal(text.w, 7 * 6 + 6, 'the initial box fits 双击这里改文字 instead of a fixed 220 px');
+  assert.equal(text.h, Math.ceil(15 * 1.5) + 2);
+});
+
+test('workbench.deleting-all-layouts-can-be-undone', async () => {
+  const h = blankHarness({ ids: ['s1'] });
+  await h.setup(); h.app.useRealDrawer(); h.doc.createElementNS ||= (_namespace, tag) => h.doc.createElement(tag);
+  const groupId = h.app.state.workspace.groups[0].id;
+  h.app.state.layouts = {version: 1, items: [{id: 'layout-only', name: '仅此组图', groupId,
+    page: {w: 800, h: 600, margin: 20, background: 'white', grid: 10, snap: true},
+    options: {connectors: {on: true, style: 'curve', width: 1, arrow: false}, letters: {size: 18, color: '#25313c', bold: true}},
+    items: [{id: 'text-keep', kind: 'text', x: 20, y: 20, w: 48, h: 25, z: 1, locked: false, hidden: false,
+      text: 'PBMC', size: 15, color: '#25313c', bold: false, align: 'left'}], applied: null}]};
+  h.app.state.ui.layoutId = 'layout-only';
+  h.app.state.ui.layoutViewMode = 'template';
+  h.app.state.ui.drawer = 'layout';
+  await h.app.renderDrawer(); await h.settle();
+  const drawer = h.element('drawer-content');
+  const before = h.app.undoDepth;
+  drawer.querySelector('.layout-remove').click();
+  await h.settle();
+  assert.equal(h.app.state.layouts.items.length, 0, 'deleting the only layout leaves none');
+  assert.equal(h.app.undoDepth, before + 1, 'deleting a layout records one undo step');
+  h.app.history('undo'); await h.settle();
+  assert.equal(h.app.state.layouts.items.length, 1, 'undo restores the deleted layout');
+  assert.equal(h.app.state.layouts.items[0].id, 'layout-only');
+  assert.equal(h.app.state.layouts.items[0].items[0].text, 'PBMC', 'the restored layout keeps its content');
+  assert.equal(h.app.state.ui.layoutId, 'layout-only', 'undo restores the active layout selection');
+  assert.equal(drawer.querySelectorAll('.layout-item').length, 1, 'the restored text is rendered again');
+});
+
+test('workbench.layout-wheel-zoom-keeps-viewport-centre-fixed', async () => {
+  const h = blankHarness({ ids: ['s1'] });
+  await h.setup(); h.app.useRealDrawer(); h.doc.createElementNS ||= (_namespace, tag) => h.doc.createElement(tag);
+  const groupId = h.app.state.workspace.groups[0].id;
+  h.app.state.layouts = {version: 1, items: [{id: 'layout-zoom', name: 'Z', groupId,
+    page: {w: 800, h: 600, margin: 20, background: 'white', grid: 10, snap: true},
+    options: {connectors: {on: true, style: 'curve', width: 1, arrow: false}, letters: {size: 18, color: '#25313c', bold: true}},
+    items: [{id: 'fig-zoom', kind: 'figure', x: 40, y: 40, w: 220, h: 200, z: 1, locked: false, hidden: false,
+      plot: {kind: 'fcs', gate: 'root', x: 'X', y: 'Y', type: 'dots'}, style: {}}], applied: null}]};
+  h.app.state.ui.layoutId = 'layout-zoom';
+  h.app.state.ui.layoutViewMode = 'template';
+  h.app.state.ui.drawer = 'layout';
+  await h.app.renderDrawer(); await h.settle();
+  const drawer = h.element('drawer-content');
+  const viewport = drawer.querySelector('.layout-viewport');
+  const content = drawer.querySelector('.layout-content');
+  const parse = () => {
+    const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)\s*scale\(([-\d.]+)\)/.exec(content.style.transform);
+    assert.ok(m, 'the camera transform is set');
+    return {x: Number(m[1]), y: Number(m[2]), k: Number(m[3])};
+  };
+  const cx = viewport.clientWidth / 2, cy = viewport.clientHeight / 2;
+  const centrePoint = camera => ({x: (cx - camera.x) / camera.k, y: (cy - camera.y) / camera.k});
+  const before = parse(), point = centrePoint(before);
+  // Wheel at the top-left corner and at the bottom-right corner must move the
+  // camera the same way: the viewport centre stays fixed, not the cursor.
+  h.doc.dispatchSync(viewport, 'wheel', {deltaY: -100, clientX: 4, clientY: 4});
+  const zoomed = parse();
+  assert.ok(zoomed.k > before.k, 'wheel up zooms in');
+  assert.ok(Math.abs(centrePoint(zoomed).x - point.x) < 1e-6 &&
+            Math.abs(centrePoint(zoomed).y - point.y) < 1e-6,
+    'the content point under the viewport centre stays fixed');
+  h.doc.dispatchSync(viewport, 'wheel', {deltaY: 100, clientX: viewport.clientWidth - 4, clientY: viewport.clientHeight - 4});
+  const back = parse();
+  assert.ok(back.k < zoomed.k, 'wheel down zooms out');
+  assert.ok(Math.abs(centrePoint(back).x - point.x) < 1e-6 &&
+            Math.abs(centrePoint(back).y - point.y) < 1e-6,
+    'zooming out at another corner still keeps the viewport centre fixed');
+  assert.ok(Math.abs(back.k - before.k) < 1e-9, 'the inverse wheel returns to the same scale');
+});
+
+test('plot.log-axes-draw-decimal-minor-ticks', () => {
+  const Plot = require(path.join(assetDir, 'plot.js'));
+  const segments = [];
+  let current = null;
+  const stack = [];
+  const ctx = {
+    canvas: {width: 600, height: 400, style: {}},
+    save() { stack.push([this.strokeStyle, this.lineWidth]); }, restore() { const last = stack.pop(); if (last) { this.strokeStyle = last[0]; this.lineWidth = last[1]; } },
+    beginPath() { current = null; }, moveTo(x, y) { current = {x1: x, y1: y}; },
+    lineTo(x, y) { current = {...current, x2: x, y2: y}; },
+    stroke() { if (current) segments.push({...current, ink: this.strokeStyle, width: this.lineWidth}); },
+    clearRect() {}, fillRect() {}, rect() {}, clip() {}, setLineDash() {}, translate() {}, rotate() {}, fillText() {},
+    measureText: text => ({width: String(text).length * 6}),
+    createImageData: (w, h) => ({width: w, height: h, data: new Uint8ClampedArray(w * h * 4)}),
+    putImageData() {}, drawImage() {}
+  };
+  const log10t = {type: 'log10', forward: v => Math.log10(v), inverse: t => Math.pow(10, t)};
+  const linear = {type: 'linear', forward: v => v, inverse: v => v};
+  const map = Plot.draw(ctx, 600, 400, {
+    type: 'dots', x: [1, 10], y: [1, 10], mask: [1, 1],
+    xRange: [0, 3], yRange: [0, 3], xTransform: log10t, yTransform: log10t,
+    xLabel: 'X', yLabel: 'Y', title: '', subtitle: ''
+  });
+  const r = map.rect, minorLength = 7 * 0.62, tickLength = 7;
+  const xMinorSegments = segments.filter(s => Math.abs(s.x1 - s.x2) < 1e-9 && Math.abs(s.y1 - r.bottom) < 1e-6 &&
+    Math.abs((s.y2 - s.y1) - minorLength) < 1e-6);
+  const yMinorSegments = segments.filter(s => Math.abs(s.y1 - s.y2) < 1e-9 && Math.abs(s.x2 - r.left) < 1e-6 &&
+    Math.abs((s.x2 - s.x1) - minorLength) < 1e-6);
+  const xMinors = xMinorSegments.map(s => s.x1).sort((a, b) => a - b);
+  const yMinors = yMinorSegments.map(s => s.y1).sort((a, b) => a - b);
+  assert.equal(xMinors.length, 24, 'three log decades on X give decimal ticks at 2..9 each');
+  assert.equal(yMinors.length, 24, 'three log decades on Y give decimal ticks at 2..9 each');
+  assert.ok(xMinorSegments.every(s => Math.abs(s.width - 1.25) < 1e-9), 'minor ticks use the thicker 1.25 px stroke');
+  const xMajors = segments.filter(s => Math.abs(s.x1 - s.x2) < 1e-9 && Math.abs(s.y1 - r.bottom) < 1e-6 &&
+    Math.abs((s.y2 - s.y1) - tickLength) < 1e-6);
+  assert.ok(xMajors.length > 0 && xMajors.every(s => Math.abs(s.width - 1.5) < 1e-9),
+    'major ticks are 7 px long and 1.5 px wide');
+  const decadeWidth = r.width / 3;
+  const firstDecade = xMinors.slice(0, 8).map(v => v - r.left);
+  assert.ok(firstDecade.every((v, i) => Math.abs(v - Math.log10(i + 2) * decadeWidth) < 1e-6),
+    'the first decade places minor ticks at 2x, 3x, …, 9x its base value');
+  assert.ok(firstDecade[1] - firstDecade[0] > firstDecade[7] - firstDecade[6],
+    'decimal log ticks get closer together toward the next decade, not evenly spaced');
+  // Linear axes keep the previous behavior (no log minors).
+  segments.length = 0;
+  Plot.draw(ctx, 600, 400, {
+    type: 'dots', x: [1, 10], y: [1, 10], mask: [1, 1],
+    xRange: [0, 100], yRange: [0, 100], xTransform: linear, yTransform: linear,
+    xLabel: 'X', yLabel: 'Y', title: '', subtitle: ''
+  });
+  const linearMinors = segments.filter(s => Math.abs(s.x1 - s.x2) < 1e-9 && Math.abs(s.y1 - map.rect.bottom) < 1e-6 &&
+    Math.abs((s.y2 - s.y1) - minorLength) < 1e-6);
+  assert.equal(linearMinors.length, 0, 'non-classic linear axes stay without minor ticks');
+});
+
+test('workbench.layout-pan-tool-moves-camera', async () => {
+  const h = blankHarness({ ids: ['s1'] });
+  await h.setup(); h.app.useRealDrawer();
+  h.doc.createElementNS ||= (_namespace, tag) => h.doc.createElement(tag);
+  const groupId = h.app.state.workspace.groups[0].id;
+  const text = { id: 't1', kind: 'text', x: 100, y: 100, w: 100, h: 100, z: 1, locked: false, hidden: false,
+    text: 't1', size: 15, color: '#25313c', bold: false, align: 'left' };
+  h.app.state.layouts = { version: 1, items: [{ id: 'layout-pan', name: '抓手测试', groupId,
+    page: { w: 800, h: 600, margin: 20, background: 'white', grid: 10, snap: true },
+    options: { connectors: { on: true, style: 'curve', width: 1, arrow: false }, letters: { size: 18, color: '#25313c', bold: true } },
+    items: [text], applied: null }] };
+  h.app.state.ui.layoutId = 'layout-pan';
+  h.app.state.ui.layoutViewMode = 'template';
+  h.app.state.ui.drawer = 'layout';
+  await h.app.renderDrawer(); await h.settle();
+  const drawer = h.element('drawer-content'), viewport = drawer.querySelector('.layout-viewport');
+  const canvas = drawer.querySelector('.layout-canvas'), content = drawer.querySelector('.layout-content');
+  const button = drawer.querySelector('.layout-pan-tool');
+  const item = () => drawer.querySelector('.layout-item[data-item-id="t1"]');
+  const itemState = () => h.app.state.layouts.items[0].items.find(entry => entry.id === 't1');
+  const parse = () => {
+    const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)\s*scale\(([-\d.]+)\)/.exec(content.style.transform);
+    assert.ok(m, 'camera transform is present');
+    return { x: Number(m[1]), y: Number(m[2]), k: Number(m[3]) };
+  };
+  assert.ok(button, '抓手 button exists in the toolbar');
+  button.click(); await h.settle();
+  assert.equal(button.getAttribute('aria-pressed'), 'true');
+  assert.equal(viewport.classList.contains('is-pan-tool'), true);
+  assert.match(drawer.querySelector('.layout-toolbar-status').textContent, /^抓手模式/);
+  const start = parse();
+  h.doc.dispatchSync(item(), 'pointerdown', { pointerId: 7, button: 0, clientX: 200, clientY: 200 });
+  assert.equal(viewport.classList.contains('is-panning'), true);
+  h.doc.dispatchSync(canvas, 'pointermove', { pointerId: 7, clientX: 260, clientY: 240 });
+  h.doc.dispatchSync(canvas, 'pointerup', { pointerId: 7, clientX: 260, clientY: 240 });
+  const dragged = parse();
+  assert.equal(Math.round(dragged.x - start.x), 60, 'camera follows horizontal drag');
+  assert.equal(Math.round(dragged.y - start.y), 40, 'camera follows vertical drag');
+  assert.equal(dragged.k, start.k, 'pan keeps zoom');
+  assert.equal(itemState().x, 100, 'pan does not move the item under the pointer');
+  assert.equal(viewport.classList.contains('is-panning'), false);
+  h.doc.dispatchSync(drawer.querySelector('.layout-viewport'), 'pointerdown', { pointerId: 8, button: 0, clientX: 300, clientY: 300 });
+  h.doc.dispatchSync(canvas, 'pointermove', { pointerId: 8, clientX: 250, clientY: 330 });
+  h.doc.dispatchSync(canvas, 'pointerup', { pointerId: 8, clientX: 250, clientY: 330 });
+  assert.equal(drawer.querySelector('.layout-marquee'), null, 'pan mode does not start a marquee');
+  button.click(); await h.settle();
+  assert.equal(button.getAttribute('aria-pressed'), 'false');
+  assert.equal(viewport.classList.contains('is-pan-tool'), false);
+  button.click(); await h.settle();
+  h.doc.dispatchSync(h.doc.body, 'keydown', { key: 'Escape' });
+  await h.settle();
+  assert.equal(button.getAttribute('aria-pressed'), 'false', 'Esc leaves the pan tool');
+});
+
+test('workbench.export-hidden-canvas-keeps-drawn-size', async () => {
+  const h = blankHarness({ ids: ['s1'] });
+  await h.setup();
+  await h.app.exportAction('svg');
+  const visible = h.downloads.at(-1).value;
+  const canvas = h.element('plot-canvas');
+  canvas.clientWidth = 0; canvas.clientHeight = 0;
+  await h.app.exportAction('svg');
+  const hidden = h.downloads.at(-1).value;
+  const size = svg => {
+    const m = /<svg[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"/.exec(String(svg));
+    assert.ok(m, 'exported SVG has width and height');
+    return [Number(m[1]), Number(m[2])];
+  };
+  assert.deepEqual(size(visible), [640, 540]);
+  assert.deepEqual(size(hidden), size(visible), 'hidden plot tab exports the last rendered size instead of 0x0');
 });
 
 (async () => {

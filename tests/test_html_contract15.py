@@ -36,6 +36,8 @@ CASES = (
     'population.type-change-restyles-without-a-derived-row',
     'population.deleting-an-alternate-display-keeps-the-gate',
     'board.title-centres-the-sample-and-keeps-the-p-index',
+    'board.plan-repaint-reuses-inactive-card-and-canvas-in-place',
+    'panel.moving-gate-label-does-not-repaint-the-board',
     'header.shows-the-build-version-of-the-open-file',
     'header.hides-the-version-badge-without-a-recorded-version',
     'history.undo-spans-drawer-tabs',

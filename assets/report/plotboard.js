@@ -921,10 +921,12 @@
         const live=board().panels.find(panel=>panel.id===row.panel.id);
         return !!live && JSON.stringify({config:live.config,ui:live.ui})===original;
       };
+      const quiet = !!row.quietRepaint;
       try {
         if (!current()) return;
         check(row.panel.config);
-        setStatus(row, '正在绘制…', 'loading');
+        if (quiet) { row.card.setAttribute('data-board-status','loading'); row.card.setAttribute('aria-busy','true'); row.status.hidden=true; }
+        else setStatus(row, '正在绘制…', 'loading');
         await renderPlot(canvas, validateConfig(row.panel.config), {
           signal:abort.signal, isCurrent:current,
           isValid:() => current() && !validity(row.panel.config),
@@ -933,9 +935,11 @@
         });
         if (!current()) return;
         check(row.panel.config);
+        row.quietRepaint=false;
         setStatus(row, '', 'ready');
       } catch (error) {
         if (current()) {
+          row.quietRepaint=false;
           const reason = text(error);
           setStatus(row, '此图已失效：' + reason, 'invalid');
           // A plot whose population was deleted is cleared like Delete on the
@@ -1152,9 +1156,10 @@
         && typeof host.insertBefore==='function';
       if(!canKeep)mainPanel.remove();
       const paintVersion=opts.getPaintVersion?.()??0;
+      const baseKey=(panel,i,active)=>JSON.stringify([panel.config,panel.ui,i,active,spec.count]);
       const paintKey=(panel,i,active)=>JSON.stringify([panel.config,panel.ui,i,active,spec.count,paintVersion]);
       for(let i=0;i<visiblePanels.length;i++) {
-        const panel=visiblePanels[i], active=panel.id===next.activePanelId, key=paintKey(panel,i,active);
+        const panel=visiblePanels[i], active=panel.id===next.activePanelId, key=paintKey(panel,i,active), base=baseKey(panel,i,active);
         let row, reused=false;
         if(active&&canKeep) {
           // Build a fresh header without detaching/reparenting the live editor.
@@ -1168,19 +1173,22 @@
           if(i>0)row.card.setAttribute('data-board-slot',String(i-1));
           else row.card.removeAttribute?.('data-board-slot');
           const badge=header.querySelector('[data-panel-active-label]');if(badge){badge.textContent=spec.count>1?'活动':'';badge.hidden=spec.count===1;}
-          setStatus(row,'','ready');row.paintKey=key;
+          setStatus(row,'','ready');row.paintKey=key;row.baseKey=base;
         } else {
           // An untouched, finished cell keeps its canvas and bitmap: no rebuild,
           // no repaint. A cell still loading is rebuilt instead, because the
           // switch that aborted its paint would otherwise leave 正在绘制… forever.
           const previous=previousRows.get(panel.id);
-          if(previous&&previous.paintKey===key&&previous.canvas&&host.contains(previous.card)
+          if(previous&&previous.baseKey===base&&previous.canvas&&host.contains(previous.card)
             &&previous.card.getAttribute('data-panel-index')===String(i)
             &&previous.card.getAttribute('data-panel-active')===String(active)
-            &&previous.card.getAttribute('data-board-status')==='ready') { row=previous; reused=true; }
-          else { row=makeRow(panel,i,active,spec.count>1); row.paintKey=key; }
+            &&previous.card.getAttribute('data-board-status')==='ready') {
+            row=previous;reused=true;row.panel=panel;row.index=i;
+            if(row.paintKey!==key){row.paintKey=key;row.quietRepaint=true;}
+          } else { row=makeRow(panel,i,active,spec.count>1); row.paintKey=key; }
+          row.baseKey=base;
         }
-        rows.set(panel.id,row);cards.push(row.card);if(row.canvas&&!reused)painting.push(row);
+        rows.set(panel.id,row);cards.push(row.card);if(row.canvas&&(!reused||row.quietRepaint))painting.push(row);
       }
       if(canKeep) {
         const retained=new Set(cards);
