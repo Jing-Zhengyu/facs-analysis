@@ -1,9 +1,13 @@
 ---
 name: facs-analysis
-version: "1.36.0"
+version: "1.36.1"
 
 description: 直接读取和分析流式细胞术/FACS 原始 FCS 与 FlowJo WSP，不需要目录索引或厂商软件。支持样本与通道检查、四台实验室流式机器配置参考、补偿/Logicle等变换、读取已有门和新建门、报告基因阳性率与强度、免疫分群、批量统计出图、本地交互圈门、自包含离线HTML工作台、内置只读空白工作台、对照阈值与敏感性分析、工作台跨分组统计绘图与组间比较，以及可选降维聚类。用户给 FCS/WSP/流式结果路径，或说分析流式、GFP阳性率、MFI、CD4/CD8分群、圈门、补偿、FlowJo、离线HTML、打开工作台、批量处理 FACS、统计绘图、组间比较时使用。
 ---
+
+# FACS 1.36.1
+
+修复批量导入多个 FCS 后点击第 2 个及之后的样本时图位报“无法激活此图：Sample needs channels”。批量导入除首个文件外以非激活方式提交，只刷新样本栏，没有运行 `repairState()` 更新 `physicalSources` 映射，`sample()` 因此拿不到新来源的通道。现在导入提交时同步映射，`sample()` 找不到来源时也会从 `meta.samples` 回查补全，非激活导入的后续样本可直接显示。新增批量导入回归测试。见[1.36.1验证](references/workbench1361-batch-import-validation.md)。
 
 # FACS 1.36.0
 
