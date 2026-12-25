@@ -1,9 +1,13 @@
 ---
 name: facs-analysis
-version: "1.36.1"
+version: "1.37.0"
 
 description: 直接读取和分析流式细胞术/FACS 原始 FCS 与 FlowJo WSP，不需要目录索引或厂商软件。支持样本与通道检查、四台实验室流式机器配置参考、补偿/Logicle等变换、读取已有门和新建门、报告基因阳性率与强度、免疫分群、批量统计出图、本地交互圈门、自包含离线HTML工作台、内置只读空白工作台、对照阈值与敏感性分析、工作台跨分组统计绘图与组间比较，以及可选降维聚类。用户给 FCS/WSP/流式结果路径，或说分析流式、GFP阳性率、MFI、CD4/CD8分群、圈门、补偿、FlowJo、离线HTML、打开工作台、批量处理 FACS、统计绘图、组间比较时使用。
 ---
+
+# FACS 1.37.0
+
+工作台多图布局新增 **25 图（5×5）**：在「布局」下拉中位于 20 图与 36 图之间，可选 25 个等大面板；保留 20 图（5×4）与 36 图（6×6）入口。25 图沿用 20 图的五列宽度、紧凑标题与坐标轴字号规则，面板槽位与保存格式仍使用最多 36 个稳定槽位，旧的 16 图兼容映射到 20 图不变。见[1.37.0验证](references/workbench1370-25-layout-validation.md)。
 
 # FACS 1.36.1
 
@@ -488,7 +492,7 @@ token 只用于本地会话，日志/报告不公开。页面关闭不终止服�
 
 以下四项既有行为保留；历史执行结果不构成1.15通过结论。
 
-- `state.ui.autoFillSubplots=true`默认开启，选项只在多图显示，single隐藏但保留值，在`dual/focus/quad/nine/twelve/twenty/thirty-six`之间切换不重置（dual/focus 菜单隐藏）。开启时，仅显式向前进入**不同群体**自动填当前可见空子图：保留父面板config/UI，按实际视觉**先行后列（从左到右、从上到下）**找空位，排除P1和当前活动格，填入后激活。不会扩布局、覆盖已有图或借用隐藏格；满格时整次进入为no-op，不改群体、选择、历史或分支。建门、仅选择/统计、返回/面包屑/restore、同群体换视图不触发。UMAP进入通道subset先核对容量/来源，分支建立或复用与填图原子提交，无空位不新建分支。
+- `state.ui.autoFillSubplots=true`默认开启，选项只在多图显示，single隐藏但保留值，在`dual/focus/quad/nine/twelve/twenty/twenty-five/thirty-six`之间切换不重置（dual/focus 菜单隐藏）。开启时，仅显式向前进入**不同群体**自动填当前可见空子图：保留父面板config/UI，按实际视觉**先行后列（从左到右、从上到下）**找空位，排除P1和当前活动格，填入后激活。不会扩布局、覆盖已有图或借用隐藏格；满格时整次进入为no-op，不改群体、选择、历史或分支。建门、仅选择/统计、返回/面包屑/restore、同群体换视图不触发。UMAP进入通道subset先核对容量/来源，分支建立或复用与填图原子提交，无空位不新建分支。
 - `state.ui.syncSampleSwitch=false`默认关闭。开启时按切换前可见面板的groupId和逻辑entryId匹配，将所有匹配图切到发起图选定的**同一个目标entry**；所有目标的来源、配置和run成员先全部预检，纯回调收齐且上下文仍有效后一次提交，任一失败整批不变。不同entry的同源逻辑副本、其他样本、其他组和隐藏图不跟随，显式跨组选择只影响发起图。面板前后/下拉、键盘、左侧同组样本切换共用板级路径；普通面板保留门/视图/历史/高亮UI；当前圈门工具跨面板保持，切换活动子图时不重置。UMAP/subset依原样本协议重置选择/草稿并重验mask。
 - 轴标题以实际绘制字体作像素测量，按画布真实可用边界保留全称，空间不足才缩字/省略，fullText保留在title/元数据。样本导航按钮40 CSS px、粗指针46 CSS px，位置计数14px，标题/菜单首行、导航次行。1.14曾检查1440×900合并布局及390×844终版窄屏，具体尺寸和边界见[1.14历史验证](references/workbench114-validation.md)，不作为1.15实测。
 - 点图按有限父群体事件数调整alpha/直径，稀疏点更清楚，0事件不绘点。dotPalette只用于点图，密度仍用colormap，等高线/直方图使用linePalette；入口按图型显示对应选项，UMAP保持保存marker/cluster颜色。Canvas/fallback/SVG共用显示样式，不改事件数值/位置、范围、mask、分母或统计；密度稀疏显示只绘真实事件足迹。
@@ -509,7 +513,7 @@ token 只用于本地会话，日志/报告不公开。页面关闭不终止服�
 - 批量复制按来源分组：来自同一来源组的选中样本一起进入同一个新独立组，跨组则分别建新组、克隆各自来源组的 plan/视图，不统一套用 active 组方案；单样本复制同样默认进入新独立组。所有副本复用原 source/事件，不复制原 FCS，不是独立生物学重复。
 - “删除所选”仅移除逻辑 entry，可撤销/重做，不删除原 FCS 或 HTML 内嵌 source/事件。全部删除后显示空工作区并禁用依赖 active 样本的操作；可撤销，或从内嵌来源恢复分析样本。恢复来源不等于恢复已删逻辑副本的所有组别关系，完整回退用撤销或已保存 HTML。
 - 组名旁弱化删除按钮移除整组：空组直接删除，有条目时显示全组逻辑条目数，明确确认“删除分组及样本”后一次移除组及全部条目，不按筛选/多选缩小范围；原FCS/source/内嵌事件块保留，可撤销/重做。最后一组删除后保留内部空恢复组但隐藏其入口，直至恢复内嵌来源或新增实际分组；原组plan/条目关系完整回退仍用撤销或已保存HTML。
-- 原生布局select依次为`single/dual/focus/quad/nine/twelve/twenty/thirty-six`，其中 dual/focus 带 hidden 仅在代码中保留；dual标签“双图”，两等宽列一行，可见面板2、子图slot 1；focus为左1大图＋右2小图，4/9/12/20/36格等大。single/dual/quad按实际可用视口保持整板总高相同，quad两行纳入总高；header按内容排布，focus/nine/twelve/twenty/thirty-six及窄屏可读fallback保留。支持customizable select时用内嵌SVG选项图标，其余保留原生文字与键盘fallback。最多36个稳定id面板存全局`state.ui.plotBoard={version:2,layout,panels,activePanelId}`，kind为fcs/umap/subset；旧无kind配置按fcs迁移。共享画布/工具栏跟随active，single隐藏活动强调；UMAP/subset保存run与所选entry/source/group，subset另有branchId和普通通道视图。普通格可明确选其他组，UMAP/subset循环只在run已声明且仍在原组成员中，搜索参与、不改多选。抓柄排序、菜单清空/放入当前图、外部轻关闭不吞首笔、可见空位容量反馈保留；缩小布局保留隐藏配置，失效身份明确提示。多图允许任意多个可见面板显示同一样本同一门；空白图位激活时右上群体列表仍显示当前分组的群体（计数取该样本最近一次结果）。每张图样本行在样本下拉框之后固定一个粗箭头`↑`返回上一层级（与紧凑方形`‹›`翻页按钮同组，激活与否位置相同；单run UMAP仍只隐藏翻页计数而不隐藏箭头）：普通FCS/子集门回到本分支父门，subset根回到其UMAP run，UMAP回到启动群体；无父级或来源失效时禁用，只替换该面板config并保留其UI/历史，不改其他面板、全局选择或统计。面板`⋯`菜单和“保存/导出”弹出层在外部指针按下时自动收起；样本分组等`details`折叠区不受影响，点其他区域保持展开。
+- 原生布局select依次为`single/dual/focus/quad/nine/twelve/twenty/twenty-five/thirty-six`，其中 dual/focus 带 hidden 仅在代码中保留；dual标签“双图”，两等宽列一行，可见面板2、子图slot 1；focus为左1大图＋右2小图，4/9/12/20/25/36格等大。single/dual/quad按实际可用视口保持整板总高相同，quad两行纳入总高；header按内容排布，focus/nine/twelve/twenty/twenty-five/thirty-six及窄屏可读fallback保留。支持customizable select时用内嵌SVG选项图标，其余保留原生文字与键盘fallback。最多36个稳定id面板存全局`state.ui.plotBoard={version:2,layout,panels,activePanelId}`，kind为fcs/umap/subset；旧无kind配置按fcs迁移。共享画布/工具栏跟随active，single隐藏活动强调；UMAP/subset保存run与所选entry/source/group，subset另有branchId和普通通道视图。普通格可明确选其他组，UMAP/subset循环只在run已声明且仍在原组成员中，搜索参与、不改多选。抓柄排序、菜单清空/放入当前图、外部轻关闭不吞首笔、可见空位容量反馈保留；缩小布局保留隐藏配置，失效身份明确提示。多图允许任意多个可见面板显示同一样本同一门；空白图位激活时右上群体列表仍显示当前分组的群体（计数取该样本最近一次结果）。每张图样本行在样本下拉框之后固定一个粗箭头`↑`返回上一层级（与紧凑方形`‹›`翻页按钮同组，激活与否位置相同；单run UMAP仍只隐藏翻页计数而不隐藏箭头）：普通FCS/子集门回到本分支父门，subset根回到其UMAP run，UMAP回到启动群体；无父级或来源失效时禁用，只替换该面板config并保留其UI/历史，不改其他面板、全局选择或统计。面板`⋯`菜单和“保存/导出”弹出层在外部指针按下时自动收起；样本分组等`details`折叠区不受影响，点其他区域保持展开。
 - 提供伪彩密度、等高线、点图和一维直方图，多边形/矩形/原生椭圆、已有门拖点/移动/缩放、四象限、范围与二分阈值，以及精确边界编辑。“手绘”（F）按住拖一笔、松开闭合为 polygon：按2 CSS px间距采点，RDP容差1.5 px简化，最多2048轨迹点；过短或无效轨迹取消，建门后保留工具。quadrant/bisect 悬停显示贯穿绘图区的虚线阈值参考线，点击后建门；参考线不是门，也不进入图形导出。椭圆从 A 拖至 B 定义完整长轴，长半径为 A–B 距离的一半，默认短半径为长半径的0.45倍，选中后有四个缩放方柄和一个旋转圆柄。新建四象限的四个扇区仍全部进入右侧群体列表、统计和图中标签，并按流式惯例显示编号（Q1 左上、Q2 右上、Q3 右下、Q4 左下，门 ID 不变）；删除任一扇区会连同该组四个扇区及其子门一起删除，一次撤销可恢复整组；完整圈门树只在扇区已有子门或该扇区是当前群体时显示它，未继续圈门的象限不占下一层卡片。
 - “追踪”（T）创建真实polygon、parent为活动群体、tracking:true，几何写组plan/当前branch.plan；选择/开关写面板UI，组view兼容字段保留。“高亮所选”backgate与trackingEnabled互斥，开启一个关闭另一个，关闭不自动开另一个，两者可同false。恢复旧state先检查trackingGate是否仍为该plan实际tracking:true门；双true且追踪有效则追踪优先，无效追踪关闭并保留原backgate，不在被动恢复时另选门。只有明确开启追踪才按显式/有效保存/首个真实追踪门选择，无门报错。旧tracking:true几何不因类型或UI升级隐藏、删除；返回祖先/root或换轴仍按同source内嵌索引高亮，plan不存事件IDs，不识别cell type或跨FCS细胞。活动/非活动面板使用同一normalize/target规则。
 - 新建普通门记录完整gateViews；**主卡与附加卡均用卡片自身population mask**，同population/生物学深度/mask/count/分母，不增加门或重复。`populationViews={version:1,items:[{id,populationId,view}],gateParentView}`保留稳定显示id与子门创建时的父显示快照，子门连到对应显示分支；`gate.parent`和判门分母不变，同parent换轴建门仍是兄弟。返回上级优先恢复面板记录的有效完整返回历史；无可用历史时回退该子门创建父显示关联，再回退主视图。activeViewId必须与恢复后的实际X/Y、范围、图型签名一致，改轴后不沿用不匹配旧id，创建父显示fallback不覆盖有效用户返回历史。首次未使用ROOT主视图与其他population同样原位更新并保留ID，已有分支/UMAP依赖保护旧快照；root及实际使用的root视图仍在depth 0显示真实内嵌root预览，旧门缺记录derived、不伪造历史。右侧列表按parentDisplayId排分支与虚线缩进，有下级的行带折叠按钮（按分组+展示 id 记忆，折叠只影响列表显示，不删门/统计），同群体不同视图各有独立名称（门名-2、门名-3…；旧存档按顺序补名，已有名称保持不变）并以轴区分；这是显示层级。single单击进入，多图单击仅统计选择（活动图位为空白时也只在统计区显示该群体在活动样本上的结果，不改变任何图的群体/坐标）；多图双击同样不导航，拖入图位、门树卡片或“进入群体”按钮才加载图像，面板历史和subset分支独立。

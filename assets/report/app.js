@@ -769,8 +769,8 @@ function rangeFor(ch,s=sample()){return contextualRange(s,analysisPlan(),ch,stat
 function ordinaryPlotOptions(entry,plan,view,data={},overrides={}){
  // Measure the main plot only when the caller did not give the size (avoids a forced layout).
  const x=view.x,y=view.y||x,box=overrides.width&&overrides.height?null:$('plot-container').getBoundingClientRect(),w=overrides.width||box?.width||720,h=overrides.height||box?.height||540;
- // The dense boards (twelve/twenty) keep the plot's default compact axis title.
- const axisFontSize=['twelve','twenty','thirty-six'].includes(state.ui.plotBoard?.layout||'single')?undefined:(Plot.isCompact(w,h)?13:15);
+ // The dense boards (twelve/twenty/twenty-five/thirty-six) keep the plot's default compact axis title.
+ const axisFontSize=['twelve','twenty','twenty-five','thirty-six'].includes(state.ui.plotBoard?.layout||'single')?undefined:(Plot.isCompact(w,h)?13:15);
  return {axisFontSize,x:data?.x||[],y:data?.y||[],mask:data?.mask||[],plotProduct:data?.plotProduct,highlight:data?.highlight||null,highlightColor:'#d849a2',type:view.type,xRange:contextualRange(entry,plan,x,view.ranges),yRange:contextualRange(entry,plan,y,view.ranges),xTransform:contextualTransform(entry,plan,x),yTransform:contextualTransform(entry,plan,y),xLabel:channelLabelFor(entry,plan,x),yLabel:view.type==='histogram'?'':channelLabelFor(entry,plan,y),title:'',subtitle:'',compact:Plot.isCompact(w,h),color:fluorColor(x),colormap:view.colormap||'classic',dotPalette:view.dotPalette||'blue',linePalette:view.linePalette||'auto',densityStyle:densityStyle(view.densityStyle),histMode:view.histMode||'count',dark:dark(),...overrides};
 }
 function plotOptions(data=reply,overrides={}){return ordinaryPlotOptions(sample(),analysisPlan(),currentView(),data,{highlight:highlightTarget()?data?.highlight:null,highlightColor:gate(currentTrackingGate())?.color||'#d849a2',...overrides});}

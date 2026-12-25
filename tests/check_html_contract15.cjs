@@ -373,11 +373,12 @@ test('board.repaints-inactive-panel-left-in-loading',async()=>{
 test('board.nine-and-twelve-panel-grids',async()=>{
  const h=createHarness(assetDir,{ids:['s1']});await h.ready();
  const picker=h.host.FacsLayoutPicker,board=h.host.FacsPlotBoard;
- const nine=picker.layouts.find(item=>item.value==='nine'),twelve=picker.layouts.find(item=>item.value==='twelve'),twenty=picker.layouts.find(item=>item.value==='twenty'),many=picker.layouts.find(item=>item.value==='thirty-six');
- assert.ok(nine&&twelve&&twenty&&many,'the 3×3, 3×4, 4×5 and 6×6 boards are offered');
+ const nine=picker.layouts.find(item=>item.value==='nine'),twelve=picker.layouts.find(item=>item.value==='twelve'),twenty=picker.layouts.find(item=>item.value==='twenty'),twentyFive=picker.layouts.find(item=>item.value==='twenty-five'),many=picker.layouts.find(item=>item.value==='thirty-six');
+ assert.ok(nine&&twelve&&twenty&&twentyFive&&many,'the 3×3, 3×4, 4×5, 5×5 and 6×6 boards are offered');
  assert.deepEqual([nine.cols,nine.rows,nine.count],[3,3,9]);assert.equal(nine.label,'9 图');
  assert.deepEqual([twelve.cols,twelve.rows,twelve.count],[4,3,12]);assert.equal(twelve.label,'12 图');
  assert.deepEqual([twenty.cols,twenty.rows,twenty.count],[5,4,20]);assert.equal(twenty.label,'20 图');
+ assert.deepEqual([twentyFive.cols,twentyFive.rows,twentyFive.count],[5,5,25]);assert.equal(twentyFive.label,'25 图');
  assert.deepEqual([many.cols,many.rows,many.count],[6,6,36]);assert.equal(many.label,'36 图');
  const square=picker.cells('thirty-six');assert.equal(square.length,36);
  assert.equal(new Set(square.map(cell=>cell.x)).size,6,'thirty-six uses six columns');
@@ -385,28 +386,33 @@ test('board.nine-and-twelve-panel-grids',async()=>{
  const wide=picker.cells('twenty');assert.equal(wide.length,20);
  assert.equal(new Set(wide.map(cell=>cell.x)).size,5,'twenty uses five columns');
  assert.equal(new Set(wide.map(cell=>cell.y)).size,4,'twenty uses four rows');
+ const square25=picker.cells('twenty-five');assert.equal(square25.length,25);
+ assert.equal(new Set(square25.map(cell=>cell.x)).size,5,'twenty-five uses five columns');
+ assert.equal(new Set(square25.map(cell=>cell.y)).size,5,'twenty-five uses five rows');
  assert.equal(picker.cells('nine').length,9);assert.equal(new Set(picker.cells('nine').map(cell=>cell.x)).size,3,'nine uses three columns');
  const cells=picker.cells('twelve');assert.equal(cells.length,12);
  assert.equal(new Set(cells.map(cell=>cell.x)).size,4,'twelve uses four columns');
  assert.equal(new Set(cells.map(cell=>cell.y)).size,3,'twelve uses three rows');
  const options=[...h.element('plot-layout').options],values=options.map(option=>option.value);
- assert.deepEqual(values,['single','dual','focus','quad','nine','twelve','twenty','thirty-six'],'the picker keeps every layout value');
+ assert.deepEqual(values,['single','dual','focus','quad','nine','twelve','twenty','twenty-five','thirty-six'],'the picker keeps every layout value');
  assert.ok(options.find(option=>option.value==='dual').hasAttribute('hidden'),'dual is hidden from the menu');
  assert.ok(options.find(option=>option.value==='focus').hasAttribute('hidden'),'focus+2 is hidden from the menu');
  assert.equal(board.layoutSpec('dual').count,2,'hidden layouts still load from saved boards');
  assert.equal(board.layoutSpec('focus').count,3);
- for(const [value,count] of [['nine',9],['twelve',12],['twenty',20],['thirty-six',36]]){
+ for(const [value,count] of [['nine',9],['twelve',12],['twenty',20],['twenty-five',25],['thirty-six',36]]){
   const markup=picker.markup(value),at=markup.indexOf('value="'+value+'"'),option=markup.slice(at,markup.indexOf('</option>',at));
   assert.equal((option.match(/<rect /g)||[]).length,count,'the '+value+' icon draws '+count+' cells');
  }
  assert.equal(board.layoutSpec('nine').count,9);assert.equal(board.layoutSpec('nine').slots,8);
  assert.equal(board.layoutSpec('twelve').count,12);assert.equal(board.layoutSpec('twelve').slots,11);
  assert.equal(board.layoutSpec('twenty').count,20);assert.equal(board.layoutSpec('twenty').slots,19);
+ assert.equal(board.layoutSpec('twenty-five').count,25);assert.equal(board.layoutSpec('twenty-five').slots,24);
  assert.equal(board.layoutSpec('sixteen').count,20,'legacy sixteen reads as the twenty-cell grid');
  assert.equal(board.normalizeBoard({layout:'sixteen'}).layout,'twenty','a saved sixteen board opens as twenty');
  assert.equal(board.normalizeBoard({}).panels.length,36,'the board keeps thirty-six stable panel slots');
  assert.equal(board.layoutSpec('thirty-six').count,36);assert.equal(board.layoutSpec('thirty-six').slots,35);
  assert.equal(board.normalizeBoard({layout:'nine'}).layout,'nine','a saved nine board stays nine');
+ assert.equal(board.normalizeBoard({layout:'twenty-five'}).layout,'twenty-five','a saved 5×5 board stays twenty-five');
 });
 test('population.collapse-hides-descendants-and-remembers',async()=>{
  const h=createHarness(assetDir,{plan:plan([rect('A'),rect('B','A')])});await h.setup();

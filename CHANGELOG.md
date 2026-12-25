@@ -1,3 +1,7 @@
+# facs-analysis 1.37.0
+
+工作台多图布局新增 25 图（5×5）：布局下拉中位于 20 图与 36 图之间，5 列 5 行共 25 个等大面板；沿用 20 图的五列宽度、紧凑标题与坐标轴字号规则。面板槽位仍保留最多 36 个稳定槽位，20 图（5×4）与 36 图（6×6）不变，旧的 16 图兼容映射到 20 图不变。见[1.37.0验证](references/workbench1370-25-layout-validation.md)。
+
 # facs-analysis 1.36.1
 
 1.36.1 修复批量导入多个 FCS 后点击第 2 个及之后的样本报“无法激活此图：Sample needs channels”。非激活批量导入不触发 `repairState()`，`physicalSources` 缺少新来源；现于导入提交时同步并在 `sample()` 按 `meta.samples` 回查补全，后续样本可直接显示。新增回归测试。见[1.36.1验证](references/workbench1361-batch-import-validation.md)。

@@ -17,6 +17,7 @@
     Object.freeze({value:'nine', label:'9 图', cols:3, rows:3, count:9}),
     Object.freeze({value:'twelve', label:'12 图', cols:4, rows:3, count:12}),
     Object.freeze({value:'twenty', label:'20 图', cols:5, rows:4, count:20}),
+    Object.freeze({value:'twenty-five', label:'25 图', cols:5, rows:5, count:25}),
     Object.freeze({value:'thirty-six', label:'36 图', cols:6, rows:6, count:36})
   ]);
   function definition(value) {

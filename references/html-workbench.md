@@ -305,7 +305,7 @@ comp = raw @ inv(S)
 
 ### 独立可编辑面板与布局
 
-布局仍由原生 `select#plot-layout`依次提供 `single`（1图）、`dual`（双图，两等宽列一行；可见面板2、子图slot 1）、`focus`（左1大图跨两行＋右2小图，共3图）、`quad/nine/twelve/twenty/thirty-six`（等大4/9/12/20/36格）；`dual`、`focus` 菜单隐藏但代码保留。single/dual/quad按实际可用视口保持整板总高相同，quad两行包含在该总高内；header按内容排布，focus/nine/twelve/twenty/thirty-six及窄屏可读fallback保留。`layout-picker.js`的 `FacsLayoutPicker.enhance(select)`原位增强已有select，不替换值、监听器或键盘/change行为；支持 `appearance:base-select`及 `::picker(select)`时选项/当前值使用内嵌SVG图标，不支持时保留原生文字fallback。focus同一grid外框顶底对齐，窄屏响应式堆叠，Canvas按实际尺寸/DPR重绘。
+布局仍由原生 `select#plot-layout`依次提供 `single`（1图）、`dual`（双图，两等宽列一行；可见面板2、子图slot 1）、`focus`（左1大图跨两行＋右2小图，共3图）、`quad/nine/twelve/twenty/twenty-five/thirty-six`（等大4/9/12/20/25/36格）；`dual`、`focus` 菜单隐藏但代码保留。single/dual/quad按实际可用视口保持整板总高相同，quad两行包含在该总高内；header按内容排布，focus/nine/twelve/twenty/thirty-six及窄屏可读fallback保留。`layout-picker.js`的 `FacsLayoutPicker.enhance(select)`原位增强已有select，不替换值、监听器或键盘/change行为；支持 `appearance:base-select`及 `::picker(select)`时选项/当前值使用内嵌SVG图标，不支持时保留原生文字fallback。focus同一grid外框顶底对齐，窄屏响应式堆叠，Canvas按实际尺寸/DPR重绘。
 
 **每个可见面板均可成为active，包括config为null的空格。** 多图时单击非活动图/空格切换active，以边框与“活动”标记指出目标；single保留内部active并隐藏强调。清空活动面板后保持空白，不自动选择其他有图格、不将旧config回填。共享工具栏、轴设置、样本与面包屑跟随真实活动上下文；空图无有效群体/选中及统计，不显示前一图计数/marker或沿用旧mask。
 
@@ -335,7 +335,7 @@ FCS ui: selected/tool/views/history/activeViewId/trackingGate/trackingEnabled/ba
 
 圈门、图形/布局、高亮/追踪三区保留控制ID、监听及可访问性语义。仅`single/dual/quad`中`#gate-tools`独占一行；图形选项、自动填图/同步切样本及高亮/追踪、计时/重置在放得下时共用另一行，窄屏自然换行，不为隐藏控件预留空间、不缩小字体。其他布局保持原样。按真实测得的header、工具栏、导航、间距及可用视口计算整板预算，自动利用节省出的额外空间；single/dual/quad维持相同整板总高，quad两行共同分配该高度，不预设额外固定扣高。
 
-single/dual/quad从实际可用视口计算相同的**整板总高度**，包含卡片标题/导航、图体及行间距；quad两行共同分配该总高，不能把每行都设为single高度或按卡片正方形反推。header按内容排布，Canvas按可用图体及DPR重绘；不以方形body/整卡定高。focus/nine/twelve/twenty/thirty-six保持原尺寸约定，窄屏沿用可读fallback，尺寸变化不改数据轴ranges、mask或门几何。1.14终版1280×720实测single/dual/quad整板均高346px、同顶317.59375/底663.59375，quad单页可见；历史1440×900合并布局及390×844窄屏观察见[1.14验证记录](workbench114-validation.md)，不推定1.15或所有设备已验收。
+single/dual/quad从实际可用视口计算相同的**整板总高度**，包含卡片标题/导航、图体及行间距；quad两行共同分配该总高，不能把每行都设为single高度或按卡片正方形反推。header按内容排布，Canvas按可用图体及DPR重绘；不以方形body/整卡定高。focus/nine/twelve/twenty/twenty-five/thirty-six保持原尺寸约定，窄屏沿用可读fallback，尺寸变化不改数据轴ranges、mask或门几何。1.14终版1280×720实测single/dual/quad整板均高346px、同顶317.59375/底663.59375，quad单页可见；历史1440×900合并布局及390×844窄屏观察见[1.14验证记录](workbench114-validation.md)，不推定1.15或所有设备已验收。
 
 1.15页面header按内容自然排布，桌面目标约64 CSS px，标题21px/副标题13px；响应式标题18px，粗指针控件目标44 CSS px。允许控件与文字换行，不强制定高、不挤占可访问操作。仅标题栏预览使用1.14 runtime＋1.15 CSS：1280×720实测header高64px、标题21px/副标题13px、按钮高36px且无溢出；宽850px时header高64px、标题18px、中部信息隐藏；宽390px时自然高102.49px、标题18px。850/390预览的视口高度与DPR未提供，不补写。终版release_final另测1280×720：header64px、标题21px/副标题13px、所有按钮36px、无header溢出；稳定single/dual/quad整板均top295.59375px、高368px、bottom663.59375px。一次resize后未稳定的single648px读数排除。终版390×844、DPR1实测header102.4921875px、标题18px、设置/导出14px，header client=scroll=375px、文档375<390，无横向溢出；展开导出菜单按钮均在视口内且未被header裁切。终版850×720、DPR1另作合成DOM布局检查：在`analysis-job-host`内使用既有`.umap-job-bar`类、长QA名称/状态、进度及查看/取消控件，header从空态64px自然增至135.9921875px、中部flex显示，任务条360×69.5px，全部36px按钮位于header内、无横向溢出，截图检查通过。这只验证合成布局，未启动UMAP计算，不推定真实任务生命周期；临时节点不写入交付报告。粗指针44px经CSS结构核对，未做浏览器媒体模拟。证据范围见[1.15验证记录](workbench115-validation.md)。
 
@@ -844,4 +844,4 @@ HTML不直接编辑WSP，不承诺WSP往返，不提供AutoSpill、SSM、光谱�
 - 开关语义：多图工具栏最左的“分群应用到所有样品”默认勾选。取消勾选时给活动条目克隆一份方案，后续编辑不再写入分组；重新勾选时先用 `snapshot()` 记录撤销点，再把活动条目的方案写入分组方案并清掉该组所有条目方案。两种切换都只产生一次撤销记录。
 - 保存：条目方案随 `state` 进入另存 HTML 与 localStorage 草稿，撤销/重做恢复方案与开关本身；旧文件缺字段按“统一”处理。workspace v2 保留有效逐样品方案，Python `workspace-analyze` 按各条目的方案复算。
 - 显示开关：`state.ui.showPopulationBadge`（多图工具栏“显示门信息”，控制 `.population-badge`）、`showSampleRail` / `showPopulationRail`（设置里的“显示样本栏/显示群体栏”）。栏位开关只作用于 `.workbench` 的网格与左右 aside，全屏组图覆盖层 `.layout-fullscreen` 在 `body` 下、其群体栏节点被移入 `.layout-fullscreen-rail`，因此不受影响。
-- 头部：quad/focus/九图/十二图固定“标题行 + 控件行”，样本下拉按内容宽度显示完整文件名；单图保持 150 px 与一行头部，20/36 图保持单行紧凑头。详见[1.31.61验证](workbench13161-ui-validation.md)。
+- 头部：quad/focus/九图/十二图固定“标题行 + 控件行”，样本下拉按内容宽度显示完整文件名；单图保持 150 px 与一行头部，20/25/36 图保持单行紧凑头。详见[1.31.61验证](workbench13161-ui-validation.md)。

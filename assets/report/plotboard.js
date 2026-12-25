@@ -56,6 +56,7 @@
     focus: {count:3, cols:2, slots:2},
     quad: {count:4, cols:2, slots:3}, nine: {count:9, cols:3, slots:8},
     twelve: {count:12, cols:4, slots:11}, twenty: {count:20, cols:5, slots:19},
+    'twenty-five': {count:25, cols:5, slots:24},
     'thirty-six': {count:36, cols:6, slots:35}
   });
   const MAX_SLOTS = 35, PLOT_MIME = 'application/x-facs-plot+json';
