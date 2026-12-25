@@ -1,6 +1,6 @@
 # 协作指南
 
-本仓库是 `facs-analysis` skill 的私有开发仓库。`SKILL.md` 和 `README.md` 是使用文档兼版本记录，`scripts/`、`assets/` 是实际交付物，`tests/` 是回归测试。
+本仓库是 `facs-analysis` skill 的私有开发仓库。`SKILL.md` 和 `CHANGELOG.md` 是使用文档兼版本记录，`README.md` 是项目介绍与入口，`scripts/`、`assets/` 是实际交付物，`tests/` 是回归测试。
 
 ## 环境准备
 
@@ -51,7 +51,7 @@ cd "$TASK"
 1. push 分支后开 PR，描述里写清楚：改了什么、为什么、怎么验证。
 2. CI 的 `pytest (windows-latest)` 必须通过；`pytest (ubuntu-latest)` 目前是非阻塞的实验项。
 3. 至少一位协作者 review 后合并；合并后删除分支。
-4. 涉及行为变化的 PR，同步更新 `SKILL.md`、`README.md` 的版本说明和对应的 `references/*-validation.md`。
+4. 涉及行为变化的 PR，同步更新 `SKILL.md`、`CHANGELOG.md` 的版本说明和对应的 `references/*-validation.md`；如果面向用户的功能有变化，同时更新 `README.md` 的当前版本号与功能说明。
 
 ## 不要提交
 

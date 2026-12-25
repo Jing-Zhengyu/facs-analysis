@@ -15,9 +15,10 @@
 
 ## 文档与版本
 
-- [ ] 行为变化已同步 `SKILL.md` / `README.md`
+- [ ] 行为变化已同步 `SKILL.md` / `CHANGELOG.md`
+- [ ] 面向用户的功能有变化时同步 `README.md`
 - [ ] 需要时补充了 `references/*-validation.md`
-- [ ] 版本号三处一致（`SKILL.md`、`README.md`、`scripts/facs_version.py`）
+- [ ] 版本号一致（`SKILL.md`、`CHANGELOG.md`、`README.md` 当前版本、`scripts/facs_version.py`）
 
 ## 风险与回滚
 
