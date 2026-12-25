@@ -61,6 +61,16 @@ Compared with a typical **FlowJo desktop** workflow:
 
 All three apply to the current group's multi-panel layout and are saved with drafts and **Save as HTML**.
 
+### Gating & dragging
+
+| Action | How it works | Typical use |
+| --- | --- | --- |
+| **Drag a population to any plot** | Drag any population from the right list (or a card in the gating tree) onto the main plot, a panel slot or the figure canvas. The target lights up; drop to show that population there. In a multi-panel board it fills or replaces the target slot. | Compare several gates side by side, or build a figure board from existing gates without re-gating. |
+| **Tracking gate (追踪, T)** | One-stroke encircle a group of events. They stay highlighted while you return to the parent, change axes or keep gating deeper. | Follow a rare subset through downstream gates and see where it lands. |
+| **Exclude gate (排除, N)** | One-stroke draw a region to remove from the active population: result = parent minus the enclosed events (stored as a helper polygon + Boolean NOT). | Clean out debris, doublets, aggregates or artifacts while keeping the rest. |
+
+Other gates: polygon, freehand, rectangle, ellipse, numeric coordinates, quadrants, histogram range and bisect. Tracking is mutually exclusive with “Highlight selected population”; it stays within the same sample/source and is not cell-type calling.
+
 ---
 
 ## Highlights
