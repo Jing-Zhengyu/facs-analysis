@@ -1,0 +1,108 @@
+FACS Analysis Noncommercial License 1.0
+
+Copyright (c) 2026 Zhengyu Jing and facs-analysis contributors
+
+This Software is licensed, not sold. By accessing, copying, modifying,
+distributing, or using the Software, you accept and agree to be bound by these
+terms. If you do not agree to these terms, do not access or use the Software.
+
+1. Definitions
+
+"Software" means the facs-analysis source code, documentation, assets, scripts,
+tests, and any associated files in this repository, in whole or in part, and
+any derivative work thereof.
+
+"Noncommercial Research Use" means use by an individual or by a non-profit
+research or educational institution solely for academic research, teaching, or
+non-commercial internal evaluation, where the Software is not used for or on
+behalf of a for-profit entity and is not used in connection with a commercial
+product, commercial service, or revenue-generating activity.
+
+"Commercial Use" means any use by or for a for-profit entity, or any use
+directed toward commercial advantage or monetary compensation, including
+contract research, paid services, consulting, and product or service
+development. Commercial Use also includes internal use by a for-profit entity
+unless that use is solely Noncommercial Research Use permitted under a separate
+written agreement.
+
+"Anthropic" means Anthropic PBC and its subsidiaries, affiliates, successors,
+and assigns, and any entity acting on its behalf or under its direction.
+
+2. Grant of Rights
+
+Subject to these terms, the copyright holder grants you a worldwide,
+non-exclusive, royalty-free, non-transferable, revocable license to use, copy,
+modify, and distribute the Software and derivative works solely for
+Noncommercial Research Use.
+
+3. Restrictions
+
+(a) Commercial Use is not granted. You may not make Commercial Use of the
+    Software without the prior written permission of the copyright holder.
+
+(b) No rights are granted to Anthropic. Anthropic is expressly prohibited from
+    accessing, copying, modifying, distributing, or using the Software or any
+    derivative work, in whole or in part, for any purpose, including without
+    limitation evaluation, research, benchmarking, training, fine-tuning, or
+    testing of machine-learning or artificial-intelligence models.
+
+(c) You may not use the Software, in whole or in part, to train, fine-tune,
+    evaluate, or benchmark machine-learning or artificial-intelligence models
+    on behalf of Anthropic.
+
+(d) Any copy or distribution of the Software or a derivative work must include
+    this License and the copyright notice above, and any derivative work must
+    be licensed under the same terms as this License.
+
+(e) You may not sublicense, sell, rent, lease, or otherwise transfer the
+    Software or any rights granted under this License, except as expressly
+    permitted in writing by the copyright holder.
+
+(f) You may not remove, alter, or obscure any copyright, license, or
+    attribution notices in the Software.
+
+4. Ownership
+
+The copyright holder retains all right, title, and interest in and to the
+Software, including all intellectual property rights. This License grants only
+the limited rights expressly stated above. No trademark or branding rights are
+granted.
+
+5. Termination
+
+Your rights under this License terminate automatically if you breach any of
+these terms. Upon termination, you must stop using the Software and destroy or
+delete all copies and derivative works in your possession or control. Sections
+4, 6, 7, and 8 survive termination.
+
+6. Disclaimer of Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. THE COPYRIGHT
+HOLDER DOES NOT WARRANT THAT THE SOFTWARE WILL BE ERROR-FREE, SECURE, OR
+SUITABLE FOR ANY PARTICULAR PURPOSE, OR THAT RESULTS OBTAINED FROM IT ARE
+ACCURATE OR RELIABLE.
+
+7. Limitation of Liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL,
+SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF DATA, PROFITS,
+OR BUSINESS OPPORTUNITY, ARISING OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+THIS LICENSE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES. THE TOTAL
+AGGREGATE LIABILITY OF THE COPYRIGHT HOLDER UNDER THIS LICENSE SHALL NOT EXCEED
+THE AMOUNT PAID BY YOU FOR THE SOFTWARE, IF ANY.
+
+8. General
+
+If any provision of this License is held unenforceable or invalid, the
+remaining provisions shall remain in full force and effect. This License is
+the entire agreement between you and the copyright holder regarding the
+Software and supersedes any prior or contemporaneous agreements on that
+subject.
+
+Note: This is a custom source-available, non-commercial license and is not an
+OSI-approved open-source license. For commercial licensing, or any use not
+expressly permitted here, obtain prior written permission from the copyright
+holder.

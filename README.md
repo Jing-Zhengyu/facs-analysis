@@ -1,150 +1,153 @@
 <div align="center">
 
-# FACS Analysis · 离线流式细胞术工作台
+**English** · [简体中文](README.zh-CN.md)
 
-**FCS → 圈门 → 统计 → 组间检验 → 出版级组图，全在一个可分享的 HTML 文件里完成**
+# FACS Analysis · Offline Flow Cytometry Workbench
 
-`v1.37.0` · Python 3.11–3.13 · Windows / macOS / Linux · 完全离线 · 无许可证依赖
+**FCS → gating → statistics → between-group tests → publication-ready figures, all in one shareable HTML file**
+
+`v1.37.0` · Python 3.11–3.13 · Windows / macOS / Linux · Fully offline · No license dependency
 
 [![Version](https://img.shields.io/badge/version-1.37.0-2563eb?style=flat-square)](#)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776ab?style=flat-square)](#)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](#)
 [![Offline](https://img.shields.io/badge/network-none-brightgreen?style=flat-square)](#)
+[![License](https://img.shields.io/badge/license-Noncommercial%20(source--available)-orange?style=flat-square)](LICENSE)
 
 </div>
 
-![FACS 离线工作台 25 图总览](docs/images/hero.webp)
+![FACS offline workbench — 25-panel overview](docs/images/hero.webp)
 
-> 把桌面流式软件里反复点出来的分析，搬进一个**单文件离线 HTML 工作台**：双击打开、发给合作者继续圈门、在页面里直接做组间检验、一键排成整版图；同一条流程也能用命令行和 JSON 方案跑成可复现的批处理。
+> Bring the analysis you keep clicking through in desktop flow software into a **single self-contained offline HTML workbench**: double-click to open it, send it to a collaborator to keep gating, run between-group tests right in the page, and lay out a full figure board in one click. The same workflow can also run as reproducible batch processing through the CLI and JSON plans.
 
 ---
 
-## 为什么选它：与 FlowJo 典型工作流的对比
+## Why this tool: compared with a typical FlowJo desktop workflow
 
-| 场景 | FlowJo 桌面版（常见工作流） | 本工具 |
+| Scenario | FlowJo desktop (typical workflow) | This tool |
 | --- | --- | --- |
-| **安装与授权** | 安装桌面软件并激活商业许可证；换机、多人使用需管理授权 | 空白工作台是单个 HTML，双击浏览器打开；CLI 只需 Python 3.11–3.13；**无许可证、无账号** |
-| **分享分析** | 交互式改门、继续分析通常仍需完整 FlowJo 许可；常以静态图 / PDF / 工作区文件交付 | **把 HTML 发给对方**，浏览器打开即可看门、改门、看统计；文件自带事件、脚本与样式，离线可用、无网络请求 |
-| **平台** | Windows / macOS 桌面 | Windows / macOS / Linux；浏览器 + Python，无原生扩展依赖 |
-| **批量看图与对比** | 在 GUI 中手工切换样本窗口 | 一次导入整组样本；**批量检查**缩略图墙；**9 / 12 / 20 / 25 / 36 图**多面板并排；组图模板一键铺到全部样本 |
-| **组间统计** | 统计表通常导出到 Prism / Excel / R 再做检验 | **页面内直接完成**：Mann-Whitney U、Wilcoxon 符号秩、Welch t、配对 t、Kruskal-Wallis、两两 BH 校正、效应量、箱线 / 小提琴图，导出 CSV / SVG / PNG |
-| **可复现与自动化** | 以 GUI 操作为主；批处理和自动化常依赖插件或外部脚本 | 门 / 补偿 / 变换全部写入 JSON 方案；CLI 可批处理；**来源 SHA-256、版本、抽样量、门分母**写入 manifest；工作台导出的门可回到 Python 用原 FCS 全事件复算 |
-| **降维与聚类** | 通常借助插件或外部工具 | 工作台内**离线 UMAP + 高维 k-means++**（内嵌 `umap-js` 1.4.0，不联网）；聚类结果可继续做局部圈门与 subset 分支分析 |
-| **读已有 FlowJo 策略** | 原生 | `wsp-analyze` / `wsp-report` 可读取 FlowJo WSP，按原门树 / 补偿 / 变换复算并逐门对比原计数（只读，不写回） |
-| **数据透明度** | 依赖界面中的当前状态 | 明确区分 `raw` / `comp` / `transformed`；补偿 `none` / `embedded` / `custom` 显式选择；事件范围、抽样、分母、对照逐项写明，不静默抽样、不假 0% |
-| **费用** | 商业许可 | 团队内部使用，无额外许可成本 |
+| **Install & licensing** | Install a desktop application and activate a commercial license; moving machines or sharing with several people needs license management | The blank workbench is a single HTML file — double-click and open in a browser; the CLI only needs Python 3.11–3.13; **no license, no account** |
+| **Sharing an analysis** | Interactive re-gating and further analysis usually still require a full FlowJo license; results are often delivered as static figures / PDFs / workspace files | **Send the HTML file**; the recipient opens it in a browser to inspect gates, edit gates and read statistics. Events, scripts and styles are embedded — offline and free of network requests |
+| **Platforms** | Windows / macOS desktop | Windows / macOS / Linux; browser + Python, no native extension dependency |
+| **Batch review & comparison** | Manually switch sample windows in the GUI | Import a whole group at once; **batch check** thumbnail wall; **9 / 12 / 20 / 25 / 36-panel** boards side by side; one-click group-layout template for all samples |
+| **Between-group statistics** | Tables are usually exported to Prism / Excel / R for testing | **Done inside the page**: Mann-Whitney U, Wilcoxon signed-rank, Welch t, paired t, Kruskal-Wallis, pairwise BH correction, effect sizes, box / violin plots, CSV / SVG / PNG export |
+| **Reproducibility & automation** | Mostly GUI-driven; batch processing and automation often rely on plugins or external scripts | Gates / compensation / transforms are all written to JSON plans; batch processing via CLI; **source SHA-256, version, sample size and gate denominators** recorded in the manifest; gates exported from the workbench can be re-evaluated on all original FCS events in Python |
+| **Dimensionality reduction & clustering** | Usually done through plugins or external tools | **Offline UMAP + high-dimensional k-means++** inside the workbench (`umap-js` 1.4.0 embedded, no network); clusters can be gated further into independent subset branches |
+| **Reading existing FlowJo strategies** | Native | `wsp-analyze` / `wsp-report` read FlowJo WSP files, re-evaluate original gates / compensation / transforms and compare per-gate counts (read-only; no write-back) |
+| **Data transparency** | Depends on the current state shown in the GUI | `raw` / `comp` / `transformed` are kept distinct; compensation is an explicit `none` / `embedded` / `custom` choice; event scope, sampling, denominators and controls are stated up front — no silent subsampling, no fake 0% |
+| **Cost** | Commercial license | Internal lab use, no extra license cost |
 
-> **说明**：FlowJo 是 BD 的商标。表中描述的是桌面版常见使用方式，具体功能随版本、模块与插件不同，本表不是性能基准测试。本工具的目标是覆盖日常 FACS 分析、报告与共享，而不是替代 FlowJo 的全部模块。
+> **Note**: FlowJo is a trademark of BD. The table describes common desktop workflows; features vary by version, module and plugin, and this is not a performance benchmark. The goal is to cover routine FACS analysis, reporting and sharing — not to replace every FlowJo module.
 
 ---
 
-## 一图看懂：一个 HTML 文件里有什么
+## At a glance: what is inside one HTML file
 
-![25 图布局与门树](docs/images/hero.webp)
+![25-panel layout and gate tree](docs/images/hero.webp)
 
-- **左侧样本栏**：按组管理样本、搜索筛选、多选、复制与拖动排序；同组共享门树，组间相互独立。
-- **中间画布**：伪彩密度 / 等高线 / 点图 / 直方图；单图、4 图、9 图、12 图、20 图、25 图、36 图；上图为 1920×1080 全屏视口下的 25 图（5×5）布局：每个样本一行、每个门一列（全部事件 / cells / GFP+ / RFP+ / GFP+RFP+），向下滚动查看全部 25 个面板；拖入群体即可把对应视图放进任意图位。
-- **圈门工具**：多边形、手绘、矩形、椭圆、排除、追踪、数值精确建门、四象限、直方图范围门、二分门；支持拖动修改、撤销 / 重做。
-- **右侧群体栏**：实时显示 `N` 与 `% 父门`；点击查看统计、拖动到图位或图布；选中任意门修改名称、分母、强度通道。
-- **底部工作区**：圈门树、批量检查、统计表、统计绘图、合并绘图、组图。
+- **Left sample rail**: organize samples by group, search and filter, multi-select, duplicate and reorder by dragging; samples in a group share a gate tree, groups are independent.
+- **Center canvas**: pseudocolor density / contour / dot / histogram; single, 4, 9, 12, 20, 25 and 36-panel layouts. The screenshot above is the **25-panel (5×5)** layout in a 1920×1080 fullscreen viewport: one sample per row, one gate per column (All Events / cells / GFP+ / RFP+ / GFP+RFP+); scroll down to see all 25 panels. Drag a population to place its view in any slot.
+- **Gating tools**: polygon, freehand, rectangle, ellipse, exclude, tracking, numeric precise gates, quadrants, histogram range, bisect; drag to edit, undo / redo.
+- **Right population panel**: live `N` and `% of parent`; click to inspect statistics, drag to a plot or figure board; select any gate to rename, change denominator or intensity channel.
+- **Bottom workspace**: gating tree, batch check, statistics table, statistics plotting, merge analysis, figure layout.
 
-多图布局工具栏右侧的三个开关：
+Three switches at the right of the multi-panel toolbar:
 
-| 开关 | 默认 | 作用 | 什么时候取消 / 勾选 |
+| Switch | Default | What it does | When to turn it off / on |
 | --- | --- | --- | --- |
-| **分群应用到所有样品** | 勾选 | 勾选时当前分组的门方案统一应用到组内全部样本：在任意图位建门、改门、删门，组内所有样本同步使用同一套门。取消后启用逐样本方案，每个样本保留自己的门，可分别设阈值或门。 | 样本需要单独阈值 / 探索不同门策略时取消；重新勾选会用当前活动样本的方案**覆盖整组**并清掉其它样本的独立方案（可撤销，撤销可恢复）。 |
-| **自动填充子图** | 勾选 | 多图布局下，点「进入群体」进入子群体（单图中也可双击门）时，自动把子群体视图放进下一个可见空图位（先列后行、从左到右），父图保持不变；图位已满时替换当前活动图。 | 想手动控制每个图位放什么图时取消；取消后进入群体只改当前图位，其他图位需自己拖入或「添加图」。 |
-| **同步切换** | 未勾选 | 勾选后，在图位里切换样本（翻页箭头、样本下拉或键盘 `[` `]`）时，同组中所有显示同一样本的图位一起切到目标样本；未勾选的图位、其它分组不受影响。 | 想整板比较同一批样本时勾选；只想换单个图位时保持未勾选。 |
+| **Apply gating to all samples** (分群应用到所有样品) | On | The group's gate plan is applied to every sample in the group: creating, editing or deleting a gate in any panel updates all samples in sync. Turning it off enables per-sample plans — each sample keeps its own gates and can use different thresholds or gates. | Turn off when samples need individual thresholds or different gating strategies. Turning it back on **overwrites the whole group** with the active sample's plan and clears other samples' independent plans (undoable; undo restores them). |
+| **Auto-fill subplots** (自动填充子图) | On | In a multi-panel layout, clicking **Enter population** (or double-clicking a gate in single view) automatically places the child view into the next visible empty slot (column first, then row, left to right), keeping the parent plot. When no empty slot remains, it replaces the active plot. | Turn off when you want full manual control over every slot. With it off, entering a population changes only the current panel; other panels need a manual drag or **Add plot**. |
+| **Sync sample switching** (同步切换) | Off | When switching samples in a panel (prev / next arrows, sample dropdown or keyboard `[` `]`), every matching panel in the same group that shows the same sample switches to the target sample. | Turn on to compare the same batch across the whole board; leave off to switch a single panel only. |
 
-三者都作用于**当前分组的多图布局**，状态随草稿和另存 HTML 保存，不改变门、补偿或统计数值。
-
----
-
-## 主要能力
-
-### 1. 图形随切随看，操作无需记忆
-
-| 图形类型一键切换 | `Ctrl / ⌘ + K` 快速操作 |
-| --- | --- |
-| <img src="docs/images/plot-types.gif" width="430" alt="伪彩密度、等高线、点图、直方图切换"> | <img src="docs/images/quick-actions.gif" width="430" alt="快速操作面板执行命令"> |
-| 伪彩密度 / 等高线 / 点图 / 直方图，切换即时重绘；轴、门与统计不变。 | 搜索并执行已有操作；支持中文输入、方向键与 Enter。 |
-
-### 2. 批量检查与统计绘图
-
-![批量检查](docs/images/batch-check.png)
-
-- 一次查看整组样本缩略图，标注每个样本的群体 `N` 与 `% 父门`；整组导出 PNG。
-- 样本多时可切换 12 / 20 / 25 / 36 图布局，自动填充新图位，支持同步切换样本。
-
-![统计绘图](docs/images/stats-plot.png)
-
-- 在页面内直接比较两组或多组：**指标**可选 `% 父门`、`% 全部事件`、事件数、Median、Mean、Geo mean、P25 / P75、SD、CV、Robust CV。
-- **图型**：柱 + 个体点、点图、箱线图、小提琴图；多指标可选分图或同图。
-- **检验**：Mann-Whitney U、Wilcoxon 符号秩、Welch t、配对 t、Kruskal-Wallis 与两两事后检验（BH 校正），给出效应量、`p`、`p 校正` 与 `n`。
-- 同源逻辑副本自动去重；`n < 3` 只显示描述统计并明确提示；设计、条件与选项随草稿和另存 HTML 保存。
-- 数据 CSV、检验 CSV、图 SVG、图 PNG 一键导出。
-
-### 3. 组图 / 版面：从「能看的图」到「能投稿的图」
-
-| 模板编辑：拖入群体、连线、对齐 | 全部样品：一套模板铺开整组样本 |
-| --- | --- |
-| <img src="docs/images/layout-editor.png" width="430" alt="组图版面编辑器"> | <img src="docs/images/layout-all-samples.png" width="430" alt="全部样品组图"> |
-| 拖入群体即建图；父子群体自动连线；支持对齐 / 分布、层级、网格线、抓手平移、缩放；文本、统计标注、面板字母可编辑。 | 一套模板一键应用到全部样本，自动网格排列；可整体移动、缩放、调整行列距；导出按内容包围盒裁切。 |
-
-- 导出 **SVG**（轴、文字、门、标注、连线为矢量）与 **PNG**（1× / 2× / 3×）。
-- 画布无边界，支持负坐标；元素与样品块可移动、等比例缩放、锁定 / 隐藏。
-
-### 4. 补偿、变换与通道身份
-
-![补偿设置](docs/images/compensation.png)
-
-- 支持 FCS 内嵌 `SPILL` / `SPILLOVER`、自定义矩阵，以及「无补偿」显式声明；`already_compensated` 时拒绝二次补偿。
-- 补偿矩阵以百分数编辑（2 位小数显示、保留未编辑值完整精度），有符号热图；矩阵行 = 串色来源，列 = 扣除目标，`comp = raw @ inv(S)` 多通道联立求解。
-- 补偿预览：未补偿 vs 候选并排显示，固定每物理来源最多 3000 个内嵌事件抽样，按需「重新适配预览范围」，应用前逐一校验来源。
-- 通道统一显示 `PnS (PnN)`；兼容 `$PnN` 不是染料名的导出（如 Thermo / Attune 的 `BL1-A` / `YL1-A`）；按发射峰或滤光片中心配色。
-- 变换支持 `logicle`、`hyperlog`、FlowJo `biex`、`asinh`、`log10`、`linear`（HTML 工作台支持 linear / log10 / asinh / logicle，遇 hyperlog / biex 明确提示）。
-
-### 5. 离线 UMAP 与探索聚类
-
-![UMAP 降维与聚类](docs/images/umap.png)
-
-- 当前组全部样本共同运行一次：固定 seed 平衡抽样（默认上限 3000，事件不足不补），z-score + 高维 k-means++ + UMAP 2D。
-- 支持按 Cluster / 通道 / 样本 / 分组着色；点击图例选择整个 cluster；导出所选事件 CSV、完整 CSV / JSON / PNG。
-- 在 UMAP 上圈出的群体可「进入群体」继续做普通通道圈门与统计，形成独立的 subset 分支，不污染原组方案。
-
-### 6. 批量导入与工作台内操作
-
-- 导入 FCS 时可选择通道子集；批量导入按文件名自然顺序编号；支持「再次导入」同一来源新建逻辑条目。
-- 拖放文件 / 文件夹；同组共享门与视图，切换分组时各组的布局与图位各自保留。
-- 草稿自动保存在本机浏览器（只保存方案与视图）；「另存为 HTML」会把事件、方案、分组、视图、UMAP 与合并分析状态一起打包，可离线重开。
-- 撤销 / 重做覆盖建门、移动、删除、组图编辑、统计条件修改等操作。
-- 深浅外观、主题色、舒适 / 紧凑界面密度；最小宽度 1320px 的桌面布局（不做手机适配）。
+All three switches apply to the **multi-panel layout of the current group**, are saved with drafts and **Save as HTML**, and never change gates, compensation or statistics values.
 
 ---
 
-## 快速开始
+## Main capabilities
 
-### 方式 A：零安装，先打开空白工作台
+### 1. Switch plot types instantly; no need to memorize menus
+
+| One-click plot type switching | `Ctrl / ⌘ + K` quick actions |
+| --- | --- |
+| <img src="docs/images/plot-types.gif" width="430" alt="Switching between pseudocolor density, contour, dot and histogram"> | <img src="docs/images/quick-actions.gif" width="430" alt="Running commands from the quick-actions palette"> |
+| Pseudocolor density / contour / dot / histogram redraw immediately; axes, gates and statistics stay unchanged. | Search and run existing commands; supports IME input, arrow keys and Enter. |
+
+### 2. Batch check and statistics plotting
+
+![Batch check](docs/images/batch-check.png)
+
+- Review thumbnails of the whole group at once with each sample's `N` and `% of parent`; export the whole group as PNG.
+- For large sample sets, switch between 12 / 20 / 25 / 36-panel layouts, auto-fill new slots and sync sample switching.
+
+![Statistics plotting](docs/images/stats-plot.png)
+
+- Compare two or more groups directly in the page: **metrics** include `% of parent`, `% of total`, event count, Median, Mean, Geo mean, P25 / P75, SD, CV and Robust CV.
+- **Chart types**: bar + individual points, dot plot, box plot, violin plot; multiple metrics can be shown as separate charts or in one chart.
+- **Tests**: Mann-Whitney U, Wilcoxon signed-rank, Welch t, paired t, Kruskal-Wallis and pairwise post-hoc tests (BH correction), reporting effect size, `p`, adjusted `p` and `n`.
+- Logical duplicates from the same source are deduplicated automatically; when `n < 3` only descriptive statistics are shown with an explicit notice; design, conditions and options are saved with drafts and **Save as HTML**.
+- Export values CSV, tests CSV, figure SVG and figure PNG in one click.
+
+### 3. Figure layout: from "visible plots" to "submission-ready panels"
+
+| Template editing: drag populations, connectors, alignment | All samples: apply one template across the group |
+| --- | --- |
+| <img src="docs/images/layout-editor.png" width="430" alt="Figure layout editor"> | <img src="docs/images/layout-all-samples.png" width="430" alt="Figure layout for all samples"> |
+| Drag-in populations create figures; parent-child gates connect automatically; alignment / distribution, z-order, grid lines, hand pan and zoom; text, statistics annotations and panel letters are editable. | Apply one template to all samples in a click with automatic grid arrangement; move or scale sample blocks, adjust row/column spacing; exports crop to the content bounding box. |
+
+- Export **SVG** (axes, text, gates, annotations and connectors stay vector) and **PNG** (1× / 2× / 3×).
+- Borderless canvas with negative coordinates; elements and sample blocks can be moved, proportionally scaled, locked or hidden.
+
+### 4. Compensation, transforms and channel identity
+
+![Compensation settings](docs/images/compensation.png)
+
+- Supports FCS-embedded `SPILL` / `SPILLOVER`, custom matrices and an explicit "no compensation" declaration; `already_compensated` data refuses double compensation.
+- Compensation matrices are edited in percent (two decimal places shown, full precision kept for untouched cells) with a signed heat map; rows = spillover sources, columns = targets, `comp = raw @ inv(S)` solved jointly across channels.
+- Compensation preview: uncompensated vs candidate side by side, fixed sampling of at most 3000 embedded events per physical source, **refit preview range** on demand, and source-by-source validation before applying.
+- Channels are shown as `PnS (PnN)`; compatible with exports where `$PnN` is not a dye name (e.g. Thermo / Attune `BL1-A` / `YL1-A`); colors follow emission peaks or filter centers.
+- Transforms: `logicle`, `hyperlog`, FlowJo `biex`, `asinh`, `log10`, `linear` (the HTML workbench supports linear / log10 / asinh / logicle and states clearly when hyperlog / biex is encountered).
+
+### 5. Offline UMAP and exploratory clustering
+
+![UMAP dimensionality reduction and clustering](docs/images/umap.png)
+
+- One joint run over all samples in the current group: fixed-seed balanced sampling (default cap 3000, never padded), z-score + high-dimensional k-means++ + UMAP 2D.
+- Color by cluster / channel / sample / group; click a legend item to select a whole cluster; export selected-event CSV, full CSV / JSON / PNG.
+- Gates drawn on UMAP can **Enter population** into a regular channel subset branch with its own gating and statistics, without touching the original group plan.
+
+### 6. Batch import and in-workbench operations
+
+- Choose a channel subset when importing FCS; batch imports are numbered in natural filename order; importing the same source again creates a new logical entry.
+- Drag-and-drop files / folders; groups share gates and views, and each group keeps its own layout and panels when switching.
+- Drafts are saved automatically in the local browser (plans and views only); **Save as HTML** packs events, plans, groups, views, UMAP and merge-analysis state into one offline file.
+- Undo / redo covers gating, moving, deleting, figure-layout edits, statistics condition edits and more.
+- Light / dark appearance, theme colors, comfortable / compact density; desktop layout with a 1320px minimum width (no mobile layout).
+
+---
+
+## Quick start
+
+### Option A: Zero-install — open a blank workbench first
 
 ```bash
-# 只需要系统自带的 Python 3.11+（shell 只导入标准库，不需要 numpy / flowkit / 网络）
+# Only needs the system Python 3.11+ (shell imports stdlib only — no numpy / flowkit / network)
 python scripts/facs.py shell --out out/facs-workbench.html
 ```
 
-双击 `out/facs-workbench.html` 即可使用；在页面里点「导入 FCS」或直接把 FCS 文件 / 文件夹拖进去。
+Double-click `out/facs-workbench.html`; click **Import FCS** in the page or drag FCS files / folders onto it.
 
-### 方式 B：安装环境，用 CLI 生成带数据的离线工作台
+### Option B: Install the environment and build a data-embedded report via CLI
 
-**Windows（PowerShell）**
+**Windows (PowerShell)**
 
 ```powershell
 pwsh -File scripts/setup.ps1
 $py = ".venv/Scripts/python.exe"
 & $py -I -B scripts/facs.py doctor
 
-# 给出 FCS 目录，默认生成带事件的自包含 HTML 工作台（不补偿）
-& $py -I -B scripts/facs.py html '<FCS目录或单个文件>' `
-  --out out/report.html --compensation none --max-events 100000 --title '流式分析工作台'
+# Given an FCS folder, build a self-contained HTML workbench with events (no compensation)
+& $py -I -B scripts/facs.py html '<FCS folder or single file>' `
+  --out out/report.html --compensation none --max-events 100000 --title 'Flow cytometry workbench'
 ```
 
 **macOS / Linux**
@@ -152,77 +155,77 @@ $py = ".venv/Scripts/python.exe"
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -I -B scripts/facs.py html '<FCS目录或单个文件>' \
-  --out out/report.html --compensation none --max-events 100000 --title '流式分析工作台'
+.venv/bin/python -I -B scripts/facs.py html '<FCS folder or single file>' \
+  --out out/report.html --compensation none --max-events 100000 --title 'Flow cytometry workbench'
 ```
 
-- `--max-events` 是**每样本内嵌事件上限**（默认 100000）；`--max-events 0` 表示全量内嵌。浏览器里的统计与检验只代表内嵌事件，需要原 FCS 全量结果请用 `workspace-analyze`。
-- 有已确认的 JSON 方案时使用 `--plan '<方案.json>'` 并省略 `--compensation`，保留方案中的补偿与变换。
-- 已确认应使用 FCS 内嵌补偿矩阵时，显式指定 `--compensation embedded`（不指定时默认 `none`，即使存在 SPILL 也会提示未启用）。
+- `--max-events` is the **per-sample embedded event cap** (default 100000); `--max-events 0` embeds all events. Statistics and tests in the browser represent embedded events only; for full-event results from the original FCS use `workspace-analyze`.
+- When an approved JSON plan exists, pass `--plan '<plan.json>'` and omit `--compensation` to keep its compensation and transforms.
+- When FCS-embedded compensation should be applied, explicitly pass `--compensation embedded` (default `none`; even if SPILL exists, the report notes it is not enabled).
 
-### 方式 C：沿用自己的 FlowJo WSP
+### Option C: Reuse your existing FlowJo WSP
 
 ```bash
 .venv/bin/python -I -B scripts/facs.py wsp-analyze '<analysis.wsp>' \
-  --fcs-root '<对应 FCS 目录>' --out out/wsp_run
+  --fcs-root '<folder with matching FCS files>' --out out/wsp_run
 ```
 
-输出原门树 / 补偿 / 变换下的全量复算结果、逐门计数差异与不支持项；详见 [WSP 参考](references/analysis-plan.md)（WSP 只读复算，不承诺无损写回）。
+Outputs full-event re-evaluation under the original gate tree / compensation / transforms, per-gate count differences and unsupported items; see [analysis plan reference](references/analysis-plan.md) (WSP is read-only; no lossless write-back is promised).
 
 ---
 
-## 常用命令对照
+## Command cheat sheet
 
-| 我想做 | 命令 | 说明 |
+| I want to... | Command | Notes |
 | --- | --- | --- |
-| 生成空白离线工作台 | `facs.py shell --out out/workbench.html` | 只复制内置工作台；不需要安装依赖 |
-| 带数据生成离线工作台 | `facs.py html <FCS…> --out out/report.html` | 无方案时自动读 PnN / PnS、设置 Logicle 与初始坐标轴 |
-| 对原 FCS 全事件批量统计 | `facs.py analyze <FCS…> --plan plan.json --out run/` | 导出各门 count、`%parent`、`%total`、强度 CSV 与 PNG |
-| 工作台方案回到全量复算 | `facs.py workspace-analyze --workspace exported_workspace.json --fcs-root <FCS目录> --out full_run/` | 按 SHA-256 定位原文件，逐 entry 复算全部原始事件 |
-| 复现 FlowJo WSP | `facs.py wsp-analyze <analysis.wsp> --fcs-root <FCS目录> --out out/wsp_run` | 保留支持的门 / 补偿 / 变换，列出差异 |
-| 对照阈值与敏感性 | `facs.py threshold` / `facs.py sensitivity` | 阴性 / FMO 对照必须明确 |
-| 多组叠图 | `facs.py overlay <FCS…> --plan plan.json --gate live --channel GFP --out GFP_overlay.png` | 共享 bins 直方图 |
-| 导出指定门事件 | `facs.py export-events` | 指定门与通道的 CSV |
-| 探索性 PCA / UMAP | `facs.py explore` | Python UMAP 为可选依赖；不自动命名细胞类型 |
-| 质量检查 | `facs.py inspect <FCS目录> --out metadata.json` | 仅读取 TEXT 元数据，不载入事件 |
+| Create a blank offline workbench | `facs.py shell --out out/workbench.html` | Copies the bundled workbench; no dependencies needed |
+| Build a data-embedded workbench | `facs.py html <FCS…> --out out/report.html` | Without a plan, reads PnN / PnS, sets Logicle and initial axes automatically |
+| Run full-event batch statistics on FCS | `facs.py analyze <FCS…> --plan plan.json --out run/` | Exports per-gate count, `%parent`, `%total`, intensity CSV and PNG |
+| Re-evaluate a workbench plan on full events | `facs.py workspace-analyze --workspace exported_workspace.json --fcs-root <FCS folder> --out full_run/` | Locates originals by SHA-256 and re-evaluates every entry on full raw events |
+| Reproduce a FlowJo WSP | `facs.py wsp-analyze <analysis.wsp> --fcs-root <FCS folder> --out out/wsp_run` | Keeps supported gates / compensation / transforms and lists differences |
+| Control-derived thresholds and sensitivity | `facs.py threshold` / `facs.py sensitivity` | Negative / FMO controls must be explicit |
+| Overlay multiple groups | `facs.py overlay <FCS…> --plan plan.json --gate live --channel GFP --out GFP_overlay.png` | Shared-bin histograms |
+| Export events in a gate | `facs.py export-events` | CSV for chosen gates and channels |
+| Exploratory PCA / UMAP | `facs.py explore` | Python UMAP is optional; never labels cell types automatically |
+| Metadata quality check | `facs.py inspect <FCS folder> --out metadata.json` | Reads TEXT metadata only, no events loaded |
 
-程序入口：`python -I -B scripts/facs.py --help`。方案字段与门几何见 [分析方案参考](references/analysis-plan.md)，工作台交互细节见 [工作台参考](references/html-workbench.md)。
+Entry point: `python -I -B scripts/facs.py --help`. Plan fields and gate geometry: [analysis plan reference](references/analysis-plan.md); workbench interaction details: [workbench reference](references/html-workbench.md).
 
 ---
 
-## 可复现的数据流
+## Reproducible data flow
 
-1. **查看 / 圈门**：`facs.py html` 生成自包含工作台，在浏览器中完成圈门、补偿、批量检查与统计绘图。
-2. **导出方案**：工作台「保存 / 导出」导出 `workspace.json`（`format: facs-workspace-1`，包含分组、逻辑条目与各组 plan）。
-3. **原 FCS 全量复算**：
+1. **View / gate**: `facs.py html` builds a self-contained workbench; gate, compensate, batch-check and plot statistics in the browser.
+2. **Export the plan**: **Save / Export** in the workbench exports `workspace.json` (`format: facs-workspace-1`, with groups, logical entries and each group's plan).
+3. **Re-evaluate on full original FCS events**:
 
    ```bash
    .venv/bin/python -I -B scripts/facs.py workspace-analyze \
      --workspace out/exported_workspace.json --fcs-root /data/fcs --out out/full_run
    ```
 
-   输出 `workspace.json`、`summary.csv`、`statistics.csv`、`failures.json`、`manifest.json` 与逐 entry 结果；manifest 记录来源 SHA、分析前后指纹、软件版本、方案哈希与成功 / 失败数。退出码 `0` 全成功、`2` 有 entry 失败、`1` 命令错误。
+   Outputs `workspace.json`, `summary.csv`, `statistics.csv`, `failures.json`, `manifest.json` and per-entry results; the manifest records source SHA, pre/post fingerprints, software version, plan hashes and success / failure counts. Exit codes: `0` all succeeded, `2` some entry failed, `1` command error.
 
-4. **脚本化与版本管理**：所有方案都是可读 JSON（`schema_version: 1`），可与样本组别、重复、对照阈值一起纳入 Git。
-
----
-
-## 适合的场景
-
-- 报告基因 / 敲入：GFP / RFP / BFP 阳性率、MFI、多批次比较。
-- 免疫分群：CD4 / CD8 / 标记物象限分析、组间比例与强度检验。
-- CRISPR 筛选复核：批量样本单细胞门、阳性门百分比统计、组图。
-- 实验室共享：给合作者一个离线 HTML，对方无需安装软件、无需许可证即可查看和继续圈门。
-- 已有 FlowJo 工作区：用 `wsp-analyze` 复算并核对差异，逐步迁移到可编程方案。
+4. **Scripting and version control**: every plan is readable JSON (`schema_version: 1`) and can live in Git together with group labels, replicates and control thresholds.
 
 ---
 
-## 测试与质量
+## Typical use cases
 
-- Python 回归：`python -m pytest tests -q`；前端契约测试使用 Node.js（`tests/*.cjs`）。
-- GitHub Actions 在 Windows 与 Ubuntu 上运行完整回归（见 `.github/workflows/tests.yml`）。
-- 每个版本的行为变化、验证记录与边界见 [CHANGELOG.md](CHANGELOG.md) 与 `references/*-validation.md`。
-- 输出目录默认要求新建 / 为空，不覆盖已有运行；CSV / JSON / manifest 带版本与指纹。
+- Reporter genes / knock-ins: GFP / RFP / BFP positivity, MFI and multi-batch comparison.
+- Immunophenotyping: CD4 / CD8 / marker quadrant analysis and between-group tests on proportions and intensity.
+- CRISPR screen review: batch single-cell gates, positive-gate percentages and figure layouts.
+- Lab sharing: give collaborators an offline HTML file — no software install and no license needed to inspect or keep gating.
+- Existing FlowJo workspaces: re-evaluate and compare differences with `wsp-analyze`, then migrate gradually to programmable plans.
+
+---
+
+## Tests and quality
+
+- Python regression: `python -m pytest tests -q`; front-end contract tests use Node.js (`tests/*.cjs`).
+- GitHub Actions runs the full suite on Windows and Ubuntu (see `.github/workflows/tests.yml`).
+- Per-version behavior changes, validation records and boundaries are in [CHANGELOG.md](CHANGELOG.md) and `references/*-validation.md`.
+- Output directories must be new or empty; existing runs are never overwritten. CSV / JSON / manifest carry versions and fingerprints.
 
 ```bash
 TASK="$(mktemp -d)"
@@ -232,47 +235,61 @@ TASK="$(mktemp -d)"
 
 ---
 
-## 当前边界（诚实说明）
+## Current boundaries (honest notes)
 
-- **WSP 只读**：不直接编辑或无损写回 FlowJo WSP；导入的 FlowJo 椭圆门由 FlowKit 近似为多边形，计数可能与原记录不同，请查看差异表。FlowJo biex / WSP log 策略当前不强行导出 GatingML。
-- **不做光谱解混**：不提供 AutoSpill、SSM 或光谱解混；单染候选由显式阳 / 阴门控中位数差辅助生成，不能替代实验对照，也不保证跨批适用。
-- **事件范围透明但不等于全量**：HTML 默认每样本最多内嵌 100,000 事件，浏览器统计 / 检验 / 批量检查只代表内嵌事件；需要原文件全量请用 `--max-events 0` 或 `workspace-analyze`。补偿快速预览与 UMAP 另有各自抽样上限，界面会逐项标注。
-- **统计检验是探索性的**：组间检验需要实验设计与生物学重复；同一原 FCS 的逻辑副本不增加重复，跨条件同源会被标记；`n < 3` 不做检验。
-- **UMAP / 聚类不是结论**：聚类编号不代表细胞类型；z-score 仅拟合本次抽样；不自动命名细胞类型或建门。
-- **浏览器导入范围**：支持单 list-mode FCS 2.0 / 3.0 / 3.1（整数 8/16/32 位、F32、D64；指定字节序），不支持 ASCII、bit-packed、多数据集、补充 TEXT 或压缩包；ZIP 请先用 `facs.py unpack` 解开。
-- **桌面布局**：以桌面浏览器为主，最小宽度 1320px，不做手机适配。
-- **不是 FlowJo 全功能替代**：覆盖日常圈门、补偿、统计、组图与共享；特殊模块（光谱流式、复杂插件、WSP 写回）仍建议保留原软件流程。
+- **WSP is read-only**: FlowJo WSP files are not edited or written back losslessly. Imported FlowJo ellipse gates are approximated as polygons by FlowKit, so counts may differ from the original record — check the difference table. FlowJo biex / WSP log strategies are not force-exported to GatingML.
+- **No spectral unmixing**: AutoSpill, SSM and spectral unmixing are not provided. Single-stain candidates are assisted by an explicit positive/negative gated median-difference method; they do not replace experimental controls and are not guaranteed across batches.
+- **Transparent event scope is not full events**: HTML embeds at most 100,000 events per sample by default; browser statistics / tests / batch check represent embedded events only. For full original events use `--max-events 0` or `workspace-analyze`. Compensation previews and UMAP have their own sampling caps, labeled in the interface.
+- **Statistical tests are exploratory**: between-group tests require experimental design and biological replicates; logical duplicates of the same original FCS do not add replicates and shared sources across conditions are flagged; `n < 3` is not tested.
+- **UMAP / clusters are not conclusions**: cluster numbers do not denote cell types; z-score is fitted on the current sample only; no automatic cell-type naming or gating.
+- **Browser import scope**: single list-mode FCS 2.0 / 3.0 / 3.1 (8/16/32-bit integers, F32, D64; specified byte order). ASCII, bit-packed, multi-dataset, supplemental TEXT and archives are not supported in the browser; extract ZIP with `facs.py unpack` first.
+- **Desktop layout**: designed for desktop browsers, minimum width 1320px, no mobile layout.
+- **Not a full FlowJo replacement**: covers routine gating, compensation, statistics, figures and sharing; specialized modules (spectral cytometry, complex plugins, WSP write-back) should keep their original software workflow.
 
 ---
 
-## 仓库结构
+## Repository layout
 
 ```text
 facs-analysis/
-├─ SKILL.md                  # Agent / 使用端入口与版本说明
-├─ CHANGELOG.md              # 完整版本记录与验证结果
-├─ README.md                 # 本文件
-├─ scripts/                  # facs.py 与核心分析、HTML 打包、WSP 工具
+├─ SKILL.md                  # Agent / usage entry point and version notes
+├─ CHANGELOG.md              # Full version history and validation results
+├─ README.md                 # English README (this file)
+├─ README.zh-CN.md           # 简体中文 README
+├─ LICENSE                   # FACS Analysis Noncommercial License 1.0
+├─ scripts/                  # facs.py, core analysis, HTML packaging, WSP tools
 ├─ assets/
-│  ├─ workbench.html         # 内置空白离线工作台（单文件）
-│  ├─ workbench-<版本>.html  # 带版本号的历史副本
-│  └─ report/                # 工作台前端源码（JS / CSS / 模板 / vendor）
-├─ tests/                    # pytest 与 Node 契约测试
-├─ references/               # 方案、工作台规则、机器参考与验证记录
-├─ examples/                 # 示例方案
-└─ docs/images/              # README 截图与 GIF
+│  ├─ workbench.html         # Bundled blank offline workbench (single file)
+│  ├─ workbench-<version>.html # Versioned historical copies
+│  └─ report/                # Workbench front-end source (JS / CSS / templates / vendor)
+├─ tests/                    # pytest and Node contract tests
+├─ references/               # Plans, workbench rules, instrument notes and validation records
+├─ examples/                 # Example plans
+└─ docs/images/              # README screenshots and GIFs
 ```
 
 ---
 
-## 版本与更新记录
+## Version and changelog
 
-当前版本 **1.37.0**。完整历史（功能说明、验证记录、边界变更）见 [CHANGELOG.md](CHANGELOG.md)；使用端版本摘要见 [SKILL.md](SKILL.md)。
+Current version **1.37.0**. Full history (features, validation records, boundary changes) is in [CHANGELOG.md](CHANGELOG.md); a short version summary for the usage entry point is in [SKILL.md](SKILL.md).
 
-近期重点：1.34–1.36 系列完成工作台视觉与交互现代化（深浅主题、快速操作 `Ctrl / ⌘ + K`、样本筛选与展开收起、界面密度、状态徽标），并持续修复批量导入、撤销 / 重做、组图编辑与渲染问题；1.32–1.33 加入跨分组统计绘图与组间检验；1.30–1.31 完成无限画布组图、全屏、批量导出与组图模板。
+Recent highlights: the 1.34–1.36 series modernized the workbench visuals and interaction (light / dark themes, `Ctrl / ⌘ + K` quick actions, sample filtering and expand/collapse, UI density, status badges) and kept fixing batch import, undo / redo, figure editing and rendering; 1.32–1.33 added cross-group statistics plotting and between-group tests; 1.30–1.31 delivered the infinite-canvas figure layout, fullscreen, batch export and layout templates; 1.37.0 adds the 25-panel (5×5) layout.
 
-## 贡献与第三方许可
+## License
 
-- 协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。本仓库为私有开发仓库，请勿提交真实 FCS 样本、患者 / 实验数据、本机绝对路径或密钥。
-- 工作台内嵌的第三方组件与许可见 `assets/report/vendor/licenses/` 与 [THIRD_PARTY.txt](assets/report/vendor/THIRD_PARTY.txt)；后端依赖见 `requirements.txt`。
-- 截图与 GIF 使用合成 / 示例数据，仅用于界面演示，不代表任何真实实验结论。
+This project is licensed under the [FACS Analysis Noncommercial License 1.0](LICENSE):
+
+- Permits individuals and non-profit research / educational institutions to use it for **non-commercial research, teaching and internal evaluation**;
+- **Commercial use** requires prior written permission from the copyright holder;
+- **No rights are granted to Anthropic PBC or its affiliates**, and they are prohibited from accessing, copying, modifying, distributing or using the software for any purpose, including AI model evaluation, training, fine-tuning or testing;
+- Derivative works must keep the same license and copyright notice;
+- This is a custom source-available, non-commercial license — **not an OSI-approved open-source license**; consult your institution before external use.
+
+For commercial licensing or any use not expressly permitted, contact the copyright holder.
+
+## Contributing and third-party licenses
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. This is a private development repository — do not commit real FCS samples, patient / experimental data, local absolute paths or secrets.
+- Embedded third-party components and licenses: `assets/report/vendor/licenses/` and [THIRD_PARTY.txt](assets/report/vendor/THIRD_PARTY.txt); backend dependencies: `requirements.txt`.
+- Screenshots and GIFs use synthetic / demo data for interface illustration only and do not represent any real experimental conclusion.

@@ -1,6 +1,6 @@
 # 协作指南
 
-本仓库是 `facs-analysis` skill 的私有开发仓库。`SKILL.md` 和 `CHANGELOG.md` 是使用文档兼版本记录，`README.md` 是项目介绍与入口，`scripts/`、`assets/` 是实际交付物，`tests/` 是回归测试。
+本仓库是 `facs-analysis` skill 的私有开发仓库，采用 [LICENSE](LICENSE)（非商业源码可见许可，明确不向 Anthropic PBC 及其关联方授权）。`SKILL.md` 和 `CHANGELOG.md` 是使用文档兼版本记录，`README.md` 是项目介绍与入口，`scripts/`、`assets/` 是实际交付物，`tests/` 是回归测试。
 
 ## 环境准备
 
