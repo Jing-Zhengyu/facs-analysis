@@ -568,6 +568,39 @@ test('workbench.sample-grid-derives-the-other-axis', async () => {
     'blocks fill three rows');
 });
 
+test('workbench.sample-grid-gap-apply-supports-negative-overlap', async () => {
+  const h = blankHarness({ids: ['s1', 's2', 's3', 's4', 's5', 's6', 's7']});
+  await h.setup(); h.app.useRealDrawer(); h.doc.createElementNS ||= (_namespace, tag) => h.doc.createElement(tag);
+  h.app.state.ui.drawer = 'layout'; await h.app.renderDrawer(); await h.settle();
+  h.element('drawer-content').querySelector('.layout-mode-samples').click(); await h.settle();
+  const inspector = h.element('drawer-content').querySelector('.layout-inspector');
+  inspector.querySelector('[data-inspector-tab="arrange"]').click();
+  const rows = inspector.querySelector('.layout-grid-rows');
+  rows.value = '2'; await h.fire(rows, 'input');
+  inspector.querySelector('.layout-grid-apply').click(); await h.settle();
+  const first = h.app.state.layouts.items[0].applied;
+  const sizes = first.blocks.map(block => [block.w, block.h]);
+
+  const gapY = inspector.querySelector('.layout-grid-gap-y');
+  const gapX = inspector.querySelector('.layout-grid-gap-x');
+  const gapApply = inspector.querySelector('.layout-grid-gap-apply');
+  assert.ok(gapX && gapY && gapApply, 'the spacing group exposes its own inputs and apply button');
+  gapY.value = '-200'; await h.fire(gapY, 'input');
+  gapX.value = '-100'; await h.fire(gapX, 'input');
+  gapApply.click(); await h.settle();
+
+  const applied = h.app.state.layouts.items[0].applied;
+  assert.equal(applied.grid.rows, first.grid.rows, 'gap apply keeps the row count');
+  assert.equal(applied.grid.cols, first.grid.cols, 'gap apply keeps the column count');
+  assert.equal(applied.grid.gapX, -100, 'negative column gap is stored');
+  assert.equal(applied.grid.gapY, -200, 'negative row gap is stored');
+  assert.deepEqual(applied.blocks.map(block => [block.w, block.h]), sizes,
+    'gap apply keeps the sample block sizes');
+  const nextRow = applied.blocks[applied.grid.cols];
+  assert.ok(nextRow.y - applied.blocks[0].y < applied.blocks[0].h - 1e-3,
+    'a negative row gap overlaps the next row onto the previous one');
+});
+
 test('workbench.shift-drag-locks-movement-to-one-axis', async () => {
   const h = blankHarness({ids: ['s1']});
   await h.setup();

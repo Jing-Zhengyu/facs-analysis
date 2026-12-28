@@ -1406,11 +1406,16 @@
         };
         rowsInput.oninput = () => sync(rowsInput);
         colsInput.oninput = () => sync(colsInput);
-        if (gapXInput) gapXInput.oninput = () => { gridGapX = Math.max(0, Math.round(Number(gapXInput.value) || 0)); };
-        if (gapYInput) gapYInput.oninput = () => { gridGapY = Math.max(0, Math.round(Number(gapYInput.value) || 0)); };
+        if (gapXInput) gapXInput.oninput = () => { gridGapX = Math.round(Number(gapXInput.value) || 0); };
+        if (gapYInput) gapYInput.oninput = () => { gridGapY = Math.round(Number(gapYInput.value) || 0); };
         on('.layout-grid-apply', () => {
           const layout = currentLayout();
           if (layout) applyGrid(layout, Number(rowsInput.value), Number(colsInput.value),
+            gapXInput ? Number(gapXInput.value) : gridGapX, gapYInput ? Number(gapYInput.value) : gridGapY);
+        });
+        on('.layout-grid-gap-apply', () => {
+          const layout = currentLayout();
+          if (layout) applyGridGaps(layout,
             gapXInput ? Number(gapXInput.value) : gridGapX, gapYInput ? Number(gapYInput.value) : gridGapY);
         });
       }
@@ -1504,9 +1509,10 @@
           + '<button type="button" class="layout-grid-apply" title="按这个行×列重新摆放全部样品块；块的大小保持模板原始尺寸">应用</button>'
           + `<span class="layout-grid-count">${count} 个样品</span></div>`
           + '<div class="layout-toolbar-group"><span class="layout-toolbar-label">间距</span>'
-          + `<label class="layout-toolbar-field" title="上下两行样品块之间的空白">行距 px <input type="number" class="layout-grid-gap-y" min="0" max="400" step="1" value="${g.gapY}"></label>`
-          + `<label class="layout-toolbar-field" title="左右两列样品块之间的空白">列距 px <input type="number" class="layout-grid-gap-x" min="0" max="400" step="1" value="${g.gapX}"></label>`
-          + '<span class="layout-grid-count">随「应用」生效</span></div>';
+          + `<label class="layout-toolbar-field" title="上下两行样品块之间的间距，负值可让上下两行重叠">行距 px <input type="number" class="layout-grid-gap-y" min="-4000" max="4000" step="1" value="${g.gapY}"></label>`
+          + `<label class="layout-toolbar-field" title="左右两列样品块之间的间距，负值可让左右两列重叠">列距 px <input type="number" class="layout-grid-gap-x" min="-4000" max="4000" step="1" value="${g.gapX}"></label>`
+          + '<button type="button" class="layout-grid-gap-apply" title="只调整现有样品块的行距与列距，不改变行列数；负值可让样品块重叠">应用</button>'
+          + '<span class="layout-grid-count">负值可重叠</span></div>';
       }
       return grid + '<h3>层级与选择</h3>'
         + '<div class="layout-toolbar-group"><span class="layout-toolbar-label">层级</span>'
@@ -2280,9 +2286,11 @@
       const areaH = Math.max(1, layout.page.h - margin * 2);
       const bounds = contentBounds(layout);
       const blockW = Math.max(1, bounds.w), blockH = Math.max(1, bounds.h);
-      const gap = {x: Math.max(0, Number(gapX) || 0), y: Math.max(0, Number(gapY) || 0)};
-      const totalW = cols * blockW + Math.max(0, cols - 1) * gap.x;
-      const totalH = rows * blockH + Math.max(0, rows - 1) * gap.y;
+      // Negative gaps overlap neighbouring blocks; clamp at -block size so a
+      // column/row can fully stack on its neighbour without inverting the grid.
+      const gap = {x: Math.max(-blockW, Number(gapX) || 0), y: Math.max(-blockH, Number(gapY) || 0)};
+      const totalW = cols * blockW + (cols - 1) * gap.x;
+      const totalH = rows * blockH + (rows - 1) * gap.y;
       return {
         w: blockW / areaW, h: blockH / areaH,
         gapX: gap.x / areaW, gapY: gap.y / areaH,
@@ -2293,8 +2301,8 @@
     function gridGaps(layout) {
       const saved = layout?.applied?.grid;
       return {
-        gapX: Number.isFinite(saved?.gapX) ? Math.max(0, saved.gapX) : DEFAULT_GRID_GAP,
-        gapY: Number.isFinite(saved?.gapY) ? Math.max(0, saved.gapY) : DEFAULT_GRID_GAP
+        gapX: Number.isFinite(saved?.gapX) ? saved.gapX : DEFAULT_GRID_GAP,
+        gapY: Number.isFinite(saved?.gapY) ? saved.gapY : DEFAULT_GRID_GAP
       };
     }
     // The rows/cols/gaps shown in the inspector: the grid last applied to this
@@ -2325,8 +2333,8 @@
       rows = Math.max(1, Math.min(n, Math.round(rows) || 1));
       cols = Math.max(1, Math.min(n, Math.round(cols) || 1));
       if (rows * cols < blocks.length) rows = Math.ceil(blocks.length / cols);
-      gapX = Math.max(0, Math.round(Number(gapX) || 0));
-      gapY = Math.max(0, Math.round(Number(gapY) || 0));
+      gapX = Math.round(Number(gapX) || 0);
+      gapY = Math.round(Number(gapY) || 0);
       // Keep the group's sample order; any orphan block goes last.
       const order = entries.map(entry => entry.id);
       const byId = new Map(blocks.map(block => [block.entryId, block]));
@@ -2345,6 +2353,39 @@
       gridRows = rows; gridCols = cols; gridCount = entries.length || blocks.length;
       gridGapX = gapX; gridGapY = gapY;
       writeLayout(next, `样品排列改为 ${rows} 行 × ${cols} 列（行距 ${gapY} px，列距 ${gapX} px）`);
+      paint();
+    }
+    // Gap-only apply: keeps the current rows x cols and block sizes, only
+    // reflows the positions. Negative values let blocks overlap.
+    function applyGridGaps(layout, gapX = DEFAULT_GRID_GAP, gapY = DEFAULT_GRID_GAP) {
+      const blocks = layout.applied?.blocks || [];
+      if (!blocks.length) { notify('当前还没有样品排列'); return; }
+      const entries = options.getEntries() || [];
+      const n = Math.max(blocks.length, entries.length, 1);
+      const current = gridFor(n, layout);
+      const cols = Math.max(1, Math.min(n, Math.round(current.cols) || 1));
+      let rows = Math.max(1, Math.min(n, Math.round(current.rows) || 1));
+      if (rows * cols < blocks.length) rows = Math.ceil(blocks.length / cols);
+      gapX = Math.round(Number(gapX) || 0);
+      gapY = Math.round(Number(gapY) || 0);
+      // Keep the group's sample order; any orphan block goes last.
+      const order = entries.map(entry => entry.id);
+      const byId = new Map(blocks.map(block => [block.entryId, block]));
+      const list = order.filter(id => byId.has(id)).map(id => byId.get(id));
+      for (const block of blocks) if (!list.includes(block)) list.push(block);
+      const g = gridGeometry(layout, rows, cols, gapX, gapY);
+      const next = model.clone(layout);
+      next.applied = {...layout.applied, grid: {rows, cols, gapX, gapY}, at: Date.now(),
+        blocks: list.map((block, index) => {
+          const column = index % cols, row = Math.floor(index / cols);
+          return {...block,
+            x: g.offsetX + column * (g.w + g.gapX),
+            y: g.offsetY + row * (g.h + g.gapY),
+            w: g.w, h: g.h};
+        })};
+      gridRows = rows; gridCols = cols; gridCount = entries.length || blocks.length;
+      gridGapX = gapX; gridGapY = gapY;
+      writeLayout(next, `样品间距改为 行距 ${gapY} px，列距 ${gapX} px`);
       paint();
     }
 

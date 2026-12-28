@@ -841,8 +841,8 @@
             if (grid) layout.applied.grid = {
               rows: Math.max(1, Math.round(num(grid.rows ?? 1, 'grid.rows', true))),
               cols: Math.max(1, Math.round(num(grid.cols ?? 1, 'grid.cols', true))),
-              gapX: Math.max(0, num(grid.gapX ?? 24, 'grid.gapX')),
-              gapY: Math.max(0, num(grid.gapY ?? 24, 'grid.gapY'))
+              gapX: snum(grid.gapX ?? 24, 'grid.gapX'),
+              gapY: snum(grid.gapY ?? 24, 'grid.gapY')
             };
           }
         }

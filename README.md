@@ -6,9 +6,9 @@
 
 **FCS → gating → statistics → between-group tests → publication-ready figures — in one shareable HTML file**
 
-`v1.37.0` · Python 3.11–3.13 · Windows / macOS / Linux · Fully offline · No license server
+`v1.37.1` · Python 3.11–3.13 · Windows / macOS / Linux · Fully offline · No license server
 
-[![Version](https://img.shields.io/badge/version-1.37.0-2563eb?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.37.1-2563eb?style=flat-square)](#)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776ab?style=flat-square)](#)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](#)
 [![Offline](https://img.shields.io/badge/network-none-brightgreen?style=flat-square)](#)
@@ -294,7 +294,7 @@ This repository is licensed under the **MITNC-1.0 — MIT + NO CLAUDE License** 
 
 ## Version & contributing
 
-Current version **1.37.0**. See [CHANGELOG.md](CHANGELOG.md) for history and [SKILL.md](SKILL.md) for the usage entry.
+Current version **1.37.1**. See [CHANGELOG.md](CHANGELOG.md) for history and [SKILL.md](SKILL.md) for the usage entry.
 
 Recent work: 1.34–1.36 modernized the workbench UI and interaction; 1.32–1.33 added statistics plotting and group tests; 1.30–1.31 added the infinite-canvas layout, fullscreen and batch export; 1.37.0 adds the 25-panel (5×5) layout.
 

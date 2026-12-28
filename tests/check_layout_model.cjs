@@ -218,6 +218,15 @@ test('layout.normalize-keeps-blocks-and-drops-orphans', () => {
   assert.deepEqual(cleaned.items[0].applied.blocks.map(block => block.entryId), ['e1']);
 });
 
+test('layout.normalize-keeps-negative-sample-grid-gaps', () => {
+  const layout = {...L.createLayout({groupId: 'g1', id: 'layout-gap'}),
+    applied: {at: 3, grid: {rows: 2, cols: 2, gapX: -80, gapY: -120},
+      blocks: [{entryId: 'e1', x: 0, y: 0, w: 300, h: 300, z: 1}]}};
+  const cleaned = L.normalizeLayouts({version: 1, items: [layout]}, {groupIds: new Set(['g1']), entryIds: new Set(['e1'])});
+  assert.equal(cleaned.items[0].applied.grid.gapX, -80, 'negative column gaps survive normalization');
+  assert.equal(cleaned.items[0].applied.grid.gapY, -120, 'negative row gaps survive normalization');
+});
+
 (async () => {
   let passed = 0;
   for (const {id, fn} of tests) {
