@@ -601,6 +601,92 @@ test('workbench.sample-grid-gap-apply-supports-negative-overlap', async () => {
     'a negative row gap overlaps the next row onto the previous one');
 });
 
+test('workbench.layout-keeps-tuned-grid-across-group-and-tab-switch', async () => {
+  // Reported: after the sample grid's row/col spacing was tuned, switching
+  // groups/samples (or leaving and returning to the 组图 tab) came back in
+  // template mode, and re-entering 全部样品 replaced the tuned grid and spacing
+  // with an automatic arrangement — "not the arranged row spacing any more".
+  const h = blankHarness({ids: ['s1', 's2', 's3', 's4', 's5', 's6']});
+  await h.setup(); h.app.useRealDrawer(); h.doc.createElementNS ||= (_n, t) => h.doc.createElement(t);
+  const WS = h.app.workspace, state = h.app.state;
+  state.ui.drawer = 'layout'; await h.app.renderDrawer(); await h.settle();
+  const drawer = () => h.element('drawer-content');
+  drawer().querySelector('.layout-mode-samples').click(); await h.settle();
+  const inspector = drawer().querySelector('.layout-inspector');
+  inspector.querySelector('[data-inspector-tab="arrange"]').click();
+  const rows = inspector.querySelector('.layout-grid-rows');
+  rows.value = '3'; await h.fire(rows, 'input');
+  inspector.querySelector('.layout-grid-apply').click(); await h.settle();
+  const gapY = inspector.querySelector('.layout-grid-gap-y'), gapX = inspector.querySelector('.layout-grid-gap-x');
+  gapY.value = '-50'; await h.fire(gapY, 'input');
+  gapX.value = '-40'; await h.fire(gapX, 'input');
+  inspector.querySelector('.layout-grid-gap-apply').click(); await h.settle();
+  const tuned = () => state.layouts.items.find(l => l.groupId === state.workspace.groups[0].id).applied;
+  assert.deepEqual([tuned().grid.rows, tuned().grid.cols, tuned().grid.gapX, tuned().grid.gapY], [3, 2, -40, -50]);
+  const positions = tuned().blocks.map(block => [block.x, block.y, block.w, block.h]);
+  assert.equal(drawer().querySelectorAll('.layout-block').length, 6);
+
+  // Copy a sample into a second group and switch to it, then back.
+  const copy = WS.duplicateEntry(state, h.meta, 's6');
+  await h.ready();
+  const row = id => h.element('sample-list').querySelector(`.sample-row[data-sample="${id}"]`);
+  await h.fire(row(copy.id), 'click');
+  await h.ready();
+  assert.equal(state.ui.drawer, 'layout', 'switching to another group keeps the 组图 tab open');
+  await h.fire(row('s1'), 'click');
+  await h.ready();
+  assert.equal(state.ui.drawer, 'layout', 'switching back keeps the 组图 tab open');
+  assert.equal(drawer().querySelectorAll('.layout-block').length, 6,
+    'the tuned 全部样品 grid is shown again, not the template');
+  assert.equal(drawer().querySelector('.layout-mode-samples').getAttribute('aria-pressed'), 'true');
+  assert.equal(drawer().querySelector('.layout-mode-template').getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(tuned().blocks.map(block => [block.x, block.y, block.w, block.h]), positions,
+    'sample block positions survive the group switch');
+  assert.deepEqual([tuned().grid.rows, tuned().grid.cols, tuned().grid.gapX, tuned().grid.gapY], [3, 2, -40, -50],
+    'the tuned grid and spacing stay stored');
+
+  // Re-entering 全部样品 must keep the tuned grid instead of auto-arranging.
+  drawer().querySelector('.layout-mode-samples').click(); await h.settle();
+  assert.deepEqual([tuned().grid.rows, tuned().grid.cols, tuned().grid.gapX, tuned().grid.gapY], [3, 2, -40, -50],
+    'clicking 全部样品 again keeps the tuned rows x cols and spacing');
+  assert.deepEqual(tuned().blocks.map(block => [block.x, block.y, block.w, block.h]), positions,
+    'existing sample blocks keep their tuned positions');
+
+  // Leaving and returning to the result tab keeps the same view.
+  h.app.setTab('strategy'); await h.settle();
+  h.app.setTab('layout'); await h.settle();
+  assert.equal(drawer().querySelectorAll('.layout-block').length, 6);
+  assert.equal(drawer().querySelector('.layout-mode-samples').getAttribute('aria-pressed'), 'true');
+});
+
+test('workbench.layout-remembers-selected-layout-per-group', async () => {
+  const h = blankHarness({ids: ['s1', 's2']});
+  await h.setup(); h.app.useRealDrawer(); h.doc.createElementNS ||= (_n, t) => h.doc.createElement(t);
+  const WS = h.app.workspace, state = h.app.state;
+  const groupId = state.workspace.groups[0].id;
+  const page = {w: 800, h: 600, margin: 20, background: 'white', grid: 10, snap: true};
+  const options = {connectors: {on: true, style: 'curve', width: 1, arrow: false}, letters: {size: 18, color: '#25313c', bold: true}};
+  state.layouts = {version: 1, items: [
+    {id: 'layout-one', name: '组图 1', groupId, page, options, items: [], applied: null},
+    {id: 'layout-two', name: '组图 2', groupId, page, options, items: [], applied: null}
+  ]};
+  state.ui.layoutId = 'layout-two';
+  state.ui.drawer = 'layout'; await h.app.renderDrawer(); await h.settle();
+  assert.equal(state.ui.layoutId, 'layout-two');
+
+  const copy = WS.duplicateEntry(state, h.meta, 's2');
+  await h.ready();
+  const row = id => h.element('sample-list').querySelector(`.sample-row[data-sample="${id}"]`);
+  await h.fire(row(copy.id), 'click');
+  await h.ready();
+  assert.notEqual(state.ui.layoutId, 'layout-two', 'the other group selects its own layout');
+  await h.fire(row('s1'), 'click');
+  await h.ready();
+  assert.equal(state.ui.layoutId, 'layout-two',
+    'coming back to the group restores the layout that was selected there');
+  assert.ok(h.element('drawer-content').querySelector('.layout-layout-select'), 'the layout picker is still mounted');
+});
+
 test('workbench.shift-drag-locks-movement-to-one-axis', async () => {
   const h = blankHarness({ids: ['s1']});
   await h.setup();

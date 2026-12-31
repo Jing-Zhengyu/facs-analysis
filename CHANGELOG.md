@@ -1,3 +1,7 @@
+# facs-analysis 1.37.2
+
+修复切换分组或样本、或离开再回到「组图」标签后，已经调好的「全部样品」样品排列与行距／列距看起来消失：切换分组时保留「组图」标签与各分组自己的视图模式，选中的组图（`ui.layoutByGroup`）和模板／全部样品模式（`ui.layoutViewByGroup`）按分组记忆；再次进入「全部样品」沿用已保存的 `applied.grid` 行×列与行距／列距，不再被自动行列覆盖；工具栏模式按钮的 `aria-pressed` 重建后正确高亮。见[1.37.2验证](references/workbench1372-layout-state-validation.md)。
+
 # facs-analysis 1.37.1
 
 组图「全部样品」的样品网格中，行距与列距支持负值（每行/列间距最低 -4000 px，负值让相邻行、列样品块重叠，几何上最多重叠到刚好完全叠放），并在间距旁新增独立的「应用」按钮：只按当前行列重排样品块位置、不改变行数×列数；行×列的「应用」仍会用当前间距重排。负值间距随 `applied.grid` 保存、撤销与另存 HTML 恢复。见[1.37.1验证](references/workbench1371-layout-gap-validation.md)。

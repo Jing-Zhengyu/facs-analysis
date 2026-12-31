@@ -49,9 +49,26 @@
     const layouts = () => state().layouts || model.emptyLayouts();
     const groupId = () => options.activeGroupId();
     const groupLayouts = () => (layouts().items || []).filter(layout => layout.groupId === groupId());
+    // Every group remembers which layout was selected last (and which view mode
+    // it was in). A single global ui.layoutId used to be overwritten as soon as
+    // another group mounted its 组图 tab, so coming back showed 组图 1 instead of
+    // the layout the user had arranged. Legacy files/drafts keep ui.layoutId as
+    // the fallback for the active group.
+    const selectedLayoutId = () => {
+      const ui = state().ui || {}, map = ui.layoutByGroup;
+      const saved = map && typeof map === 'object' ? map[groupId()] : null;
+      return typeof saved === 'string' && saved ? saved : (typeof ui.layoutId === 'string' ? ui.layoutId : null);
+    };
+    function rememberSelectedLayout(id) {
+      const ui = state().ui || (state().ui = {});
+      const map = ui.layoutByGroup && typeof ui.layoutByGroup === 'object' && !Array.isArray(ui.layoutByGroup) ? {...ui.layoutByGroup} : {};
+      if (id) map[groupId()] = id; else delete map[groupId()];
+      ui.layoutByGroup = map;
+      ui.layoutId = id || null;
+    }
     const currentLayout = () => {
       const list = groupLayouts();
-      const wanted = state().ui?.layoutId;
+      const wanted = selectedLayoutId();
       return list.find(layout => layout.id === wanted) || list[0] || null;
     };
 
@@ -156,9 +173,17 @@
       applyZoom();
     }
 
+    function rememberViewMode(mode) {
+      const ui = state().ui || (state().ui = {});
+      const value = mode === 'samples' && hasApplied() ? 'samples' : 'template';
+      const map = ui.layoutViewByGroup && typeof ui.layoutViewByGroup === 'object' && !Array.isArray(ui.layoutViewByGroup) ? {...ui.layoutViewByGroup} : {};
+      map[groupId()] = value;
+      ui.layoutViewByGroup = map;
+      ui.layoutViewMode = value;
+      return value;
+    }
     function setViewMode(mode) {
-      state().ui ||= {};
-      state().ui.layoutViewMode = mode === 'samples' && hasApplied() ? 'samples' : 'template';
+      rememberViewMode(mode);
       options.persist?.();
       selection.clear();
       paint();
@@ -204,8 +229,11 @@
       // 全部样品 is always available: switching to it applies the current
       // template look to every sample on demand.
       if (samples) { samples.disabled = false; samples.removeAttribute('aria-disabled'); }
-      bar.querySelector('.layout-mode-template')?.toggleAttribute('aria-pressed', mode === 'template');
-      samples?.toggleAttribute('aria-pressed', mode === 'samples');
+      // setAttribute (not toggleAttribute): the initial markup carries
+      // aria-pressed="true"/"false", and toggleAttribute(name, true) keeps that
+      // stale value, so after a remount 模板 stayed highlighted in samples mode.
+      bar.querySelector('.layout-mode-template')?.setAttribute('aria-pressed', String(mode === 'template'));
+      samples?.setAttribute('aria-pressed', String(mode === 'samples'));
       bar.querySelector('.layout-fit-content')?.toggleAttribute('hidden', mode !== 'template');
       const status = bar.querySelector('.layout-toolbar-status');
       if (status) status.textContent = panTool
@@ -609,7 +637,12 @@
 
     // ----------------------------------------------------------------- paint
     function hasApplied(layout = currentLayout()) { return Boolean(layout?.applied?.blocks?.length); }
-    function viewMode() { return state().ui?.layoutViewMode === 'samples' && hasApplied() ? 'samples' : 'template'; }
+    function viewMode() {
+      const ui = state().ui || {}, map = ui.layoutViewByGroup;
+      const saved = map && typeof map === 'object' && !Array.isArray(map) ? map[groupId()] : undefined;
+      const mode = saved === 'samples' || saved === 'template' ? saved : ui.layoutViewMode;
+      return mode === 'samples' && hasApplied() ? 'samples' : 'template';
+    }
 
     function paint() {
       if (disposed || !content) return;
@@ -1443,7 +1476,7 @@
       header.appendChild(head);
       panel.appendChild(header);
       head.querySelector('.layout-layout-select').onchange = event => {
-        state().ui.layoutId = event.target.value; options.commit(options.snapshot(), '切换组图'); paint();
+        rememberSelectedLayout(event.target.value); options.commit(options.snapshot(), '切换组图'); paint();
       };
       head.querySelector('.layout-new').onclick = newLayout;
       head.querySelector('.layout-rename').onclick = renameLayout;
@@ -1940,7 +1973,7 @@
       const next = model.clone(layouts());
       next.items.push(made.layout);
       options.setLayouts(next);
-      state().ui.layoutId = made.layout.id;
+      rememberSelectedLayout(made.layout.id);
       options.commit(options.snapshot(), made.unresolved.length
         ? `已套用模板；${made.unresolved.length} 个门未找到，显示为占位`
         : '已套用模板');
@@ -2394,10 +2427,23 @@
       if (!entries.length) { notify('当前分组没有样品'); return; }
       const before = options.snapshot();
       const existing = new Map((layout.applied?.blocks || []).map(block => [block.entryId, block]));
-      const aspect = layout.page.w / layout.page.h;
-      const columns = Math.max(1, Math.min(6, Math.round(Math.sqrt(entries.length * aspect)) || 1));
-      const rows = Math.ceil(entries.length / columns);
       const gaps = gridGaps(layout);
+      const saved = layout.applied?.grid;
+      // Re-entering 全部样品 (or adding samples to an applied grid) keeps the
+      // rows x cols the user tuned; only a layout with no grid yet falls back to
+      // the automatic arrangement. Otherwise switching groups/tabs and coming
+      // back silently replaced the adjusted spacing with an auto grid.
+      const keepGrid = Boolean(saved && layout.applied?.blocks?.length
+        && Number.isFinite(saved.cols) && saved.cols >= 1 && Number.isFinite(saved.rows) && saved.rows >= 1);
+      let columns, rows;
+      if (keepGrid) {
+        columns = Math.max(1, Math.min(entries.length, Math.round(saved.cols)));
+        rows = Math.min(entries.length, Math.max(Math.round(saved.rows), Math.ceil(entries.length / columns)));
+      } else {
+        const aspect = layout.page.w / layout.page.h;
+        columns = Math.max(1, Math.min(6, Math.round(Math.sqrt(entries.length * aspect)) || 1));
+        rows = Math.ceil(entries.length / columns);
+      }
       const g = gridGeometry(layout, rows, columns, gaps.gapX, gaps.gapY);
       const blocks = entries.map((entry, index) => {
         const previous = existing.get(entry.id);
@@ -2420,7 +2466,7 @@
     function clearApplied(layout) {
       const next = model.clone(layout);
       next.applied = null;
-      if (viewMode() === 'samples') { state().ui.layoutViewMode = 'template'; options.persist?.(); }
+      if (viewMode() === 'samples') { rememberViewMode('template'); options.persist?.(); }
       writeLayout(next, '清除样品排列');
       paint();
     }
@@ -2428,10 +2474,10 @@
     // ------------------------------------------------------------- layouts
     function ensureLayoutForActiveGroup() {
       const list = groupLayouts();
-      const wanted = state().ui?.layoutId;
+      const wanted = selectedLayoutId();
       const existing = list.find(layout => layout.id === wanted) || list[0];
       if (existing) {
-        state().ui.layoutId = existing.id;
+        rememberSelectedLayout(existing.id);
         return {layout: existing, created: false};
       }
       const before = options.snapshot();
@@ -2440,7 +2486,7 @@
       const next = model.clone(layouts());
       next.items.push(layout);
       options.setLayouts(next);
-      state().ui.layoutId = layout.id;
+      rememberSelectedLayout(layout.id);
       options.commit(before, '自动新建组图');
       return {layout, created: true};
     }
@@ -2451,7 +2497,7 @@
       const next = model.clone(layouts());
       next.items.push(layout);
       options.setLayouts(next);
-      state().ui.layoutId = layout.id;
+      rememberSelectedLayout(layout.id);
       options.commit(options.snapshot(), '新建组图');
       paint();
     }
@@ -2472,7 +2518,7 @@
       const next = model.clone(layouts());
       next.items = next.items.filter(item => item.id !== layout.id);
       commitLayouts(next, '删除组图');
-      state().ui.layoutId = null;
+      rememberSelectedLayout(null);
       paint();
     }
 
