@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <a href="assets/workbench.html"><strong>下载工作台</strong></a> ·
+  <a href="https://github.com/Jing-Zhengyu/facs-analysis/releases/download/v1.40.1/FlowLens-1.40.1.html"><strong>下载空白工作台</strong></a> ·
   <a href="#第一次使用">快速上手</a> ·
-  <a href="#命令行">Python 命令行</a> ·
-  <a href="CHANGELOG.md">v1.40.1</a>
+  <a href="#命令行">命令行</a> ·
+  <a href="https://github.com/Jing-Zhengyu/facs-analysis/releases/tag/v1.40.1">v1.40.1</a>
 </p>
 
 <picture>
@@ -23,12 +23,14 @@
 
 ## 第一次使用
 
-1. **下载 [workbench.html](assets/workbench.html)**。在 GitHub 文件页右上角点击 **Download raw file**。即使页面提示文件过大、无法预览，也可以下载。保留 `.html` 后缀，用新版桌面浏览器打开即可离线使用，无需安装 Python。
+1. **[下载空白工作台](https://github.com/Jing-Zhengyu/facs-analysis/releases/download/v1.40.1/FlowLens-1.40.1.html)**（HTML，约 2.2 MB）。用桌面浏览器打开下载的 `FlowLens-1.40.1.html`，即可离线使用。文件不含样本，无需安装 Python。
 2. **导入样本**。点击「导入 FCS」选择一个或多个文件，或点击「选择文件夹」整批导入。也可以直接拖到页面上。确认前能预览样本名、填写新分组名称、勾选要保留的通道。
 3. **同屏比较**。在「布局」中选好图数，点击「按样本填图」。选中一个图位，点击「固定参考」，翻页时就能一直看到它。双击图位放大，按 <kbd>Esc</kbd> 返回。
 4. **保存进度**。点击「保存」或按 <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>S</kbd>，浏览器会下载一个 HTML 副本。下次直接打开这个副本继续编辑，原始 FCS 文件保持不变。
 
 按 <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> 可搜索操作。建议使用宽度至少为 1320 像素的桌面窗口，方便同时查看两侧面板和画布。
+
+如果下载没有开始，可打开[仓库中的空白文件](assets/workbench.html)，点击右上角的 **Download raw file**。
 
 <details>
 <summary><strong>展开查看导入预览和 25 图概览</strong></summary>
@@ -136,6 +138,6 @@ python -I -B scripts/facs.py workspace-analyze --workspace workspace.json --fcs-
 - 补偿和显示变换分别设置。工作台不提供光谱解混。
 - UMAP、聚类和统计检验用于探索性分析。复制同一份样本不会增加独立重复数。
 
-[工作台参考](references/html-workbench.md) · [方案格式](references/analysis-plan.md) · [示例方案](examples/) · [Agent 使用说明](SKILL.md) · [参与贡献](CONTRIBUTING.md)
+[更新记录](CHANGELOG.md) · [工作台参考](references/html-workbench.md) · [方案格式](references/analysis-plan.md) · [示例方案](examples/) · [Agent 使用说明](SKILL.md) · [参与贡献](CONTRIBUTING.md)
 
 **许可证** · [MITNC-1.0 — MIT + NO CLAUDE](LICENSE)。本项目公开源代码，使用和再分发须遵守许可证第 1 节的保留要求及第 2 节的排除条款。

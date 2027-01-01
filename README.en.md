@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <a href="assets/workbench.html"><strong>Offline HTML</strong></a> ·
+  <a href="https://github.com/Jing-Zhengyu/facs-analysis/releases/download/v1.40.1/FlowLens-1.40.1.html"><strong>Download HTML</strong></a> ·
   <a href="#first-session">Quick start</a> ·
-  <a href="#command-line">Python CLI</a> ·
-  <a href="CHANGELOG.md">v1.40.1</a>
+  <a href="#command-line">CLI</a> ·
+  <a href="https://github.com/Jing-Zhengyu/facs-analysis/releases/tag/v1.40.1">v1.40.1</a>
 </p>
 
 <picture>
@@ -23,12 +23,14 @@
 
 ## First session
 
-1. **Download [workbench.html](assets/workbench.html).** On the GitHub file page, click **Download raw file** in the upper right. GitHub may say the file is too large to display. Keep the `.html` extension and open the download in a current desktop browser. No Python setup or internet connection is needed after download.
+1. **[Download the blank workbench](https://github.com/Jing-Zhengyu/facs-analysis/releases/download/v1.40.1/FlowLens-1.40.1.html)** (HTML, 2.2 MB). Open `FlowLens-1.40.1.html` in a desktop browser. The file contains no samples and works offline without Python.
 2. **Bring in your files.** Click **导入 FCS** for individual files or **选择文件夹** for a folder. You can also drop either onto the page. Preview sample names, set a group name and check the selected channels before confirming.
 3. **Compare samples.** Pick a layout under **布局**, then click **按样本填图** to fill the board in sample-list order. Select a panel and click **固定参考** to keep it in view. Double-click a panel to enlarge it and press <kbd>Esc</kbd> to return.
 4. **Keep your work.** Click **保存** or press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>S</kbd>. Open the downloaded HTML copy to resume editing. The original FCS files stay unchanged.
 
 The workbench interface is in Simplified Chinese. Use <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> for quick actions. A desktop window at least 1320 pixels wide fits the full workspace.
+
+If the download does not start, open [workbench.html in the repository](assets/workbench.html) and click **Download raw file**.
 
 <details>
 <summary><strong>See the import preview and the 25-panel board</strong></summary>
@@ -136,6 +138,6 @@ Check `failures.json` before using `summary.csv` and `statistics.csv`. The run a
 - Compensation and display transforms are separate controls. Spectral unmixing is outside the scope of this project.
 - UMAP, clustering and statistical tests are exploratory. Copies of the same sample do not add independent replicates.
 
-[Workbench reference](references/html-workbench.md) · [Plan format](references/analysis-plan.md) · [Example plans](examples/) · [Agent instructions](SKILL.md) · [Contributing](CONTRIBUTING.md)
+[Changelog](CHANGELOG.md) · [Workbench reference](references/html-workbench.md) · [Plan format](references/analysis-plan.md) · [Example plans](examples/) · [Agent instructions](SKILL.md) · [Contributing](CONTRIBUTING.md)
 
 **License** · [MITNC-1.0 — MIT + NO CLAUDE](LICENSE). This source-available license includes redistribution requirements in Section 1 and exclusions in Section 2.
