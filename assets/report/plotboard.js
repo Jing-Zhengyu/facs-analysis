@@ -993,6 +993,70 @@
       canvas.setAttribute('aria-label','图 '+(row.index+1)+'：'+describeConfig(row.panel.config)+'，单击激活并编辑');
       return canvas;
     }
+    function sampleControls(panel,index) {
+      const samples = el('div','board-panel-samples board-sample-controls'), choices = choicesFor(panel.config);
+      const groupChoices = choices.filter(choice => choice.groupId === panel.config?.groupId);
+      let parentConfig = null, parentReason = '';
+      if (panel.config && typeof opts.getParentConfig === 'function') {
+        try { parentConfig = opts.getParentConfig(validateConfig(panel.config), panel); }
+        catch (error) { parentReason = text(error); }
+      }
+      const up = button('level-up','↑',!parentConfig);
+      up.className += ' level-up';
+      up.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 16V5M4.5 10.5 10 5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      up.setAttribute('aria-label','返回上一层级');
+      up.title = parentConfig ? '返回上一层级' : parentReason || '已在最顶层';
+      const position = groupChoices.findIndex(choice => choice.entryId === panel.config?.entryId);
+      const previous = button('sample-prev','‹',position < 0 || groupChoices.length < 2);
+      previous.className += ' sample-step';
+      previous.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      previous.setAttribute('aria-label','上一个组内样本');
+      const next = button('sample-next','›',position < 0 || groupChoices.length < 2);
+      next.className += ' sample-step';
+      next.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      next.setAttribute('aria-label','下一个组内样本');
+      if (position >= 0 && groupChoices.length > 1) {
+        const count = el('span','board-panel-sample-count board-sample-position',(position + 1) + '/' + groupChoices.length);
+        samples.append(previous,count,next);
+      }
+      if (choices.length || panel.config && typeof opts.getSampleChoices==='function' && panel.config.kind!=='umap') {
+        const label = choice => { const text=String(choice.label), at=text.indexOf(' / '); return at<0?text:text.slice(at+3); };
+        const select = el('select','board-panel-sample-select');
+        select.setAttribute('data-board-action','sample-select'); select.setAttribute('aria-label','选择图 '+(index+1)+' 的样本');
+        for (const choice of choices) {
+          const option = el('option','',label(choice)); option.value = choice.entryId;
+          option.setAttribute('data-group-id',choice.groupId); select.append(option);
+        }
+        // Do not silently display the first choice when the current entry moved.
+        if (panel.config && !choices.some(choice => choice.entryId === panel.config.entryId)) {
+          const missing = el('option','',opts.isFiltering?.()?'当前样本不在筛选结果中':'当前样本已失效'); missing.value = panel.config?.entryId || ''; missing.disabled = true;
+          select.append(missing);
+        }
+        select.value = panel.config?.entryId || choices[0]?.entryId || '';
+        select.disabled=!choices.length;
+        samples.append(select);
+      }
+      samples.append(up);
+      const syncOn = typeof opts.getSyncSampleSwitch === 'function' && opts.getSyncSampleSwitch();
+      if (syncOn && panel.config) {
+        const visible=board().panels.slice(0,layoutSpec(board().layout).count).filter(value=>value.config);
+        const key=value=>value.config.groupId+''+value.config.entryId,keys=[...new Set(visible.map(key))],tone=keys.indexOf(key(panel));
+        if(tone>=0){const tones=['#2f7fb8','#3f9668','#b57a1f','#7b5bb0','#b0476f','#3a8f9c'];samples.style?.setProperty?.('--sync-tone',tones[tone%tones.length]);}
+        samples.className += ' sync-sample';
+      }
+      return samples;
+    }
+    function refreshSampleMenus() {
+      if (destroyed || initializing) return;
+      for (const row of rows.values()) {
+        const old=row.card.querySelector('.board-panel-samples');
+        if (!old || !row.panel.config) continue;
+        const focused=old.contains(doc.activeElement) ? doc.activeElement.getAttribute('data-board-action') : null;
+        const fresh=sampleControls(row.panel,row.index);
+        old.replaceWith(fresh);
+        if(focused)fresh.querySelector('[data-board-action="'+focused+'"]')?.focus?.({preventScroll:true});
+      }
+    }
     function makeRow(panel, index, active, multi) {
       const card = el('section', 'board-slot board-panel'), body = el('div','board-panel-body');
       card.setAttribute('data-panel-id',panel.id); card.setAttribute('data-panel-index',String(index));
@@ -1044,55 +1108,7 @@
       }
       const badge = el('span','board-panel-active-label',active && multi ? '活动' : ''); badge.hidden = !active || !multi;
       badge.setAttribute('data-panel-active-label','');
-      const samples = el('div','board-panel-samples board-sample-controls'), choices = choicesFor(panel.config);
-      const groupChoices = choices.filter(choice => choice.groupId === panel.config?.groupId);
-      let parentConfig = null, parentReason = '';
-      if (panel.config && typeof opts.getParentConfig === 'function') {
-        try { parentConfig = opts.getParentConfig(validateConfig(panel.config), panel); }
-        catch (error) { parentReason = text(error); }
-      }
-      const up = button('level-up','↑',!parentConfig);
-      up.className += ' level-up';
-      up.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 16V5M4.5 10.5 10 5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      up.setAttribute('aria-label','返回上一层级');
-      up.title = parentConfig ? '返回上一层级' : parentReason || '已在最顶层';
-      const position = groupChoices.findIndex(choice => choice.entryId === panel.config?.entryId);
-      const previous = button('sample-prev','‹',position < 0 || groupChoices.length < 2);
-      previous.className += ' sample-step';
-      previous.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      previous.setAttribute('aria-label','上一个组内样本');
-      const next = button('sample-next','›',position < 0 || groupChoices.length < 2);
-      next.className += ' sample-step';
-      next.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      next.setAttribute('aria-label','下一个组内样本');
-      if (position >= 0 && groupChoices.length > 1) {
-        const count = el('span','board-panel-sample-count board-sample-position',(position + 1) + '/' + groupChoices.length);
-        samples.append(previous,count,next);
-      }
-      if (choices.length) {
-        const label = choice => { const text=String(choice.label), at=text.indexOf(' / '); return at<0?text:text.slice(at+3); };
-        const select = el('select','board-panel-sample-select');
-        select.setAttribute('data-board-action','sample-select'); select.setAttribute('aria-label','选择此面板的样本');
-        for (const choice of choices) {
-          const option = el('option','',label(choice)); option.value = choice.entryId;
-          option.setAttribute('data-group-id',choice.groupId); select.append(option);
-        }
-        // Do not silently display the first choice when the current entry moved.
-        if (panel.config && !choices.some(choice => choice.entryId === panel.config.entryId)) {
-          const missing = el('option','','当前样本已失效'); missing.value = panel.config?.entryId || ''; missing.disabled = true;
-          select.append(missing);
-        }
-        select.value = panel.config?.entryId || choices[0]?.entryId || '';
-        samples.append(select);
-      }
-      samples.append(up);
-      const syncOn = typeof opts.getSyncSampleSwitch === 'function' && opts.getSyncSampleSwitch();
-      if (syncOn && panel.config) {
-        const visible=board().panels.slice(0,layoutSpec(board().layout).count).filter(value=>value.config);
-        const key=value=>value.config.groupId+''+value.config.entryId,keys=[...new Set(visible.map(key))],tone=keys.indexOf(key(panel));
-        if(tone>=0){const tones=['#2f7fb8','#3f9668','#b57a1f','#7b5bb0','#b0476f','#3a8f9c'];samples.style?.setProperty?.('--sync-tone',tones[tone%tones.length]);}
-        samples.className += ' sync-sample';
-      }
+      const samples = sampleControls(panel,index);
       const handle = button('handle','⠿',!panel.config); handle.draggable = !!panel.config;
       handle.setAttribute('data-board-handle',panel.id); handle.setAttribute('aria-label','拖动图 '+(index+1)+' 排序；Alt 加左右方向键交换');
       const menu = el('details','board-panel-menu'), summary = el('summary','','⋯');
@@ -1157,7 +1173,7 @@
         && typeof host.insertBefore==='function';
       if(!canKeep)mainPanel.remove();
       const paintVersion=opts.getPaintVersion?.()??0;
-      const baseKey=(panel,i,active)=>JSON.stringify([panel.config,panel.ui,i,active,spec.count]);
+      const baseKey=(panel,i,active)=>JSON.stringify([panel.config,panel.ui,i,active,spec.count,opts.compactTitles?.()]);
       const paintKey=(panel,i,active)=>JSON.stringify([panel.config,panel.ui,i,active,spec.count,paintVersion]);
       for(let i=0;i<visiblePanels.length;i++) {
         const panel=visiblePanels[i], active=panel.id===next.activePanelId, key=paintKey(panel,i,active), base=baseKey(panel,i,active);
@@ -1189,6 +1205,9 @@
           } else { row=makeRow(panel,i,active,spec.count>1); row.paintKey=key; }
           row.baseKey=base;
         }
+        if(opts.isPinned?.(panel)&&spec.count>1)row.card.setAttribute('data-reference','true');
+        else row.card.removeAttribute?.('data-reference');
+        row.card.tabIndex=active?0:-1;
         rows.set(panel.id,row);cards.push(row.card);if(row.canvas&&(!reused||row.quietRepaint))painting.push(row);
       }
       if(canKeep) {
@@ -1335,6 +1354,21 @@
         } else visibleActive(next);
       });});
     }
+    // Fill one visible page as a single undoable transaction. The active editor
+    // is captured first and no hidden panel or pinned reference is rewritten.
+    function fillPage(configs, referenceId, panelUI) {
+      return mutate('fill-page',next=>{
+        const visible=next.panels.slice(0,layoutSpec(next.layout).count);
+        const targets=visible.filter(p=>p.id!==referenceId);
+        if(!Array.isArray(configs)||!configs.length||configs.length>targets.length)fail('没有可用的目标图位');
+        const entries=configs.map(cfg=>{const copy=validateConfig(cfg);check(copy);return copy;});
+        const pinned=visible.find(p=>p.id===referenceId);
+        if(referenceId&&(!pinned?.config||pinned.config.groupId!==entries[0].groupId))fail('参考图已失效');
+        if(entries.some(c=>c.groupId!==entries[0].groupId))fail('仅可填入同组样本');
+        targets.forEach((p,i)=>{p.config=entries[i]||null;p.ui=normalizePanelUI(p.config?panelUI:undefined);});
+        next.activePanelId=targets[0].id;
+      },true);
+    }
     function dropPanel(ref,config,ui,options={}) {
       return caught(()=>{
         const clean=validateConfig(config), local=normalizePanelUI(ui);check(clean);
@@ -1459,7 +1493,7 @@
         const choice=sampleChoice(source.config,direction,entryId);
         if(!choice)return false;
         if(choice.groupId!==source.config.groupId)fail('synchronized sample switching cannot cross groups');
-        const matching=saved.panels.slice(0,layoutSpec(saved.layout).count).filter(panel=>panel.config
+        const matching=saved.panels.slice(0,layoutSpec(saved.layout).count).filter(panel=>panel.config&&!opts.isPinned?.(panel)
           &&panel.config.groupId===source.config.groupId&&panel.config.entryId===source.config.entryId);
         if(typeof opts.onSampleSelect!=='function')fail('synchronized sample switching requires pure onSampleSelect callbacks');
         const precheck=panel=>{
@@ -1506,6 +1540,7 @@
     function sampleChange(ref,direction,entryId) {
       return caught(()=>{
         initialize(); const initial=board(), index=panelIndex(initial,ref), id=initial.panels[index].id;
+        if(layoutSpec(initial.layout).count>1&&opts.isPinned?.(initial.panels[index]))fail('参考样本已固定。请先取消固定或切换其他图位。');
         if(initial.panels[index].config?.kind==='umap'&&!sharedRun(initial.panels[index].config))fail('legacy UMAP run has fixed source identity');
         if(layoutSpec(initial.layout).count>1&&typeof opts.getSyncSampleSwitch==='function'&&opts.getSyncSampleSwitch()) {
           if(index>=layoutSpec(initial.layout).count)fail('panel is hidden by the current layout');
@@ -1750,7 +1785,7 @@
       parking.remove();
     }
     return {render,setLayout,drop,clear,swap,addCurrent,canAddCurrent,destroy,syncActive,activePanel,activatePanel,isMulti,
-      dropPanel,clearPanel,clearPanels,swapPanels:swapPanelPositions,stepSample,selectSample,emptySubpanelIds,canEnterEmpty,enterIntoEmpty};
+      refreshSampleMenus,fillPage,dropPanel,clearPanel,clearPanels,swapPanels:swapPanelPositions,stepSample,selectSample,emptySubpanelIds,canEnterEmpty,enterIntoEmpty};
   }
 
   const api = {layoutSpec, normalizeBoard, normalizePanelUI, setPanel, swapPanels, setSlot, swapSlots, validateConfig, createController, create:createController};

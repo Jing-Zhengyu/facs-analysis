@@ -733,7 +733,7 @@ test('groups.switch-keeps-layout-and-focuses-first-subplot',async()=>{
   assert.equal(h.app.state.ui.plotBoard.layout,'twenty','The board layout survives a group switch');
   assert.equal(h.app.board.activePanel().id,'panel-1','The first subplot becomes active');
 });
-test('groups.switching-resets-the-board-and-drawer',async()=>{ const {h}=await fixtures(),original=activeGroup(h),copy=h.app.workspace.duplicateEntry(h.app.state,h.meta,'s2');
+test('groups.switching-restores-board-and-keeps-tab',async()=>{ const {h}=await fixtures(),original=activeGroup(h),copy=h.app.workspace.duplicateEntry(h.app.state,h.meta,'s2');
  h.app.workspace.activate(h.app.state,h.meta,copy.id);await h.ready();
  h.app.state.ui.plotBoard=h.host.FacsPlotBoard.normalizeBoard({layout:'quad',panels:[{id:'panel-1',config:configFor(h,{entryId:copy.id})},{id:'panel-2',config:configFor(h,{entryId:copy.id})}]});
  h.app.state.ui.drawer='batch';
@@ -742,7 +742,7 @@ test('groups.switching-resets-the-board-and-drawer',async()=>{ const {h}=await f
  assert.equal(activeGroup(h).id,original.id);
  assert.equal(h.app.state.ui.plotBoard.layout,'single','a group switch starts from a single board');
  assert.ok(!(h.app.state.ui.plotBoard.panels||[]).some(panel=>panel.config&&panel.config.groupId===copy.groupId),'the previous group panels do not survive');
- assert.equal(h.app.state.ui.drawer,'strategy');
+ assert.equal(h.app.state.ui.drawer,'batch','group switch keeps the current workspace task');
 });
 test('panel.empty-refresh-keeps-the-panel-empty',async()=>{
   const {h}=await fixtures(),cfg=configFor(h),controller=await configurePanels(h,[cfg,{...cfg,gate:'A'}]);

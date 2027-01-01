@@ -246,6 +246,7 @@
       if (g.recovery !== undefined && typeof g.recovery !== 'boolean') fail('group.recovery must be boolean');
       if (g.blank !== undefined && typeof g.blank !== 'boolean') fail('group.blank must be boolean');
       if (g.gatesApplyToAll !== undefined && typeof g.gatesApplyToAll !== 'boolean') fail('group.gatesApplyToAll must be boolean');
+      if (g.compensationApplyToAll !== undefined && typeof g.compensationApplyToAll !== 'boolean') fail('group.compensationApplyToAll must be boolean');
       checkPlan(g.plan); view(g.view);
       groups.set(g.id, g);
     }
@@ -296,17 +297,81 @@
   }
   // Older reports stored a workspace-wide default. Explicit group preferences
   // take precedence so switching one group never changes another group's gates.
+  // Legacy entry plans were independent in both dimensions. Keep that default
+  // until an explicit group preference is recorded. A mixed workspace still
+  // materializes full plans, so old v2 readers can reproduce every entry.
+  function scopes(state, group = activeGroup(state)) {
+    const gates = (group?.gatesApplyToAll ?? state.ui?.gatesApplyToAll) !== false;
+    return {gates, compensation: group?.compensationApplyToAll ?? gates};
+  }
   function usesEntryPlans(state, group = activeGroup(state)) {
-    return (group?.gatesApplyToAll ?? state.ui?.gatesApplyToAll) === false;
+    const mode = scopes(state, group);
+    return !mode.gates || !mode.compensation;
+  }
+  function withCompensation(base, donor) {
+    const next = {...base};
+    for (const key of ['data_state','compensation']) {
+      if (own(donor,key)) next[key] = donor[key]; else delete next[key];
+    }
+    return next;
   }
   function effectivePlan(state, group, entry) {
-    return (usesEntryPlans(state, group) && entry?.plan) || group?.plan || state.plan;
+    const base = group?.plan || state.plan;
+    if (!entry?.plan || !group) return base;
+    const mode = scopes(state,group);
+    if (mode.gates === mode.compensation) return mode.gates ? base : entry.plan;
+    return mode.gates ? withCompensation(base,entry.plan) : withCompensation(entry.plan,base);
   }
   function entryPlan(state, group, entry) {
-    if (!usesEntryPlans(state, group) || !group) return group ? group.plan : state.plan;
-    if (!entry) return group.plan;
-    if (entry.plan === undefined) { entry.plan = clone(group.plan); checkPlan(entry.plan); }
+    if (!usesEntryPlans(state, group) || !group || !entry) return group ? group.plan : state.plan;
+    const plan = effectivePlan(state, group, entry);
+    if (entry.plan !== plan) { entry.plan = clone(plan); checkPlan(entry.plan); }
     return entry.plan;
+  }
+  // Preview a scope transition, including a one-time compensation copy. Do
+  // not mutate live state before confirmation and all validation requests.
+  function scopeProposal(state, kind, shared, once = false) {
+    if (!['gates','compensation'].includes(kind) || typeof shared !== 'boolean' ||
+        (once && kind !== 'compensation')) fail('invalid scope change');
+    const group = activeGroup(state), mode = scopes(state,group), active = requireEntry(state,state.ui.sampleId);
+    if (!group || group.id !== active.groupId) fail('活动分组已更改');
+    const nextMode = {...mode, [kind]: once ? mode[kind] : shared};
+    const copy = shared || once;
+    function update(plan) {
+      if (!copy) return clone(plan);
+      if (kind === 'gates') return clone(withCompensation(state.plan,plan));
+      return clone(withCompensation(plan,state.plan));
+    }
+    const items = state.workspace.entries.filter(e=>e.groupId===group.id).map(entry=>{
+      const prior = entry===active ? state.plan : effectivePlan(state,group,entry);
+      const plan = update(prior);
+      if (kind==='compensation' && copy && (prior.data_state || 'uncompensated') !== (plan.data_state || 'uncompensated')) {
+        fail('样本「'+entry.name+'」的数据补偿状态与当前样本不同，不能直接同步。请分别核对来源和输入状态。');
+      }
+      checkPlan(plan);
+      const differs = key => stable(plan[key]) !== stable(prior[key]);
+      return {id:entry.id, name:entry.name, sourceId:entry.sourceId, plan,
+        changed: stable(plan)!==stable(prior),
+        gates:differs('gates'), compensation:differs('compensation')||differs('data_state'),
+        transforms:differs('transforms'), other:['statistics','plots','panel','samples','seed'].some(differs)};
+    });
+    return {groupId:group.id, activeId:active.id, mode:nextMode, items,
+      groupPlan: once ? clone(group.plan) : update(group.plan)};
+  }
+  function applyScope(state, change) {
+    const group = activeGroup(state);
+    if (group.id !== change.groupId || state.ui.sampleId!==change.activeId) fail('活动样本已更改');
+    const entries = state.workspace.entries.filter(e=>e.groupId===group.id);
+    if (entries.length!==change.items.length || entries.some((e,i)=>e.id!==change.items[i].id || e.sourceId!==change.items[i].sourceId)) fail('样本列表已更改');
+    group.gatesApplyToAll = change.mode.gates;
+    group.compensationApplyToAll = change.mode.compensation;
+    group.plan = change.groupPlan;
+    const perEntry = usesEntryPlans(state,group);
+    for (const [i,entry] of entries.entries()) {
+      if (perEntry) entry.plan = change.items[i].plan;
+      else delete entry.plan;
+      if (entry.id===change.activeId) state.plan = perEntry ? entry.plan : group.plan;
+    }
   }
   // Live callers can accidentally supply the same plan or nested gate array to
   // multiple groups. Keep the active plan identity; detach only overlapping ones.
@@ -422,7 +487,21 @@
     // Per-sample gates belong to the active logical entry; otherwise the plan is
     // the group's own and every sample in it follows the same gate tree.
     const entry = usesEntryPlans(state, g) ? w.entries.find(x => x.id === state.ui?.sampleId) : null;
-    if (entry) entry.plan = state.plan; else g.plan = state.plan;
+    if (entry) {
+      entry.plan = state.plan;
+      const mode = scopes(state,g);
+      // Preserve the inactive dimension of the shared template and every
+      // existing entry. Clones prevent live drag previews leaking to siblings.
+      if (mode.gates !== mode.compensation) {
+        const base = mode.gates ? withCompensation(state.plan,g.plan) : withCompensation(g.plan,state.plan);
+        if (JSON.stringify(base) !== JSON.stringify(g.plan)) {
+          g.plan = clone(base);
+          for (const peer of w.entries) if (peer !== entry && peer.groupId === g.id && peer.plan) {
+            peer.plan = clone(effectivePlan(state,g,peer));
+          }
+        }
+      }
+    } else g.plan = state.plan;
     const branch = state.ui.subsetBranchId && state.subsetAnalyses?.items?.find(b => b.id === state.ui.subsetBranchId && b.groupId === g.id);
     if (branch) { checkPlan(branch.plan); branch.view = mergeBranchView(branch.view, savedView); }
     else g.view = savedView;
@@ -501,6 +580,13 @@
     if (typeof collapsed !== 'boolean') fail('collapsed must be boolean');
     const g = requireGroup(state, groupId); g.collapsed = collapsed; return g;
   }
+  function transferredPlan(state, source, target, entry) {
+    // Background imports can still be using the source template. Visiting an
+    // entry (which materializes entry.plan) must not change the transfer.
+    if (!usesEntryPlans(state,target) || !usesEntryPlans(state,source)) return undefined;
+    const plan = effectivePlan(state,source,entry);
+    return clone(effectivePlan(state,target,{plan}));
+  }
   function moveEntry(state, meta, entryId, targetGroupId) {
     init(state, meta);
     const e = requireEntry(state, entryId), target = requireGroup(state, targetGroupId);
@@ -508,7 +594,10 @@
     // Save before changing groupId: activeGroup() must still name the old group.
     saveActive(state);
     if (e.groupId === target.id) return e;
+    const plan = transferredPlan(state,requireGroup(state,e.groupId),target,e);
     e.groupId = target.id;
+    if (plan) e.plan = plan;
+    else delete e.plan;
     if (isActive) {
       delete state.ui.subsetBranchId;
       state.plan = entryPlan(state, target, e);
@@ -633,12 +722,15 @@
     let groupId = options.groupId;
     if (groupId === undefined) {
       groupId = nextId('group', w, meta.samples.map(s => s.id));
+      const mode = scopes(state,source);
       w.groups.push({id: groupId, name: uniqueName(base, w.groups.map(g => g.name)),
-        collapsed: false, plan: clone(source.plan), view: view(source.view)});
+        collapsed: false, plan: clone(source.plan), view: view(source.view),
+        gatesApplyToAll:mode.gates, compensationApplyToAll:mode.compensation});
     }
+    const plan = transferredPlan(state,source,requireGroup(state,groupId),original);
     const e = {id: nextId('entry', w, meta.samples.map(s => s.id)), sourceId: original.sourceId,
       name: uniqueName(base, w.entries.map(x => x.name)), groupId, copyOf: original.id,
-      ...(original.plan === undefined ? {} : {plan: clone(original.plan)})};
+      ...(plan ? {plan} : {})};
     w.entries.push(e);
     return e;
   }
@@ -715,6 +807,7 @@
       groups: w.groups.map(g => ({id: g.id, name: g.name, plan: clone(g.plan),
         ...(g.recovery === undefined ? {} : {recovery: g.recovery}),
         ...(version === 2 ? {gatesApplyToAll: !usesEntryPlans(state, g),
+          ...(scopes(state,g).gates !== scopes(state,g).compensation ? {scopes:scopes(state,g)} : {}),
           view: scopedView(g.view, [g.plan, ...w.entries.filter(e => e.groupId === g.id).map(e => effectivePlan(state, g, e))])} : {})})),
       entries: w.entries.map(e => {
         const g = groups.get(e.groupId), source = bySource.get(e.sourceId);
@@ -762,9 +855,13 @@
       if (g.collapsed !== undefined && typeof g.collapsed !== 'boolean') fail('group.collapsed must be boolean');
       if (g.recovery !== undefined && typeof g.recovery !== 'boolean') fail('group.recovery must be boolean');
       if (v2 ? typeof g.gatesApplyToAll !== 'boolean' : own(g, 'gatesApplyToAll')) fail('group.gatesApplyToAll requires a bundle version=2 boolean');
+      if (own(g,'scopes') && (!v2 || g.gatesApplyToAll || !record(g.scopes) ||
+          typeof g.scopes.gates!=='boolean' || typeof g.scopes.compensation!=='boolean' ||
+          g.scopes.gates === g.scopes.compensation)) fail('invalid mixed workspace scopes');
       return {id: g.id, name: g.name, collapsed: g.collapsed ?? false,
         ...(g.recovery === undefined ? {} : {recovery: g.recovery}),
-        gatesApplyToAll: v2 ? g.gatesApplyToAll : true,
+        gatesApplyToAll: v2 ? (g.scopes?.gates ?? g.gatesApplyToAll) : true,
+        ...(g.scopes ? {compensationApplyToAll: g.scopes.compensation} : {}),
         plan: clone(g.plan, 'bundle plan'), view: view(g.view)};
     }), entries: data.entries.map(e => {
       object(e, 'bundle entry');
@@ -776,7 +873,9 @@
     })};
     const index = checkWorkspace(w, bySource);
     for (const e of w.entries) {
-      if (own(e, 'plan') !== (v2 && !index.groups.get(e.groupId).gatesApplyToAll)) fail('entry.plan must be present only in per-entry mode: ' + e.id);
+      const group = index.groups.get(e.groupId);
+      if (own(e, 'plan') !== (v2 && usesEntryPlans(state,group))) fail('entry.plan must be present only in per-entry mode: ' + e.id);
+      if (e.plan && stable(effectivePlan(state,group,e)) !== stable(e.plan)) fail('entry.plan conflicts with shared scope: '+e.id);
     }
     if (v2) for (const g of w.groups) g.view = scopedView(g.view, [g.plan, ...w.entries.filter(e => e.groupId === g.id && e.plan).map(e => e.plan)]);
     const candidate = {workspace: w, ui: clone(state.ui || {}, 'state.ui')};
@@ -786,7 +885,7 @@
     return state;
   }
 
-  const api = {init, bind, saveActive, entries, activeGroup, usesEntryPlans, effectivePlan, activate, addGroup,
+  const api = {samePlan:(a,b)=>stable(a)===stable(b), init, bind, saveActive, entries, activeGroup, scopes, usesEntryPlans, effectivePlan, withCompensation, scopeProposal, applyScope, activate, addGroup,
     renameGroup, setCollapsed, moveEntry, removeEntries, removeGroup, duplicateEntry, renameEntry, bundle, loadBundle,
     scopedView, checkPlan, fingerprint, matchesRepresentation};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

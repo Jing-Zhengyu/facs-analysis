@@ -25,6 +25,32 @@
   });
   function sampleFont(item) { return SAMPLE_FONTS[item?.family] || SAMPLE_FONTS.sans; }
 
+  // Canvas encoders generally stamp PNGs with a nominal 96 dpi. Set the
+  // publication resolution in pHYs too, without decoding or re-encoding IDAT.
+  async function pngResolution(blob, dpi) {
+    const bytes = new Uint8Array(21), view = new DataView(bytes.buffer);
+    view.setUint32(0,9); bytes.set([112,72,89,115],4);
+    const ppm = Math.round(dpi/.0254);
+    view.setUint32(8,ppm);view.setUint32(12,ppm);bytes[16]=1;
+    let crc=0xffffffff;
+    for (const n of bytes.subarray(4,17)) {
+      crc ^= n;
+      for (let j=0;j<8;j++) crc=(crc>>>1)^((crc & 1)?0xedb88320:0);
+    }
+    view.setUint32(17,crc^0xffffffff);
+    let offset=8;
+    while (offset+12<=blob.size) {
+      const chunk=new DataView(await blob.slice(offset,offset+8).arrayBuffer());
+      const end=offset+12+chunk.getUint32(0),type=chunk.getUint32(4);
+      if (end>blob.size) break;
+      if (type===0x70485973 || type===0x49444154) { // pHYs or IDAT
+        return new Blob([blob.slice(0,offset),bytes,blob.slice(type===0x70485973?end:offset)],{type:'image/png'});
+      }
+      offset=end;
+    }
+    throw new Error('PNG 结构无效，无法写入分辨率');
+  }
+
   function create(options) {
     const doc = options.document || root.document;
     const notify = options.notify || (() => {});
@@ -44,6 +70,8 @@
     // Pointer capture on the canvas retargets click/dblclick to the canvas itself,
     // so remember what the press actually hit (and still resolve by coordinates).
     let pointerDownTarget = null;
+    let gapPreview = null, previewDialog = null, templateIndex = 0;
+    const limit = (value, low, high) => Math.max(low, Math.min(high, value));
 
     const state = () => options.getState();
     const layouts = () => state().layouts || model.emptyLayouts();
@@ -132,7 +160,16 @@
       stage.style.backgroundPosition = `${mod(camera.x, step)}px ${mod(camera.y, step)}px`;
       // Dots by default; the 画布 switch swaps them for ruled grid lines.
       stage.classList.toggle('is-grid-lines', layout?.page?.gridLines === true);
+      syncZoomDisplay();
       scheduleSamplePaint();
+    }
+    function syncZoomDisplay() {
+      const picker = shell?.querySelector('.layout-zoom-preset');
+      if (!picker) return;
+      const exact = Math.round(zoom * 1000) / 10;
+      const current = picker.querySelector('.layout-zoom-current');
+      if (current) current.textContent = exact + '%';
+      picker.value = 'current';
     }
     function mod(value, size) { return ((value % size) + size) % size; }
     function centerCamera(bounds, k) {
@@ -235,6 +272,11 @@
       bar.querySelector('.layout-mode-template')?.setAttribute('aria-pressed', String(mode === 'template'));
       samples?.setAttribute('aria-pressed', String(mode === 'samples'));
       bar.querySelector('.layout-fit-content')?.toggleAttribute('hidden', mode !== 'template');
+      const toolbar=bar.querySelector('.layout-tool-buttons');
+      if (toolbar && !('focusGroup' in toolbar) &&
+          !Array.from(toolbar.querySelectorAll('button')).some(button=>button.tabIndex===0 && !button.hidden)) {
+        for (const button of toolbar.querySelectorAll('button')) button.tabIndex=button===samples ? 0 : -1;
+      }
       const status = bar.querySelector('.layout-toolbar-status');
       if (status) status.textContent = panTool
         ? '抓手模式 · 拖动画布平移（再点抓手或按 Esc 退出）'
@@ -646,6 +688,7 @@
 
     function paint() {
       if (disposed || !content) return;
+      gapPreview = null;
       const layout = currentLayout();
       const identity = layout ? `${layout.id}:${viewMode()}` : '';
       const changed = cameraIdentity !== identity;
@@ -673,7 +716,7 @@
       guideLayer = doc.createElement('div');
       guideLayer.className = 'layout-guides';
       guideLayer.style.inset = margin + 'px';
-      guideLayer.hidden = viewMode() !== 'template';
+      guideLayer.hidden = false;
       content.appendChild(guideLayer);
 
       // The connector layer covers the content box only; the SVG viewBox maps
@@ -793,7 +836,7 @@
       guideLayer?.replaceChildren();
     }
 
-    function showGuides(lines) {
+    function showGuides(lines, gaps) {
       if (!guideLayer) return;
       guideLayer.replaceChildren();
       for (const line of lines) {
@@ -802,7 +845,25 @@
         const vertical = line.axis === 'x';
         node.style[vertical ? 'left' : 'top'] = line.position + 'px';
         node.style[vertical ? 'width' : 'height'] = 1 / zoom + 'px';
+        const start = vertical ? 'top' : 'left';
+        const length = vertical ? 'height' : 'width';
+        const offset = vertical ? camera.y : camera.x;
+        node.style[start] = (-offset / zoom - currentLayout().page.margin) + 'px';
+        node.style[length] = (vertical ? viewport.clientHeight : viewport.clientWidth) / zoom + 'px';
         guideLayer.appendChild(node);
+      }
+      for (const g of gaps) {
+        const horizontal = g.axis === 'x', line = doc.createElement('span');
+        line.className = 'layout-measure layout-measure-' + g.axis;
+        line.style.left = (horizontal ? g.from : g.cross) + 'px';
+        line.style.top = (horizontal ? g.cross : g.from) + 'px';
+        line.style[horizontal ? 'width' : 'height'] = g.gap + 'px';
+        line.style[horizontal ? 'height' : 'width'] = 1 / zoom + 'px';
+        const label = doc.createElement('span');
+        label.textContent = Math.round(g.gap * 10) / 10 + ' px';
+        label.style.transform = 'translate(-50%,-50%) scale(' + (1/zoom) + ')';
+        line.appendChild(label);
+        guideLayer.appendChild(line);
       }
     }
 
@@ -953,6 +1014,10 @@
     }
 
     function handleGlobalKeyDown(event) {
+      if (previewDialog?.open || event.target?.closest?.('dialog[open]')) return;
+      if (event.key==='Escape' && gapPreview) {
+        event.preventDefault(); event.stopPropagation(); cancelGridPreview(); return;
+      }
       if (fullscreenState && event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -1051,6 +1116,7 @@
         .then(() => refreshConnectors()).catch(() => {});
     }
     function beginDrag(event) {
+      if (gapPreview) cancelGridPreview();
       const button = event.button === undefined ? 0 : event.button;
       if (event.isPrimary === false || (button !== 0 && button !== 1) || drag || pan || marquee) return;
       // Panning wins over every hit test: with the 抓手 tool on, while Space is
@@ -1144,22 +1210,23 @@
       event.preventDefault();
     }
 
-    function snappedOffset(layout, boxes, others, dx, dy) {
+    function snappedOffset(layout, boxes, others, dx, dy, axisLock) {
       const x = Math.min(...boxes.map(box => box.x)), y = Math.min(...boxes.map(box => box.y));
       const w = Math.max(...boxes.map(box => box.x + box.w)) - x;
       const h = Math.max(...boxes.map(box => box.y + box.h)) - y;
-      const margin = layout.page.margin, sampleMode = viewMode() === 'samples';
-      const offset = sampleMode ? 0 : margin;
+      // Both the template and the block coordinates are relative to the origin.
       const candidate = {x: x + dx, y: y + dy, w, h};
-      const alignedOthers = others.map(item => ({...item, x: item.x - offset, y: item.y - offset}));
       // No page edges and no origin floor: the canvas is unbounded, so only the
       // grid and the other elements provide snapping.
       const snapped = model.snapRect(candidate, {
-        others: alignedOthers,
+        others,
         grid: layout.page.snap ? layout.page.grid : 0, guides: layout.page.snap,
         threshold: 6 / zoom, minX: -Infinity, minY: -Infinity
       });
-      showGuides(snapped.guides);
+      if (axisLock === 'x') snapped.y = y;
+      if (axisLock === 'y') snapped.x = x;
+      showGuides(snapped.guides.filter(g => !axisLock || g.axis===axisLock),
+        model.nearestGaps({...candidate, x:snapped.x, y:snapped.y}, others));
       return {dx: snapped.x - x, dy: snapped.y - y};
     }
 
@@ -1188,7 +1255,7 @@
           const pixels = ({x, y, w, h}) => ({x: x * areaW, y: y * areaH, w: w * areaW, h: h * areaH});
           const moving = new Set(drag.blocks.map(block => block.entryId));
           const others = layout.applied.blocks.filter(block => !moving.has(block.entryId)).map(pixels);
-          ({dx, dy} = snappedOffset(layout, drag.blocks.map(pixels), others, dx, dy));
+          ({dx, dy} = snappedOffset(layout, drag.blocks.map(pixels), others, dx, dy, axisLock));
           if (axisLock === 'x') dy = 0; else if (axisLock === 'y') dx = 0;
           drag.nextBlocks = drag.blocks.map(source => ({...source,
             x: source.x + dx / areaW, y: source.y + dy / areaH}));
@@ -1203,7 +1270,7 @@
         const moving = new Set(drag.items.map(item => item.id));
         const others = layout.items.filter(item => !item.hidden && !moving.has(item.id) && !moving.has(item.attach))
           .map(item => effective(item, layout.items));
-        ({dx, dy} = snappedOffset(layout, drag.items, others, dx, dy));
+        ({dx, dy} = snappedOffset(layout, drag.items, others, dx, dy, axisLock));
         if (axisLock === 'x') dy = 0; else if (axisLock === 'y') dx = 0;
       }
       for (const entry of drag.items) {
@@ -1439,23 +1506,60 @@
         };
         rowsInput.oninput = () => sync(rowsInput);
         colsInput.oninput = () => sync(colsInput);
-        if (gapXInput) gapXInput.oninput = () => { gridGapX = Math.round(Number(gapXInput.value) || 0); };
-        if (gapYInput) gapYInput.oninput = () => { gridGapY = Math.round(Number(gapYInput.value) || 0); };
-        on('.layout-grid-apply', () => {
+        const feedback = root.querySelector('.layout-grid-status');
+        const initial = gridFor(count,currentLayout());
+        function describe(draft, g) {
+          const overlap = (g.rows>1 && g.gapY<0) || (g.cols>1 && g.gapX<0);
+          feedback.textContent = (draft?'预览 · ':'已应用 · ') + g.rows + ' 行 × ' + g.cols +
+            ' 列 · 行距 ' + g.gapY + ' / 列距 ' + g.gapX + ' px' +
+            (overlap?' · 样品块有重叠':'') + (draft?' · Enter 确认，Esc 还原':'');
+        }
+        describe(false,initial);
+        function gapsValid() {
+          return [gapXInput,gapYInput].every(input => input.value!=='' && Number.isInteger(Number(input.value)) && Math.abs(Number(input.value))<=4000);
+        }
+        const preview = () => {
           const layout = currentLayout();
-          if (layout) applyGrid(layout, Number(rowsInput.value), Number(colsInput.value),
-            gapXInput ? Number(gapXInput.value) : gridGapX, gapYInput ? Number(gapYInput.value) : gridGapY);
-        });
-        on('.layout-grid-gap-apply', () => {
+          if (!layout?.applied) return;
+          gapPreview = {layout, reset() {
+            gapXInput.value=String(initial.gapX); gapYInput.value=String(initial.gapY);
+            describe(false,initial);
+          }};
+          if (!gapsValid()) {
+            previewBlocks(layout,layout.applied.blocks);
+            feedback.textContent='请输入 −4000 到 4000 之间的整数，Esc 还原'; return;
+          }
+          const next = applyGridGaps(layout,Number(gapXInput.value),Number(gapYInput.value),true);
+          if (!next) return;
+          previewBlocks(layout,next.applied.blocks);
+          describe(true,next.applied.grid);
+          scheduleSamplePaint();
+        };
+        function apply(positions) {
           const layout = currentLayout();
-          if (layout) applyGridGaps(layout,
-            gapXInput ? Number(gapXInput.value) : gridGapX, gapYInput ? Number(gapYInput.value) : gridGapY);
-        });
+          if (!layout || !gapsValid()) { notify('行距和列距需为 −4000 至 4000 的整数',true); return; }
+          gapPreview = null;
+          const gaps = [Number(gapXInput.value),Number(gapYInput.value)];
+          if (positions) applyGrid(layout, Number(rowsInput.value), Number(colsInput.value),...gaps);
+          else applyGridGaps(layout,...gaps);
+        }
+        for (const input of [gapXInput,gapYInput,rowsInput,colsInput]) {
+          const gap = input===gapXInput || input===gapYInput;
+          if (gap) input.oninput = preview;
+          input.onkeydown = event => {
+            if (event.isComposing || event.key!=='Enter') return;
+            event.preventDefault(); event.stopPropagation(); apply(!gap);
+          };
+        }
+        on('.layout-grid-apply', () => apply(true));
+        on('.layout-grid-gap-apply', () => apply(false));
       }
+      on('.layout-export-preview', () => previewExport());
       on('.layout-tb-export-svg', () => exportLayout('svg'));
       on('.layout-tb-export-png', () => exportLayout('png', Number(root.querySelector('.layout-tb-png-scale')?.value) || 2));
     }
     function updateInspector() {
+      if (gapPreview) cancelGridPreview();
       const panel = shell?.querySelector('.layout-inspector');
       if (!panel) return;
       const layout = currentLayout();
@@ -1476,7 +1580,10 @@
       header.appendChild(head);
       panel.appendChild(header);
       head.querySelector('.layout-layout-select').onchange = event => {
-        rememberSelectedLayout(event.target.value); options.commit(options.snapshot(), '切换组图'); paint();
+        const before = options.snapshot();
+        rememberSelectedLayout(event.target.value);
+        options.commit(before, '切换组图');
+        paint();
       };
       head.querySelector('.layout-new').onclick = newLayout;
       head.querySelector('.layout-rename').onclick = renameLayout;
@@ -1493,7 +1600,18 @@
         tab.dataset.inspectorTab = key; tab.textContent = label;
         tab.setAttribute('role', 'tab');
         tab.setAttribute('aria-selected', String(inspectorTab === key));
-        tab.onclick = () => { inspectorTab = key; updateInspector(); };
+        tab.tabIndex = inspectorTab === key ? 0 : -1;
+        tab.onclick = () => {
+          inspectorTab = key; updateInspector();
+          panel.querySelector('[data-inspector-tab="' + key + '"]')?.focus({preventScroll:true});
+        };
+        tab.onkeydown = event => {
+          if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+          const buttons = [...tabs.querySelectorAll('button')], index = buttons.indexOf(tab);
+          const next = event.key==='Home'?0:event.key==='End'?buttons.length-1:
+            (index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+          event.preventDefault(); buttons[next].click();
+        };
         tabs.appendChild(tab);
       }
       panel.appendChild(tabs);
@@ -1503,6 +1621,7 @@
         box.innerHTML = inspectorTab === 'align' ? alignTabMarkup() : inspectorTab === 'arrange' ? arrangeTabMarkup() : outputTabMarkup();
         panel.appendChild(box);
         wireLayoutActions(box);
+        if (inspectorTab==='output' && layout) box.appendChild(publicationSection(layout));
         syncActionState();
         return;
       }
@@ -1539,13 +1658,13 @@
           + '<div class="layout-toolbar-group"><span class="layout-toolbar-label">排列</span>'
           + `<label class="layout-toolbar-field">行 <input type="number" class="layout-grid-rows" min="1" max="${count}" step="1" value="${g.rows}"></label>`
           + `<label class="layout-toolbar-field">列 <input type="number" class="layout-grid-cols" min="1" max="${count}" step="1" value="${g.cols}"></label>`
-          + '<button type="button" class="layout-grid-apply" title="按这个行×列重新摆放全部样品块；块的大小保持模板原始尺寸">应用</button>'
+          + '<button type="button" class="layout-grid-apply" title="按这个行×列重新摆放全部样品块；块的大小保持模板原始尺寸">重排行列</button>'
           + `<span class="layout-grid-count">${count} 个样品</span></div>`
           + '<div class="layout-toolbar-group"><span class="layout-toolbar-label">间距</span>'
           + `<label class="layout-toolbar-field" title="上下两行样品块之间的间距，负值可让上下两行重叠">行距 px <input type="number" class="layout-grid-gap-y" min="-4000" max="4000" step="1" value="${g.gapY}"></label>`
           + `<label class="layout-toolbar-field" title="左右两列样品块之间的间距，负值可让左右两列重叠">列距 px <input type="number" class="layout-grid-gap-x" min="-4000" max="4000" step="1" value="${g.gapX}"></label>`
-          + '<button type="button" class="layout-grid-gap-apply" title="只调整现有样品块的行距与列距，不改变行列数；负值可让样品块重叠">应用</button>'
-          + '<span class="layout-grid-count">负值可重叠</span></div>';
+          + '<button type="button" class="layout-grid-gap-apply" title="只调整现有样品块的行距与列距，不改变行列数；负值可让样品块重叠">仅调间距</button>'
+          + '<span class="layout-grid-count">负值可重叠</span></div><p class="layout-grid-status layout-hint" role="status"></p>';
       }
       return grid + '<h3>层级与选择</h3>'
         + '<div class="layout-toolbar-group"><span class="layout-toolbar-label">层级</span>'
@@ -1563,11 +1682,66 @@
         + '<button type="button" class="layout-tb-add-letters">面板字母 A/B/C</button></div>';
     }
     function outputTabMarkup() {
-      return '<h3>输出</h3>'
+      return '<h3>输出</h3><button type="button" class="layout-export-preview primary">预览与检查</button>'
         + '<div class="layout-toolbar-group layout-export-row"><span class="layout-toolbar-label">图片</span>'
         + '<button type="button" class="layout-tb-export-svg">导出 SVG</button>'
         + '<button type="button" class="layout-tb-export-png">导出 PNG</button>'
         + '<label class="layout-toolbar-field">缩放 <select class="layout-tb-png-scale"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select></label></div>';
+    }
+
+    function publicationSection(layout) {
+      const box=doc.createElement('section'), setting=model.publication(layout.options?.publication);
+      box.className='layout-publication';
+      const enabled=doc.createElement('input'); enabled.type='checkbox'; enabled.checked=setting.enabled;
+      enabled.className='layout-print-enabled';
+      const choices=selectInput([['custom','自定义'],['85','单栏 · 85 mm'],['180','双栏 · 180 mm'],['A4','A4 · 210 × 297 mm'],['A4L','A4 横向 · 297 × 210 mm']], 'custom', choice=>{
+        if (choice==='custom') return;
+        if (choice.startsWith('A4')) {
+          width.value=choice==='A4'?'210':'297'; height.value=choice==='A4'?'297':'210';
+        } else {
+          const bounds=layoutBounds(currentLayout(),currentLayout().page.margin);
+          width.value=choice;
+          height.value=String(limit(Math.round(Number(choice)*bounds.h/bounds.w*10)/10,10,1200));
+        }
+        enabled.checked=true; save();
+      });
+      const numeric=(key,label,min,max)=>{
+        const input=numberInput(setting[key],()=>{choices.value='custom';save();},{min,max,step:.1});
+        input.className='layout-print-'+key;
+        input.addEventListener('keydown',e=>{if(e.key==='Enter')input.blur();});
+        input.title=label;
+        return input;
+      };
+      const width=numeric('width','宽 mm',10,1200),height=numeric('height','高 mm',10,1200),
+        font=numeric('pt','统一字号 pt',0,72);
+      const dpi=selectInput([['96','96'],['150','150'],['300','300'],['600','600'],['1200','1200']],String(setting.dpi),()=>save());
+      dpi.className='layout-print-dpi';
+      const row=doc.createElement('div'); row.className='layout-row';
+      row.append(field('宽 mm',width),field('高 mm',height),field('字号 pt',font),field('PNG 分辨率 dpi',dpi));
+      const hint=doc.createElement('p');hint.className='layout-hint';
+      const details=doc.createElement('div');details.append(field('预设',choices),row);
+      box.append(field('指定出版画布尺寸',enabled),details,hint);
+      function sync() {
+        details.hidden=!enabled.checked;
+        const picker=shell.querySelector('.layout-tb-png-scale');
+        if (picker) picker.disabled=enabled.checked;
+        hint.textContent=enabled.checked ? '等比居中，留白补齐。字号 0 沿用原字，其他值为目标字号。轴标可能缩排，门标签受字号上下限约束。PNG 按 dpi 计算像素。' :
+          '按可见内容裁切，保留原点边距。PNG 按所选倍率输出。';
+      }
+      function save() {
+        for (const el of [width,height,font]) {
+          if (el.value==='' || Number(el.value)<Number(el.min) || Number(el.value)>Number(el.max)) {
+            notify(el.title+' 超出范围，已恢复原值',true);
+            el.value=String(setting[el===width?'width':el===height?'height':'pt']);return;
+          }
+        }
+        const here=currentLayout(); if (here?.id!==layout.id) return;
+        Object.assign(setting,{enabled:enabled.checked,width:Number(width.value),height:Number(height.value),pt:Number(font.value),dpi:Number(dpi.value)});
+        const next=model.clone(here);next.options.publication=model.clone(setting);
+        writeLayout(next,'调整组图出版参数');sync();
+      }
+      enabled.onchange=save;sync();
+      return box;
     }
 
     function field(label, control, hint) {
@@ -1605,7 +1779,8 @@
       box.innerHTML = '<h3>画布</h3>';
       const hint = doc.createElement('p');
       hint.className = 'layout-hint';
-      hint.textContent = '无边界画布；导出按内容包围盒裁切，四周留出“原点边距”。';
+      hint.textContent = layout.options?.publication?.enabled ?
+        '输出使用指定出版尺寸，内容等比居中。' : '无边界画布。导出按内容裁切，四周保留原点边距。';
       box.appendChild(hint);
       const marginRow = doc.createElement('div');
       marginRow.className = 'layout-row';
@@ -1679,6 +1854,7 @@
         field('Y', numberInput(item.y, value => patchItem(item, {y: Math.round(value)}))),
         field('宽（等比例）', numberInput(item.w, value => patchGeometry(item, {w: Math.max(24, Math.round(value))}))),
         field('高（等比例）', numberInput(item.h, value => patchGeometry(item, {h: Math.max(24, Math.round(value))}))));
+      for (const input of geometry.querySelectorAll('input')) input.disabled = !!item.locked;
       box.appendChild(geometry);
       const layerRow = doc.createElement('div');
       layerRow.className = 'layout-actions';
@@ -1926,14 +2102,38 @@
       const save = button('另存为模板', () => {
         const store = model.clone(templates());
         const template = model.templateFromLayout({...layout, name: name.value || layout.name}, id => options.gateLabel?.(id));
-        store.items.push(template);
+        const before=options.snapshot();
+        templateIndex = store.items.push(template)-1;
         options.setTemplates(store);
-        options.commit(options.snapshot(), '已保存模板「' + template.name + '」');
+        options.commit(before, '已保存模板「' + template.name + '」');
         paint();
       });
       save.className = 'layout-save-template';
       row.appendChild(save);
       box.appendChild(row);
+      const upload=doc.createElement('input');
+      upload.type='file'; upload.accept='.json,application/json'; upload.hidden=true;
+      upload.className='layout-template-file';
+      upload.onchange=async()=>{
+        const file=upload.files?.[0], owner=state(), id=groupId();
+        if (!file) return;
+        try {
+          if (file.size>4*1024*1024) throw new Error('模板文件超过 4 MiB');
+          const payload=JSON.parse(await file.text());
+          if (payload?.format!=='facs-layout-template' || payload.version!==1) throw new Error('请选择组图模板 JSON');
+          const template=model.readTemplate(payload.template);
+          if (disposed || owner!==state() || !shell || groupId()!==id) throw new Error('工作区已切换，请重试');
+          const before=options.snapshot(), store=model.clone(templates());
+          templateIndex=store.items.push(template)-1;
+          options.setTemplates(store); options.commit(before,'已导入模板「'+template.name+'」，样品随当前组切换');
+          updateInspector();
+        } catch (error) {notify('导入组图模板失败 · '+error.message,true);}
+        finally { upload.value=''; }
+      };
+      const importBtn=button('导入模板 JSON',()=>upload.click());
+      importBtn.className='layout-import-template';
+      const actions=doc.createElement('div'); actions.className='layout-actions'; actions.append(importBtn,upload);
+      box.appendChild(actions);
       const list = templates().items;
       if (!list.length) {
         const hint = document.createElement('p');
@@ -1944,20 +2144,69 @@
       }
       const select = doc.createElement('select');
       select.className = 'layout-template-select';
-      select.innerHTML = list.map((entry, index) => `<option value="${index}">${escapeXML(entry.name)}</option>`).join('');
-      box.appendChild(field('已有模板', select));
-      const applyRow = document.createElement('div');
+      templateIndex=limit(templateIndex,0,list.length-1);
+      const current=()=>list[Number(select.value)];
+      const thumb=doc.createElement('div'); thumb.className='layout-template-thumb';
+      const favorite=button('收藏',()=>{
+        const index=Number(select.value), before=options.snapshot(), store=model.clone(templates());
+        store.items[index].favorite=!store.items[index].favorite;
+        options.setTemplates(store); options.commit(before,'更新模板收藏');
+        updateInspector();
+      });
+      favorite.className='layout-favorite-template';
+      const saveFile=button('导出模板 JSON',()=>{
+        try {
+          const template=model.readTemplate(current());
+          const data=JSON.stringify({format:'facs-layout-template',version:1,template},null,2);
+          options.download(data,'application/json',safeName(template.name)+'.template.json');
+        } catch (error) { notify('导出组图模板失败 · '+error.message,true); }
+      });
+      saveFile.className='layout-export-template'; saveFile.title='导出结构与标签，不含事件；固定样本改为当前样本';
+      actions.append(saveFile);
+      const sorted=list.map((t,i)=>({t,i})).sort((a,b)=>Number(!!b.t.favorite)-Number(!!a.t.favorite));
+      for (const {t,i} of sorted) {
+        const option=doc.createElement('option');
+        option.value=String(i); option.textContent=(t.favorite?'★ ':'')+t.name;
+        select.appendChild(option);
+      }
+      const draw=()=>{
+        templateIndex=Number(select.value);
+        const template=current();
+        favorite.setAttribute('aria-pressed',String(!!template.favorite));
+        const items=template.items.filter(t=>!t.hidden);
+        thumb.replaceChildren();
+        if (!items.length) {thumb.textContent='空模板';return;}
+        const bounds=contentBounds(template,8);
+        const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox',[bounds.x,bounds.y,bounds.w,bounds.h].join(' '));
+        svg.setAttribute('role','img'); svg.setAttribute('aria-label',template.name+' · '+items.length+' 个元素的布局缩略图');
+        for(const raw of items) {
+          const item=effective(raw,items);
+          const rect=doc.createElementNS('http://www.w3.org/2000/svg','rect');
+          for(const [key,value] of Object.entries({x:item.x,y:item.y,width:item.w,height:item.h})) rect.setAttribute(key,String(value));
+          rect.setAttribute('fill','currentColor');
+          rect.setAttribute('fill-opacity',item.kind==='figure'?'.20':'.65');
+          rect.setAttribute('stroke','currentColor'); rect.setAttribute('vector-effect','non-scaling-stroke');
+          svg.appendChild(rect);
+        }
+        thumb.appendChild(svg);
+      };
+      select.value=String(templateIndex);select.onchange=draw;draw();
+      box.append(field('已有模板',select),thumb);
+      const applyRow = doc.createElement('div');
       applyRow.className = 'layout-actions';
-      const apply = button('套用到当前分组', () => applyTemplate(list[Number(select.value)]));
+      const apply = button('套用到当前分组', () => {
+        try {applyTemplate(current());} catch(error) {notify('套用失败 · '+error.message,true);}
+      });
       apply.className = 'layout-use-template';
       const drop = button('删除模板', () => {
-        const store = model.clone(templates());
+        const before=options.snapshot(), store = model.clone(templates());
         store.items.splice(Number(select.value), 1);
         options.setTemplates(store);
-        options.commit(options.snapshot(), '已删除模板');
+        options.commit(before, '已删除模板');
         paint();
       });
-      applyRow.append(apply, drop);
+      applyRow.append(apply, favorite, drop);
       box.appendChild(applyRow);
       return box;
     }
@@ -1965,7 +2214,9 @@
     function applyTemplate(template) {
       if (!template) return;
       const targets = options.gateChoices?.() || [];
-      const nameToId = new Map(targets.map(([id, label]) => [label, id]));
+      const before=options.snapshot();
+      const nameToId=new Map();
+      for (const [id,label] of targets) nameToId.set(label,nameToId.has(label)?null:id);
       const usedIds = new Set((layouts().items || []).map(item => item.id));
       const made = model.instantiateTemplate(template, {
         groupId: groupId(), name: template.name, nameToId, usedIds
@@ -1974,7 +2225,7 @@
       next.items.push(made.layout);
       options.setLayouts(next);
       rememberSelectedLayout(made.layout.id);
-      options.commit(options.snapshot(), made.unresolved.length
+      options.commit(before, made.unresolved.length
         ? `已套用模板；${made.unresolved.length} 个门未找到，显示为占位`
         : '已套用模板');
       paint();
@@ -2200,6 +2451,25 @@
       row.className = 'layout-actions';
       row.append(button('置顶', () => blockLayerAction('front')), button('上移', () => blockLayerAction('up')),
         button('下移', () => blockLayerAction('down')), button('置底', () => blockLayerAction('back')));
+      const block = selectedBlocks()[0], layout = currentLayout();
+      if (block && selectedBlocks().length===1) {
+        const m = blockMetrics(layout, block);
+        const update = (key, value) => {
+          const next = model.clone(layout);
+          const target = next.applied.blocks.find(b => b.entryId===block.entryId);
+          if (key==='x' || key==='y') target[key] = value / (key==='x'?m.areaW:m.areaH);
+          else {
+            const factor = Math.max(1,value) / m[key];
+            target.w *= factor; target.h *= factor;
+          }
+          writeLayout(next, '调整样品块尺寸和位置'); paint();
+        };
+        const geo = doc.createElement('div'); geo.className = 'layout-row';
+        for (const [key,name,value] of [['x','X',m.x-m.margin],['y','Y',m.y-m.margin],['w','宽（等比）',m.w],['h','高（等比）',m.h]]) {
+          geo.appendChild(field(name,numberInput(value,v=>update(key,v),{step:.1,min:key==='x'||key==='y'?-1e6:1,max:1e6})));
+        }
+        box.appendChild(geo);
+      }
       box.append(hint, row);
       return box;
     }
@@ -2388,9 +2658,28 @@
       writeLayout(next, `样品排列改为 ${rows} 行 × ${cols} 列（行距 ${gapY} px，列距 ${gapX} px）`);
       paint();
     }
-    // Gap-only apply: keeps the current rows x cols and block sizes, only
-    // reflows the positions. Negative values let blocks overlap.
-    function applyGridGaps(layout, gapX = DEFAULT_GRID_GAP, gapY = DEFAULT_GRID_GAP) {
+    function cancelGridPreview() {
+      const pending = gapPreview; gapPreview = null;
+      if (!pending || pending.layout!==currentLayout()) return;
+      pending.reset();
+      previewBlocks(pending.layout,pending.layout.applied.blocks);
+      scheduleSamplePaint();
+    }
+    // Gap-only preview and commit share the same tracks. A manual resize
+    // changes the width of its column and the height of its row. Clamp each
+    // step independently so negative gaps can stack but never reverse tracks.
+    function trackOrigins(sizes, gap) {
+      let cursor = 0, extent = 0;
+      const positions = sizes.map(size => {
+        const start = cursor;
+        extent = Math.max(extent, start + size);
+        cursor += Math.max(0, size + gap);
+        return start;
+      });
+      const offset = Math.max(0, (1 - extent) / 2);
+      return positions.map(position => position + offset);
+    }
+    function applyGridGaps(layout, gapX = DEFAULT_GRID_GAP, gapY = DEFAULT_GRID_GAP, previewOnly = false) {
       const blocks = layout.applied?.blocks || [];
       if (!blocks.length) { notify('当前还没有样品排列'); return; }
       const entries = options.getEntries() || [];
@@ -2406,16 +2695,19 @@
       const byId = new Map(blocks.map(block => [block.entryId, block]));
       const list = order.filter(id => byId.has(id)).map(id => byId.get(id));
       for (const block of blocks) if (!list.includes(block)) list.push(block);
-      const g = gridGeometry(layout, rows, cols, gapX, gapY);
+      const widths = Array(cols).fill(0), heights = Array(rows).fill(0);
+      list.forEach((block, i) => {
+        const col = i % cols, row = Math.floor(i / cols);
+        widths[col] = Math.max(widths[col], block.w);
+        heights[row] = Math.max(heights[row], block.h);
+      });
+      const {w, h, margin} = layout.page;
+      const left = trackOrigins(widths, gapX / Math.max(1, w - 2 * margin));
+      const top = trackOrigins(heights, gapY / Math.max(1, h - 2 * margin));
       const next = model.clone(layout);
       next.applied = {...layout.applied, grid: {rows, cols, gapX, gapY}, at: Date.now(),
-        blocks: list.map((block, index) => {
-          const column = index % cols, row = Math.floor(index / cols);
-          return {...block,
-            x: g.offsetX + column * (g.w + g.gapX),
-            y: g.offsetY + row * (g.h + g.gapY),
-            w: g.w, h: g.h};
-        })};
+        blocks: list.map((block, i) => ({...block, x: left[i % cols], y: top[Math.floor(i / cols)]}))};
+      if (previewOnly) return next;
       gridRows = rows; gridCols = cols; gridCount = entries.length || blocks.length;
       gridGapX = gapX; gridGapY = gapY;
       writeLayout(next, `样品间距改为 行距 ${gapY} px，列距 ${gapX} px`);
@@ -2492,13 +2784,14 @@
     }
 
     function newLayout() {
+      const before = options.snapshot();
       const used = new Set((layouts().items || []).map(item => item.id));
       const layout = model.createLayout({groupId: groupId(), name: '组图 ' + (groupLayouts().length + 1), usedIds: used});
       const next = model.clone(layouts());
       next.items.push(layout);
       options.setLayouts(next);
       rememberSelectedLayout(layout.id);
-      options.commit(options.snapshot(), '新建组图');
+      options.commit(before, '新建组图');
       paint();
     }
 
@@ -2532,8 +2825,8 @@
     // -------------------------------------------------------------- export
     // Resolve one scene for both formats before the first await. Figure
     // callbacks use live plans/appearance, so stale work is never published.
-    function exportContext(layout) {
-      const owner = state(), mode = viewMode(), id = groupId();
+    function exportContext(layout, mode = viewMode()) {
+      const owner = state(), id = groupId();
       const entries = options.getEntries() || [], sampleId = owner.ui?.sampleId;
       const signature = () => {
         const live = state(), ui = live.ui || {}, workspace = live.workspace;
@@ -2562,34 +2855,72 @@
           y: m.y - m.bounds.y * m.scale - bounds.y, scale: m.scale};
       }) : [{entryId: null, x: frozen.page.margin - bounds.x, y: frozen.page.margin - bounds.y, scale: 1}];
       const resolution = {entries: model.clone(entries), layout: frozen, sampleId};
-      return {layout: frozen, visible, regions, resolution, check,
-        width: Math.max(1, Math.ceil(bounds.w)), height: Math.max(1, Math.ceil(bounds.h))};
+      const width=Math.max(1,Math.ceil(bounds.w)),height=Math.max(1,Math.ceil(bounds.h));
+      const frame=model.printFrame(width,height,frozen.options?.publication);
+      const warnings=new Set();
+      const boxes=mode==='samples' ? blocks.map(b=>blockMetrics(frozen,b)) : visible.map(t=>effective(t,frozen.items));
+      if (boxes.some((a,i)=>boxes.some((b,j)=>i<j && (!a.attach || a.attach!==b.id) && (!b.attach || b.attach!==a.id) &&
+        a.x+0.01<b.x+b.w && b.x+0.01<a.x+a.w && a.y+0.01<b.y+b.h && b.y+0.01<a.y+a.h))) {
+        warnings.add('画面中有重叠的元素，请核对遮挡和图层顺序。');
+      }
+      return {mode,layout:frozen,visible,regions,resolution,check,width,height,frame,warnings};
     }
 
-    async function buildSvg({layout, visible, regions, resolution, check, width, height}) {
-      const parts = [`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
-        `<rect width="${width}" height="${height}" fill="${layout.page.background === 'transparent' ? 'none' : '#fff'}"/>`];
+    async function buildSvg({layout, visible, regions, resolution, check, frame, warnings}) {
+      const {width,height,physical}=frame;
+      const size = physical ? 'width="'+physical.width+'mm" height="'+physical.height+'mm"' : 'width="'+width+'" height="'+height+'"';
+      const parts=['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '+size+' viewBox="0 0 '+width+' '+height+'">',
+        '<rect width="'+width+'" height="'+height+'" fill="'+(layout.page.background==='transparent'?'none':'#fff')+'"/>',
+        '<g transform="translate('+frame.x+' '+frame.y+') scale('+frame.scale+')">'];
+      const measure=doc.createElement('canvas').getContext?.('2d');
       if (layout.options?.connectors?.arrow) parts.push('<defs><marker id="layout-arrow-export" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#617587"/></marker></defs>');
       for (const {entryId, x, y, scale} of regions) {
         check();
         parts.push(`<g transform="translate(${x} ${y}) scale(${scale})">`);
         for (const raw of visible) {
-          const item = effective(raw, layout.items), entry = entryFor(item, entryId, resolution);
+          const item = {...effective(raw, layout.items)}, entry = entryFor(item, entryId, resolution);
+          if (frame.font) {
+            const size=frame.font/scale;
+            if (item.kind==='figure') {
+              item.style={...item.style,axisSize:size,tickSize:size,percentSize:size};
+              if (size*12>Math.min(item.w,item.h)) warnings.add('字号相对于图形偏大，请检查轴标题或刻度裁切。');
+            } else item.size=size;
+          }
+          const addText=(value)=>{
+            let textWidth=item.w;
+            const lines=String(value).split('\n');
+            if (measure?.measureText) {
+              measure.font=(item.bold?'600 ':'400 ')+item.size+'px '+(item.font||'Segoe UI, Microsoft YaHei, Arial, sans-serif');
+              textWidth=Math.max(...lines.map(line=>measure.measureText(line).width));
+            }
+            const h=item.size*(1+(lines.length-1)*1.5);
+            const ox=item.x-(textWidth-item.w)*(item.align==='center'?.5:item.align==='right'?1:0);
+            const left=frame.x+(x+scale*ox)*frame.scale,top=frame.y+(y+scale*item.y)*frame.scale;
+            if (left<-.01 || top<-.01 || left+textWidth*scale*frame.scale>width+.01 || top+h*scale*frame.scale>height+.01) {
+              warnings.add('文字超出导出画布，可能被裁切。');
+            }
+            if (textWidth>item.w+1 || h>item.h+1) warnings.add('部分标签超出文字框，请检查文件名、字号和相邻内容。');
+            parts.push(svgText(item,value));
+          };
           if (item.kind === 'figure') {
+            if (item.missingGate) throw new Error('模板缺少群体：'+item.missingGate);
             if (!entry) throw new Error('来源样品不可用：' + (item.title || item.plot?.gate || item.id));
             const inner = await options.figureSvg?.(entry, item, {width: item.w, height: item.h});
             check();
             if (!inner) throw new Error('无法绘制组图图形：' + (item.title || item.id));
+            if (/<text\b[^>]*>[^<]*(?:…|\.{3})<\/text>/i.test(inner)) {
+              warnings.add('图中有省略显示的文字，请检查刻度与轴标题。');
+            }
             parts.push(`<g transform="translate(${item.x} ${item.y})">${inner}</g>`);
           } else if (item.kind === 'stat') {
             const value = await options.statValue?.(entry, item);
             check();
             if (!value || value.error) throw new Error(value?.error || '无法计算组图统计');
-            parts.push(svgText(item, value.text ?? ''));
+            addText(value.text ?? '');
           } else if (item.kind === 'sample') {
-            parts.push(svgText({...item, font: sampleFont(item)}, sampleTextFor(item, entryId, resolution)));
+            item.font=sampleFont(item); addText(sampleTextFor(item,entryId,resolution));
           } else {
-            parts.push(svgText(item, item.kind === 'text' ? item.text : item.label));
+            addText(item.kind==='text'?item.text:item.label);
           }
         }
         const {connectors, records} = connectorRecords(layout.items, entryId, resolution);
@@ -2599,7 +2930,7 @@
         }
         parts.push('</g>');
       }
-      return parts.join('') + '</svg>';
+      return parts.join('') + '</g></svg>';
     }
 
     function svgText(item, value) {
@@ -2607,12 +2938,51 @@
       const x = item.x + (anchor === 'middle' ? item.w / 2 : anchor === 'end' ? item.w : 0);
       const weight = item.bold ? ' font-weight="600"' : '';
       const family = item.font || 'Segoe UI, Microsoft YaHei, Arial, sans-serif';
+      const lines=String(value).split('\n');
+      const text=lines.length===1?escapeXML(value):lines.map((line,i)=>'<tspan x="'+x+'" dy="'+(i?1.5:0)+'em">'+escapeXML(line)+'</tspan>').join('');
       return `<text x="${x}" y="${item.y + item.size * .8}" font-family="${escapeXML(family)}" ` +
-        `font-size="${item.size}" fill="${escapeXML(item.color)}"${weight} text-anchor="${anchor}">${escapeXML(value)}</text>`;
+        `font-size="${item.size}" fill="${escapeXML(item.color)}"${weight} text-anchor="${anchor}">${text}</text>`;
     }
 
     let exportInProgress = false;
-    async function exportLayout(kind, factor = 2) {
+    async function previewExport(kind='svg', mode=viewMode()) {
+      const factor=Number(shell?.querySelector('.layout-tb-png-scale')?.value)||2;
+      return exportLayout(kind,factor,true,mode);
+    }
+    function confirmPreview(scope,svg,kind,w,h) {
+      const browser=doc.defaultView||root;
+      const url=browser.URL.createObjectURL(new browser.Blob([svg],{type:'image/svg+xml'}));
+      const dialog=doc.createElement('dialog');
+      previewDialog=dialog;
+      dialog.className='layout-preview-dialog';
+      dialog.setAttribute('aria-labelledby','layout-preview-title');
+      dialog.innerHTML='<h2 id="layout-preview-title">组图导出预览</h2><p class="layout-preview-size"></p>'+
+        '<div class="layout-preview-paper"><img alt="当前组图导出效果"></div>'+
+        '<p class="layout-preview-warnings" role="status"></p>'+
+        '<form method="dialog" class="layout-actions"><button value="cancel">返回编辑</button>'+
+        '<button value="svg">导出 SVG</button><button value="png">导出 PNG</button></form>';
+      const p=scope.frame.physical;
+      dialog.querySelector('.layout-preview-size').textContent=scope.layout.name+' · '+(scope.mode==='samples'?scope.regions.length+' 个样品':'模板')+
+        (p?' · '+p.width+' × '+p.height+' mm · '+p.dpi+' dpi':'')+' · PNG '+w+' × '+h+' px';
+      const warnings=dialog.querySelector('.layout-preview-warnings');
+      if (w>32767 || h>32767 || w*h>64000000) {
+        scope.warnings.add('PNG 尺寸过大，请降低分辨率或选择 SVG。');
+        dialog.querySelector('button[value="png"]').disabled=true;
+      }
+      warnings.textContent=[...scope.warnings].join(' ') || '未检测到明显的框重叠或文字越界。请核对轴标题和图中标签。';
+      const image=dialog.querySelector('img');
+      image.onerror=()=>{warnings.textContent='预览加载失败，请返回检查。';};
+      image.src=url;
+      const action=dialog.querySelector('button[value="'+(kind==='png'?'png':'svg')+'"]');
+      action.classList.add('primary');
+      (doc.body||doc.documentElement).appendChild(dialog);
+      return new Promise((resolve,reject)=>{
+        const finish=()=>{ browser.URL.revokeObjectURL(url); dialog.remove(); previewDialog=null; };
+        dialog.addEventListener('close',()=>{finish();resolve(dialog.returnValue);},{once:true});
+        try{dialog.showModal();}catch(error){finish();reject(error);}
+      });
+    }
+    async function exportLayout(kind, factor = 2, preview=false, mode=viewMode()) {
       if (exportInProgress) { notify('组图正在导出，请稍候'); return; }
       exportInProgress = true;
       try {
@@ -2620,8 +2990,17 @@
         if (!layout) throw new Error('没有可导出的组图');
         if (drag || marquee) throw new Error('请完成当前编辑后再导出');
         if (!options.download) throw new Error('下载不可用');
-        const scope = exportContext(layout), filename = safeName(scope.layout.name) + '.' + kind;
+        if (gapPreview) throw new Error('请先按 Enter 应用样品间距，或按 Esc 还原');
+        const scope = exportContext(layout,mode);
         const svg = await buildSvg(scope);
+        scope.check();
+        const scale=scope.frame.physical?scope.frame.physical.dpi/96:factor;
+        const w=Math.round(scope.frame.width*scale),h=Math.round(scope.frame.height*scale);
+        if (preview) {
+          kind=await confirmPreview(scope,svg,kind,w,h);
+          if (!['png','svg'].includes(kind)) return;
+        }
+        const filename=safeName(scope.layout.name)+'.'+kind;
         scope.check();
         if (kind === 'svg') { options.download(svg, 'image/svg+xml', filename); return; }
         const browser = doc.defaultView || root, url = browser.URL.createObjectURL(new browser.Blob([svg], {type: 'image/svg+xml'}));
@@ -2632,14 +3011,17 @@
           });
           scope.check();
           const canvas = doc.createElement('canvas');
-          canvas.width = scope.width * factor; canvas.height = scope.height * factor;
+          if (w>32767 || h>32767 || w*h>64000000) throw new Error('PNG 尺寸过大，请降低分辨率或改用 SVG');
+          canvas.width=w;canvas.height=h;
           const ctx = canvas.getContext('2d');
           if (!ctx) throw new Error('无法创建 PNG 画布，请降低缩放倍率');
           ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
           const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
           scope.check();
           if (!blob) throw new Error('无法编码 PNG，请降低缩放倍率');
-          options.download(blob, 'image/png', filename);
+          const output=scope.frame.physical ? await pngResolution(blob,scope.frame.physical.dpi) : blob;
+          scope.check();
+          options.download(output, 'image/png', filename);
         } finally { browser.URL.revokeObjectURL(url); }
       } catch (error) {
         notify('组图导出失败：' + (error?.message || String(error)), true);
@@ -2751,6 +3133,60 @@
     function toggleFullscreen() { if (fullscreenState) exitFullscreen(); else enterFullscreen(); }
 
     // ---------------------------------------------------------------- mount
+    function setupToolbarKeys(bar) {
+      const group = bar.querySelector('.layout-tool-buttons');
+      if ('focusGroup' in group) return;
+      const controls = () => Array.from(group.querySelectorAll('button')).filter(b=>!b.hidden&&!b.disabled);
+      const mark = target => { for (const b of group.querySelectorAll('button')) b.tabIndex = b===target ? 0 : -1; };
+      mark(controls()[0]);
+      group.addEventListener('focusin', e => { if (controls().includes(e.target)) mark(e.target); });
+      group.addEventListener('keydown', e => {
+        const buttons=controls(), index=buttons.indexOf(e.target);
+        if (index<0 || e.ctrlKey || e.metaKey || e.altKey || !['ArrowRight','ArrowLeft','Home','End'].includes(e.key)) return;
+        const rtl = doc.defaultView?.getComputedStyle?.(group)?.direction==='rtl';
+        const step = ((e.key==='ArrowRight')!==rtl) ? 1 : -1;
+        const next = e.key==='Home'?0:e.key==='End'?buttons.length-1:(index+step+buttons.length)%buttons.length;
+        e.preventDefault(); buttons[next].focus();
+      });
+    }
+    function setupSplitter() {
+      const pane=shell.querySelector('.layout-inspector-shell');
+      const handle=doc.createElement('div');
+      handle.className='layout-splitter'; handle.tabIndex=0;
+      handle.setAttribute('role','separator');
+      handle.setAttribute('aria-orientation','vertical');
+      handle.setAttribute('aria-label','组图选项宽度');
+      handle.setAttribute('aria-valuemin','270'); handle.setAttribute('aria-valuemax','640');
+      handle.title='拖动或左右方向键调整宽度，双击恢复';
+      pane.appendChild(handle);
+      let origin=null;
+      const set=(width, save=false)=>{
+        width=limit(Math.round(width)||390,270,640);
+        shell.style.setProperty('--layout-panel-width',width+'px');
+        handle.setAttribute('aria-valuenow',String(width)); handle.setAttribute('aria-valuetext',width+' 像素');
+        if (save) { state().ui.layoutInspectorWidth=width; options.persist?.(); }
+      };
+      const reset=()=>set(state().ui?.layoutInspectorWidth);
+      reset();
+      handle.onpointerdown=e=>{
+        if (e.button!==0 || origin) return;
+        origin={x:e.clientX,w:pane.getBoundingClientRect().width,id:e.pointerId};
+        handle.setPointerCapture(e.pointerId); e.preventDefault();
+      };
+      handle.onpointermove=e=>{ if (e.pointerId===origin?.id) set(origin.w+origin.x-e.clientX); };
+      handle.onpointerup=e=>{
+        if (e.pointerId!==origin?.id) return;
+        set(origin.w+origin.x-e.clientX,true); origin=null;
+      };
+      handle.onpointercancel=handle.onlostpointercapture=()=>{ if (origin) { origin=null; reset(); } };
+      handle.ondblclick=()=>set(390,true);
+      handle.onkeydown=e=>{
+        const cur=pane.getBoundingClientRect().width, step=e.shiftKey?40:10;
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+        e.preventDefault(); set(e.key==='Home'?270:e.key==='End'?640:cur+(e.key==='ArrowLeft'?step:-step),true);
+      };
+    }
+
     function mount(target) {
       ensureLayoutForActiveGroup();
       if (host === target && viewport && content) {
@@ -2764,7 +3200,8 @@
       host.replaceChildren();
       shell = doc.createElement('div');
       shell.className = 'layout-editor';
-      shell.innerHTML = '<div class="layout-toolbar" role="toolbar" aria-label="组图工具">'
+      shell.innerHTML = '<div class="layout-toolbar">'
+        + '<div role="toolbar" aria-label="组图工具" focusgroup="toolbar wrap" class="layout-tool-buttons">'
         + '<div class="layout-toolbar-body">'
         + '<div class="layout-toolbar-group"><span class="layout-toolbar-label">显示</span>'
         + '<button type="button" class="layout-mode-template" aria-pressed="true">模板</button>'
@@ -2775,7 +3212,9 @@
         + '<button type="button" class="layout-reset-view" title="回到内容并保持 100%">重置视图</button>'
         + '<button type="button" class="layout-zoom-reset">100%</button>'
         + '<button type="button" class="layout-pan-tool" aria-pressed="false" title="抓手：点击后拖动平移画布（空格也可临时平移）">抓手</button></div>'
-        + '</div>'
+        + '</div></div>'
+        + '<select aria-label="画布缩放比例" class="layout-zoom-preset"><option class="layout-zoom-current" value="current" hidden>100%</option>'
+        + [25,50,75,100,150,200,400,800].map(x => '<option value="' + x + '">' + x + '%</option>').join('') + '</select>'
         + '<span class="layout-toolbar-status"></span>'
         + '</div>'
         + '<div class="layout-canvas" tabindex="0"><div class="layout-viewport"><div class="layout-stage"><div class="layout-content"></div></div></div><div class="layout-guides"></div><p class="layout-drop-hint">把右侧群体栏里的群体拖到这里</p></div>'
@@ -2786,7 +3225,14 @@
       content = shell.querySelector('.layout-content');
       guideLayer = shell.querySelector('.layout-guides');
       dropIndicator = shell.querySelector('.layout-drop-hint');
+      setupSplitter();
       const toolbar = shell.querySelector('.layout-toolbar');
+      setupToolbarKeys(toolbar);
+      const picker = shell.querySelector('.layout-zoom-preset');
+      picker.onchange = () => {
+        if (picker.value!=='current') zoomAt(Number(picker.value)/100/zoom);
+        syncZoomDisplay();
+      };
       const layoutTabs = [...toolbar.querySelectorAll('.layout-tab-button')];
       layoutTabs.forEach((tab, index) => {
         tab.onclick = () => setToolbarTab(tab.dataset.layoutTab);
@@ -2865,6 +3311,8 @@
     }
 
     function unmount() {
+      gapPreview = null;
+      if (previewDialog?.open) previewDialog.close();
       dropSamplePaints();
       exitFullscreen();
       cleanupDocument?.();
@@ -2892,7 +3340,7 @@
     }
 
     return {
-      mount, unmount, refresh: paint, resyncView,
+      mount, unmount, refresh: paint, resyncView, previewExport,
       destroy() { disposed = true; unmount(); },
       addPopulation(payload, point) {
         const layout = currentLayout();
@@ -2908,7 +3356,7 @@
     };
   }
 
-  const api = {create, MIME_POPULATION: 'application/x-facs-population', MIME_STAT: 'application/x-facs-stat',
+  const api = {create, pngResolution, MIME_POPULATION: 'application/x-facs-population', MIME_STAT: 'application/x-facs-stat',
     parseSafe: value => { try { return JSON.parse(value); } catch (_) { return null; } }};
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.FacsLayoutEditor = api;

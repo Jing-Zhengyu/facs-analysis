@@ -25,8 +25,8 @@
     q25: { label: 'P25', kind: 'intensity' },
     q75: { label: 'P75', kind: 'intensity' },
     std: { label: 'SD', kind: 'intensity' },
-    cv: { label: 'CV (%)', kind: 'intensity' },
-    rcv: { label: 'Robust CV (%)', kind: 'intensity' }
+    cv: { label: 'CV (%)', kind: 'percent' },
+    rcv: { label: 'Robust CV (%)', kind: 'percent' }
   };
   var TEST_LABELS = {
     mannwhitney: 'Mann-Whitney U（双侧）',
@@ -386,7 +386,9 @@
   function formatValue(value, metric) {
     if (!isNum(value)) return '—';
     var kind = (METRICS[metric] || {}).kind;
-    if (kind === 'count') return String(Math.round(value));
+    // Events are integers, but descriptive statistics and tick positions
+    // can be fractional. Preserve original counts, including large ones.
+    if (kind === 'count') return Number.isInteger(value) ? String(value) : String(Number(value.toPrecision(7)));
     if (kind === 'percent') return value.toFixed(2) + '%';
     if (Math.abs(value) >= 1000) return value.toFixed(0);
     return String(Number(value.toPrecision(4)));
@@ -405,6 +407,17 @@
       nPairs: test === 'wilcoxon' || test === 'paired-t' ? (res.n == null ? null : res.n) : null,
       method: res.method || '', note: res.note || '', groups: groups || null
     };
+  }
+
+  // Explicit choices must agree with the study design at the time of calculation.
+  // Keep the original choice when a design is edited. Do not silently substitute.
+  function testChoices(count, paired) {
+    if (count === 2) return paired ? ['wilcoxon', 'paired-t'] : ['mannwhitney', 'welch'];
+    return count > 2 && !paired ? ['kruskal'] : [];
+  }
+
+  function validColor(value, fallback) {
+    return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
   }
 
   function model(rows, options) {
@@ -468,41 +481,31 @@
       }
     });
 
-    var conditions = [], ci = 0;
+    // Establish categories BEFORE excluding non-finite values. Missing observations
+    // are never zero, and missing values cannot change the axis order of a metric.
     var groupedSampleScope = false;
-    if (sampleScope) {
-      var sampleGroups = new Map();
-      items.forEach(function (r) {
-        if (r.exclude || r.conflict || !isNum(r.value)) return;
-        if (r.groupLabel) groupedSampleScope = true;
-        var key = r.groupLabel || r.sampleName || r.entryId || ('样本 ' + (ci + 1));
-        if (!sampleGroups.has(key)) sampleGroups.set(key, []);
-        sampleGroups.get(key).push(r);
-      });
-      sampleGroups.forEach(function (list, name) {
-        var values = list.map(function (r) { return r.value; });
-        conditions.push({
-          name: name, color: PALETTE[ci % PALETTE.length], order: ci,
-          values: list, n: values.length, stats: describe(values)
-        });
-        ci++;
-      });
-    } else {
-      var conditionMap = new Map();
-      items.forEach(function (r) {
-        if (r.exclude || r.conflict || !isNum(r.value)) return;
-        if (!conditionMap.has(r.condition)) conditionMap.set(r.condition, []);
-        conditionMap.get(r.condition).push(r);
-      });
-      conditionMap.forEach(function (list, name) {
-        var values = list.map(function (r) { return r.value; });
-        conditions.push({
-          name: name, color: PALETTE[ci % PALETTE.length], order: ci,
-          values: list, n: values.length, stats: describe(values)
-        });
-        ci++;
-      });
-    }
+    var groups = new Map();
+    items.forEach(function (r) {
+      if (r.exclude || r.conflict) return;
+      if (sampleScope && r.groupLabel) groupedSampleScope = true;
+      var name = sampleScope ? (r.groupLabel || r.sampleName || r.entryId || ('样本 ' + (r._index + 1))) : r.condition;
+      var key = sampleScope ? (r.groupLabel ? 'g:' + r.groupLabel : 's:' + (r.entryId || r.sourceId || r._index)) : 'c:' + name;
+      if (!groups.has(key)) groups.set(key, { key: key, name: name, values: [] });
+      if (isNum(r.value)) groups.get(key).values.push(r);
+    });
+    var styles = new Map();
+    if (Array.isArray(o.categoryStyles)) o.categoryStyles.forEach(function (style, i) {
+      if (style && typeof style.key === 'string') styles.set(style.key, { order: i, color: style.color });
+    });
+    var conditions = Array.from(groups.values());
+    conditions.forEach(function (c, index) {
+      var style = styles.get(c.key);
+      c.order = style ? style.order : styles.size + index;
+      c.color = validColor(style && style.color, PALETTE[index % PALETTE.length]);
+      c.n = c.values.length;
+      c.stats = describe(c.values.map(function (r) { return r.value; }));
+    });
+    conditions.sort(function (a, b) { return a.order - b.order; });
 
     var excluded = items.filter(function (r) { return r.exclude || r.conflict; });
     var missing = items.filter(function (r) { return !r.exclude && !r.conflict && !isNum(r.value); });
@@ -519,9 +522,12 @@
     if (o.metric === 'count') warnings.push('事件数受采集总量影响，通常应比较比例而不是事件数');
 
     var tests = [], omnibus = null;
-    if (sampleScope) {
-      warnings.push(groupedSampleScope?'当前组样本视图：按输入分组汇总，不做组间检验':'当前组样本视图：每个样本一个柱，不做组间检验');
-    } else {
+    var available = sampleScope ? [] : testChoices(conditions.length, !!o.paired);
+    var incompatible = !sampleScope && o.test !== 'auto' && !available.includes(o.test);
+    var selectedTest = sampleScope ? null : o.test === 'auto' ? available[0] : o.test;
+    if (incompatible) {
+      warnings.push('所选检验「' + (TEST_LABELS[o.test] || o.test) + '」与当前条件数或配对设置不匹配，未做检验。请重新选择。');
+    } else if (!sampleScope) {
     var eligible = conditions.filter(function (c) { return c.n >= o.minN; });
     if (o.paired) {
       if (conditions.length !== 2) {
@@ -533,7 +539,7 @@
         conditions.forEach(function (c) {
           c.values.forEach(function (r) {
             if (!r.pair) return;
-            if (!pairMap.has(r.pair)) pairMap.set(r.pair, {});
+            if (!pairMap.has(r.pair)) pairMap.set(r.pair, Object.create(null));
             var slot = pairMap.get(r.pair);
             if (slot[c.name] !== undefined) slot[c.name] = null; else slot[c.name] = r;
           });
@@ -549,7 +555,7 @@
         } else {
           var x = pairs.map(function (p) { return p[0]; });
           var y = pairs.map(function (p) { return p[1]; });
-          var pairedTest = o.test === 'paired-t' ? 'paired-t' : 'wilcoxon';
+          var pairedTest = selectedTest;
           var pairedRes = pairedTest === 'paired-t' ? pairedTTest(x, y) : wilcoxonSignedRank(x, y);
           tests.push(testRow('pairwise', conditions[0].name, conditions[1].name, pairedTest, pairedRes, null, null));
         }
@@ -558,7 +564,7 @@
       if (eligible.length < 2) {
         warnings.push('至少一个条件的样本数不足 ' + o.minN + '，未做检验');
       } else {
-        var twoTest = o.test === 'welch' ? 'welch' : 'mannwhitney';
+        var twoTest = selectedTest;
         var aVals = conditions[0].values.map(function (r) { return r.value; });
         var bVals = conditions[1].values.map(function (r) { return r.value; });
         var twoRes = twoTest === 'welch' ? welchTTest(aVals, bVals) : mannWhitneyU(aVals, bVals);
@@ -602,7 +608,8 @@
       scope: sampleScope ? 'sample' : 'condition',
       scopeLabel: o.scopeLabel || null,
       grouped: groupedSampleScope,
-      paired: !!o.paired, test: o.test,
+      paired: !!o.paired && !sampleScope, test: o.test, pairLines: o.pairLines !== false,
+      testChoices: available, incompatible: incompatible, resolvedTest: incompatible ? null : selectedTest || null,
       minN: o.minN, conditions: conditions, tests: tests, omnibus: omnibus,
       warnings: warnings, rows: items, included: included.length,
       excluded: excluded.length, missing: missing.length,
@@ -701,6 +708,57 @@
     return null;
   }
 
+  // Distinct entries may have identical display names, and different long
+  // names may shorten to the same prefix. Label only colliding sets with
+  // their column number; the original names remain unchanged in the model.
+  function categoryLabels(categories, band) {
+    var limit = Math.max(3, Math.min(16, Math.floor((band - 5) / 10)));
+    var names = categories.map(function (c) { return String(c.name); });
+    var shortened = names.map(function (name) { return shorten(name, Math.min(limit, 11)); });
+    var seen = new Set(), collisions = new Set();
+    shortened.forEach(function (label) {
+      if (seen.has(label)) collisions.add(label);
+      seen.add(label);
+    });
+    function makeLabels(numberAll) {
+      return names.map(function (name, i) {
+        var prefix = numberAll || collisions.has(shortened[i]) ? (i + 1) + '·' : '';
+        return { axis: shorten(prefix + name, limit), legend: shorten(prefix + name, 11), full: prefix + name };
+      });
+    }
+    var labels = makeLabels(false);
+    // A literal name could itself start with an ordinal.
+    if (new Set(labels.map(function (c) { return c.axis; })).size !== labels.length ||
+        new Set(labels.map(function (c) { return c.legend; })).size !== labels.length) labels = makeLabels(true);
+    return labels;
+  }
+
+  function point(parts, r, x, y, color, panel, radius) {
+    var row = Number.isSafeInteger(r._index) ? ' data-stat-row="' + r._index + '"' : '';
+    parts.push('<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + radius +
+      '" fill="' + color + '" fill-opacity=".9" stroke="' + panel + '" stroke-width="1"' + row + '/>');
+  }
+
+  // A pair must identify exactly one observation on each side. Use the same
+  // x function (including jitter) for both the connectors and the markers.
+  function pairLines(parts, model, pointX, y, color) {
+    if (!model.paired || model.pairLines === false || model.conditions.length !== 2) return;
+    var pairs = new Map();
+    model.conditions.forEach(function(c, ci) {
+      c.values.forEach(function (r, j) {
+        if (!r.pair || !isNum(r.value)) return;
+        if (!pairs.has(r.pair)) pairs.set(r.pair, [[], []]);
+        pairs.get(r.pair)[ci].push([pointX(c, ci, j), y(r.value)]);
+      });
+    });
+    pairs.forEach(function (pair) {
+      if (pair[0].length !== 1 || pair[1].length !== 1) return;
+      var a = pair[0][0], b = pair[1][0];
+      parts.push('<line data-pair-line="true" x1="' + a[0].toFixed(2) + '" y1="' + a[1].toFixed(2) +
+        '" x2="' + b[0].toFixed(2) + '" y2="' + b[1].toFixed(2) + '" stroke="' + color + '" stroke-width="1.2" stroke-opacity=".52"/>');
+    });
+  }
+
   function svg(model, options) {
     options = options || {};
     var width = options.width || 760, height = options.height || 380;
@@ -711,17 +769,18 @@
     var panel = dark ? '#1e2933' : '#ffffff';
     var accent = dark ? '#63c6ed' : '#0074a6';
     var font = "'Segoe UI','Microsoft YaHei',Arial,sans-serif";
-    var m = { left: 64, right: 24, top: 76, bottom: 64 };
+    var m = { left: 64, right: 24, top: 84, bottom: 64 };
     var plotW = width - m.left - m.right, plotH = height - m.top - m.bottom;
     if (plotW < 80 || plotH < 60) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '"><text x="12" y="24" font-family="' + font + '" font-size="13" fill="' + ink + '">图表区域过小</text></svg>';
 
     var conditions = (model && model.conditions) || [];
+    var labels = categoryLabels(conditions, plotW / Math.max(1, conditions.length));
     var allValues = [];
     conditions.forEach(function (c) { c.values.forEach(function (r) { if (isNum(r.value)) allValues.push(r.value); }); });
     var title = (model && model.metricLabel ? model.metricLabel : '统计') + ' · ' + (model && model.gateLabel ? model.gateLabel : '') + (model && model.channelLabel ? ' · ' + model.channelLabel : '');
     var chartKind = model && (model.chart === 'box' || model.chart === 'violin' || model.chart === 'dot') ? model.chart : 'bar';
     var chartLabel = chartKind === 'box' ? '箱线图' : chartKind === 'violin' ? '小提琴图' : chartKind === 'dot' ? '点图' : '柱+点';
-    var desc = (model && model.scope === 'sample' ? '当前组样本的统计图。' : '按条件汇总的统计图。') + conditions.map(function (c) { return c.name + ' n=' + c.n; }).join('；') + '。' + (chartKind === 'box' ? '箱体为 Q1–Q3，须为 1.5×IQR，点表示独立样本。' : chartKind === 'violin' ? '小提琴为核密度估计，点表示独立样本。' : '点表示独立样本，误差条为 ' + (model && model.error === 'sd' ? 'SD' : model && model.error === 'sem' ? 'SEM' : 'IQR') + '。');
+    var desc = (model && model.scope === 'sample' ? '当前组样本的统计图。' : '按条件汇总的统计图。') + conditions.map(function (c, i) { return labels[i].full + ' n=' + c.n; }).join('；') + '。' + (chartKind === 'box' ? '箱体为 Q1–Q3，须为 1.5×IQR，点表示有效样本值。' : chartKind === 'violin' ? '小提琴为核密度估计，点表示有效样本值。' : '点表示有效样本值，误差条为 ' + (model && model.error === 'sd' ? 'SD' : model && model.error === 'sem' ? 'SEM' : 'IQR') + '。');
     if (!allValues.length) {
       return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="没有可绘制的数据"><title>' + esc(title) + '</title><desc>没有可绘制的数据</desc><rect width="' + width + '" height="' + height + '" fill="' + panel + '"/><text x="' + (width / 2) + '" y="' + (height / 2) + '" text-anchor="middle" font-family="' + font + '" font-size="14" fill="' + muted + '">没有可绘制的数据</text></svg>';
     }
@@ -764,12 +823,13 @@
     var scopeText = model.scope === 'sample' ? '当前组样本' + (model.scopeLabel ? ' · ' + model.scopeLabel : '') + (model.grouped ? ' · 按分组' : '') : (model.paired ? '配对' : '非配对');
     parts.push('<text x="' + m.left + '" y="44" font-family="' + font + '" font-size="11" fill="' + muted + '">' + esc(scopeText + ' · ' + detail + ' · n=' + conditions.reduce(function (a, c) { return a + c.n; }, 0)) + '</text>');
 
-    // legend
-    var lx = m.left + 290, ly = 22;
-    conditions.forEach(function (c, i) {
-      var x = lx + (i % 3) * 150, yy = ly + Math.floor(i / 3) * 18;
+    // Category labels already appear on the axis. Keep a short secondary
+    // legend only when every item fits on its own row of the legend grid.
+    var columns = Math.max(1, Math.floor(plotW / 180));
+    if (conditions.length <= columns) conditions.forEach(function (c, i) {
+      var x = m.left + i * (plotW / columns), yy = 64;
       parts.push('<rect x="' + x + '" y="' + (yy - 9) + '" width="10" height="10" rx="2" fill="' + c.color + '"/>');
-      parts.push('<text x="' + (x + 15) + '" y="' + yy + '" font-family="' + font + '" font-size="10.5" fill="' + muted + '">' + esc(c.name + ' (n=' + c.n + ')') + '</text>');
+      parts.push('<text x="' + (x + 15) + '" y="' + yy + '" font-family="' + font + '" font-size="11" fill="' + muted + '">' + esc(labels[i].legend + ' (n=' + c.n + ')') + '</text>');
     });
 
     ticks.forEach(function (t) {
@@ -780,17 +840,7 @@
     parts.push('<line x1="' + m.left + '" y1="' + m.top + '" x2="' + m.left + '" y2="' + (m.top + plotH) + '" stroke="' + grid + '" stroke-width="1"/>');
     parts.push('<line x1="' + m.left + '" y1="' + (m.top + plotH) + '" x2="' + (width - m.right) + '" y2="' + (m.top + plotH) + '" stroke="' + muted + '" stroke-width="1"/>');
 
-    // paired lines first
-    if (model.paired && conditions.length === 2) {
-      var left = conditions[0], right = conditions[1], byPair = new Map();
-      left.values.forEach(function (r) { if (r.pair) byPair.set(r.pair, { a: r }); });
-      right.values.forEach(function (r) { if (r.pair && byPair.has(r.pair)) byPair.get(r.pair).b = r; });
-      byPair.forEach(function (pair) {
-        if (!pair.b) return;
-        var ax = cx(0) + jitter(0, left.values.length, band), bx = cx(1) + jitter(1, right.values.length, band);
-        parts.push('<line x1="' + ax.toFixed(2) + '" y1="' + y(pair.a.value).toFixed(2) + '" x2="' + bx.toFixed(2) + '" y2="' + y(pair.b.value).toFixed(2) + '" stroke="' + muted + '" stroke-width="1" stroke-opacity=".35"/>');
-      });
-    }
+    pairLines(parts, model, function (c, i, j) { return cx(i) + jitter(j, c.values.length, band); }, y, muted);
 
     conditions.forEach(function (c, i) {
       var x = cx(i), mid = model.center === 'mean' ? c.stats.mean : c.stats.median;
@@ -812,9 +862,9 @@
       c.values.forEach(function (r, j) {
         if (!isNum(r.value)) return;
         var jx = x + jitter(j, c.values.length, band);
-        parts.push('<circle cx="' + jx.toFixed(2) + '" cy="' + y(r.value).toFixed(2) + '" r="3.2" fill="' + c.color + '" fill-opacity=".9" stroke="' + panel + '" stroke-width="1"/>');
+        point(parts, r, jx, y(r.value), c.color, panel, 3.5);
       });
-      parts.push('<text x="' + x.toFixed(2) + '" y="' + (m.top + plotH + 20) + '" text-anchor="middle" font-family="' + font + '" font-size="11" fill="' + ink + '">' + esc(shorten(c.name, 12)) + '</text>');
+      parts.push('<text x="' + x.toFixed(2) + '" y="' + (m.top + plotH + 20) + '" text-anchor="middle" font-family="' + font + '" font-size="11" fill="' + ink + '">' + esc(labels[i].axis) + '</text>');
       parts.push('<text x="' + x.toFixed(2) + '" y="' + (m.top + plotH + 34) + '" text-anchor="middle" font-family="' + font + '" font-size="9.5" fill="' + muted + '">n=' + c.n + '</text>');
     });
 
@@ -823,14 +873,14 @@
       var t = model.tests[0];
       var hiVal = Math.max.apply(null, allValues);
       conditions.forEach(function (c) { var er = errorRange(c, model.center, model.error); if (er) hiVal = Math.max(hiVal, er.high); });
-      var by = Math.max(m.top + 12, y(hiVal) - 18);
+      var by = Math.max(m.top - 6, y(hiVal) - 18);
       var x1 = cx(0), x2 = cx(1), tick = 5;
       parts.push('<path d="M' + x1 + ' ' + (by + tick) + 'V' + by + 'H' + x2 + 'V' + (by + tick) + '" fill="none" stroke="' + (t.p < 0.05 ? accent : muted) + '" stroke-width="1.2"/>');
       var label = 'p=' + formatP(t.p) + (t.pAdj !== t.p && isNum(t.pAdj) ? ' · adj=' + formatP(t.pAdj) : '');
       parts.push('<text x="' + ((x1 + x2) / 2) + '" y="' + (by - 4) + '" text-anchor="middle" font-family="' + font + '" font-size="10.5" fill="' + (t.p < 0.05 ? accent : muted) + '">' + esc(label) + '</text>');
     }
 
-    parts.push('<text x="' + (width / 2) + '" y="' + (height - 12) + '" text-anchor="middle" font-family="' + font + '" font-size="9.5" fill="' + muted + '">点 = 独立样本；事件不是生物学重复；p 值为探索性。</text>');
+    parts.push('<text x="' + (width / 2) + '" y="' + (height - 12) + '" text-anchor="middle" font-family="' + font + '" font-size="10.5" fill="' + muted + '">点表示有效样本值。独立重复需按实验设计确认。</text>');
     parts.push('</svg>');
     return parts.join('');
   }
@@ -846,11 +896,25 @@
     var font = "'Segoe UI','Microsoft YaHei',Arial,sans-serif";
     var m = { left: 68, right: 24, top: 92, bottom: 64 };
     var plotW = width - m.left - m.right, plotH = height - m.top - m.bottom;
-    var list = (models || []).filter(function (model) { return model && model.conditions && model.conditions.length; });
-    if (!list.length) return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" role="img" aria-label="没有可绘制的数据"><title>没有可绘制的数据</title></svg>';
+    var list = (models || []).filter(function (model) { return model && Array.isArray(model.conditions); });
+    if (!list.some(function(m) { return m.conditions.length; })) return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" role="img" aria-label="没有可绘制的数据"><title>没有可绘制的数据</title></svg>';
     var kinds = Array.from(new Set(list.map(function (model) { return model.metricKind; })));
     var normalized = kinds.length > 1;
-    var metricColors = PALETTE.slice(0, Math.max(6, list.length));
+    var metricColors = ['#0e7cb5','#2f8b6a','#6b55a4','#a46d13','#af4265','#b95336','#008692','#9c559c','#6a7e1d','#41548a','#884920'];
+    var axis = new Map(), sources = new Set();
+    function axisKey(c) { return c.key || c.name; }
+    list.forEach(function(model) {
+      model.conditions.forEach(function(c) {
+        var key = axisKey(c);
+        if (!axis.has(key)) axis.set(key, {name: c.name, index: axis.size});
+        c.values.forEach(function(r) {
+          if (isNum(r.value)) sources.add(r.sourceKey || r.sourceId || r.entryId || r._index);
+        });
+      });
+    });
+    var legendColumns = Math.max(1, Math.floor(plotW / 180));
+    m.top = 66 + Math.ceil(list.length / legendColumns) * 19;
+    plotH = height - m.top - m.bottom;
     var series = list.map(function (model, index) {
       var values = [];
       model.conditions.forEach(function (c) { c.values.forEach(function (r) { if (isNum(r.value)) values.push(r.value); }); });
@@ -869,15 +933,21 @@
       });
       return Object.assign({}, model, { conditions: conditions, color: metricColors[index % metricColors.length] });
     });
-    var conditions = series[0].conditions.length;
+    var conditions = axis.size;
     var metricCount = series.length;
     var band = plotW / Math.max(1, conditions);
     var sub = band / Math.max(1, metricCount);
+    var labels = categoryLabels(Array.from(axis.values()), band);
     var cx = function (i) { return m.left + band * (i + 0.5); };
     var valuesAll = [];
     series.forEach(function (model) { model.conditions.forEach(function (c) { c.values.forEach(function (r) { if (isNum(r.value)) valuesAll.push(r.value); }); }); });
     var lo, hi;
-    if (normalized || kinds[0] === 'percent') { lo = 0; hi = 100; }
+    if (!valuesAll.length || normalized) { lo = 0; hi = 100; }
+    else if (kinds[0] === 'percent') {
+      // CV and robust CV are percentages without a hard upper bound.
+      lo = Math.min(0, Math.min.apply(null, valuesAll));
+      hi = Math.max(100, Math.max.apply(null, valuesAll));
+    }
     else {
       lo = Math.min.apply(null, valuesAll); hi = Math.max.apply(null, valuesAll);
       if (hi === lo) hi = lo + 1;
@@ -889,16 +959,18 @@
     var y = function (v) { return m.top + plotH * (1 - (v - yMin) / (yMax - yMin || 1)); };
     var base = yMin <= 0 && yMax >= 0 ? 0 : yMin;
     var title = '多指标 · ' + (series[0].gateLabel || series[0].gate || '') + (series[0].channelLabel ? ' · ' + series[0].channelLabel : '');
-    var desc = '同一坐标系比较 ' + metricCount + ' 个指标。' + (normalized ? '各指标按自身范围归一化到 0–100。' : '使用原始值。');
+    var desc = '同一坐标系比较 ' + metricCount + ' 个指标。' + (normalized ? '各指标按自身范围归一化到 0–100。' : '使用原始值。') +
+      '横轴从左到右依次为 ' + labels.map(function (label) { return label.full; }).join('、') + '。';
     var parts = [];
     parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img" data-stat-chart="multi" aria-label="' + esc(title) + '"><title>' + esc(title) + '</title><desc>' + esc(desc) + '</desc>');
     parts.push('<rect width="' + width + '" height="' + height + '" fill="' + panel + '"/>');
     parts.push('<text x="' + m.left + '" y="24" font-family="' + font + '" font-size="15" font-weight="600" fill="' + ink + '">' + esc(title) + '</text>');
-    parts.push('<text x="' + m.left + '" y="44" font-family="' + font + '" font-size="11" fill="' + muted + '">' + esc((normalized ? '归一化值（各指标 0–100）' : kinds[0] === 'percent' ? '百分比' : '原始值') + ' · ' + metricCount + ' 个指标 · n=' + series.reduce(function (a, model) { return a + model.conditions.reduce(function (b, c) { return b + c.n; }, 0); }, 0)) + '</text>');
+    parts.push('<text x="' + m.left + '" y="44" font-family="' + font + '" font-size="11" fill="' + muted + '">' + esc((normalized ? '归一化值（各指标 0–100）' : kinds[0] === 'percent' ? '百分比' : '原始值') + ' · ' + metricCount + ' 个指标 · ' + sources.size + ' 个有效来源') + '</text>');
     series.forEach(function (model, index) {
-      var x = m.left + 430 + (index % 3) * 170, yy = 22 + Math.floor(index / 3) * 18;
+      var x = m.left + (index % legendColumns) * (plotW / legendColumns), yy = 64 + Math.floor(index / legendColumns) * 19;
+      var n = model.conditions.reduce(function (sum, c) { return sum + c.n; }, 0);
       parts.push('<rect x="' + x + '" y="' + (yy - 9) + '" width="10" height="10" rx="2" fill="' + model.color + '"/>');
-      parts.push('<text x="' + (x + 15) + '" y="' + yy + '" font-family="' + font + '" font-size="10.5" fill="' + muted + '">' + esc(model.metricLabel) + '</text>');
+      parts.push('<text x="' + (x + 15) + '" y="' + yy + '" font-family="' + font + '" font-size="11" fill="' + muted + '">' + esc(model.metricLabel + ' n=' + n) + '</text>');
     });
     ticks.forEach(function (t) {
       var yy = y(t);
@@ -909,8 +981,11 @@
     parts.push('<line x1="' + m.left + '" y1="' + m.top + '" x2="' + m.left + '" y2="' + (m.top + plotH) + '" stroke="' + grid + '"/>');
     parts.push('<line x1="' + m.left + '" y1="' + (m.top + plotH) + '" x2="' + (width - m.right) + '" y2="' + (m.top + plotH) + '" stroke="' + muted + '"/>');
     series.forEach(function (model, mi) {
+      function centerX(c) { return cx(axis.get(axisKey(c)).index) + sub * (mi - (metricCount - 1) / 2); }
+      function pointX(c, ci, j) { return centerX(c) + jitter(j, c.values.length, sub); }
+      pairLines(parts, model, pointX, y, model.color);
       model.conditions.forEach(function (c, ci) {
-        var x = cx(ci) + sub * (mi - (metricCount - 1) / 2);
+        var x = centerX(c);
         var mid = options.center === 'mean' ? c.stats.mean : c.stats.median;
         var er = errorRange(c, options.center, options.error);
         if (options.chart !== 'dot' && isNum(mid)) {
@@ -925,15 +1000,22 @@
         }
         c.values.forEach(function (r, j) {
           if (!isNum(r.value)) return;
-          var jx = x + (j - (c.values.length - 1) / 2) * Math.min(sub * 0.18, 7);
-          parts.push('<circle cx="' + jx.toFixed(2) + '" cy="' + y(r.value).toFixed(2) + '" r="2.8" fill="' + model.color + '" fill-opacity=".9" stroke="' + panel + '" stroke-width="1"/>');
+          point(parts, r, pointX(c, ci, j), y(r.value), model.color, panel, 3.3);
         });
       });
+      var indexed = new Map(model.conditions.map(function(c) { return [axisKey(c), c]; }));
+      axis.forEach(function(category,key) {
+        var c = indexed.get(key);
+        if (c && c.n) return;
+        var x = cx(category.index) + sub * (mi - (metricCount - 1) / 2);
+        parts.push('<text data-missing="true" x="' + x.toFixed(2) + '" y="' + (m.top+plotH-12) + '" font-size="11" fill="' + muted + '" text-anchor="middle">' + (sub > 32 ? '缺失' : '—') + '</text>');
+      });
     });
-    series[0].conditions.forEach(function (c, i) {
-      parts.push('<text x="' + cx(i).toFixed(2) + '" y="' + (m.top + plotH + 20) + '" text-anchor="middle" font-family="' + font + '" font-size="11" fill="' + ink + '">' + esc(shorten(c.name, 12)) + '</text>');
+    axis.forEach(function (c) {
+      var i = c.index;
+      parts.push('<text x="' + cx(i).toFixed(2) + '" y="' + (m.top + plotH + 20) + '" text-anchor="middle" font-family="' + font + '" font-size="11" fill="' + ink + '">' + esc(labels[i].axis) + '</text>');
     });
-    parts.push('<text x="' + (width / 2) + '" y="' + (height - 12) + '" text-anchor="middle" font-family="' + font + '" font-size="9.5" fill="' + muted + '">' + esc(normalized ? '各指标按自身范围归一化；点 = 独立样本；p 值见下方检验表。' : '点 = 独立样本；事件不是生物学重复；p 值见下方检验表。') + '</text>');
+    parts.push('<text x="' + (width / 2) + '" y="' + (height - 12) + '" text-anchor="middle" font-family="' + font + '" font-size="9.5" fill="' + muted + '">' + esc((normalized ? '各指标按自身范围归一化。' : '') + '点表示有效样本值。独立重复需按实验设计确认。') + '</text>');
     parts.push('</svg>');
     return parts.join('');
   }
@@ -945,8 +1027,8 @@
   }
 
   function shorten(text, max) {
-    var s = String(text || '');
-    return s.length > max ? s.slice(0, max - 1) + '…' : s;
+    var chars = Array.from(String(text || ''));
+    return chars.length > max ? chars.slice(0, max - 1).join('') + '…' : chars.join('');
   }
 
   root.FacsStats = {
@@ -962,6 +1044,7 @@
     pairedTTest: pairedTTest,
     bh: bh,
     model: model,
+    testChoices: testChoices,
     svg: svg,
     multiSvg: multiSvg,
     formatP: formatP,

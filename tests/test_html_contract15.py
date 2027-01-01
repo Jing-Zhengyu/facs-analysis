@@ -58,7 +58,7 @@ CASES = (
     'groups.same-gate-id-does-not-prune-another-layout',
     'table.resolves-each-entry-plan-and-missing-gates',
     'history.undo-is-chronological-across-groups',
-    'groups.switching-resets-the-board-and-drawer',
+    'groups.switching-restores-board-and-keeps-tab',
     'views.derived-displays-get-their-own-name',
     'samples.row-drag-reorders-inside-the-group',
     'compensation.matrix-zero-shows-plain-zero',

@@ -725,6 +725,7 @@
         if (!candidate.workspace.entries.length && ws.activeGroup(candidate)?.id === groupId) candidate.plan = group.plan;
       }
       const entryIds = new Set(candidate.workspace.entries.map(e => e.id));
+      const firstEntry = entryIds.size === 0;
       const added = [];
       for (const row of stage.rows) {
         const base = 'import-' + row.sample.id;
@@ -736,8 +737,15 @@
         if (parent) entry.copyOf = parent.id;
         candidate.workspace.entries.push(entry); added.push(entry);
       }
-      ws.init(candidate, futureMeta);
-      if (options.activate !== false) ws.activate(candidate, futureMeta, added[0].id);
+      // init selects the first available entry. Do not subsequently save the
+      // old placeholder's plan into that entry as if it had been active before.
+      if (firstEntry) {
+        candidate.ui.sampleId = added[0].id;
+        ws.bind(candidate, futureMeta);
+      } else {
+        ws.init(candidate, futureMeta);
+        if (options.activate !== false) ws.activate(candidate, futureMeta, added[0].id);
+      }
       return {candidate, groupId, added};
     }
     async function register(stage, rows) {
@@ -785,7 +793,7 @@
           if (!stage.meta.warnings.includes(notice)) stage.meta.warnings.push(notice);
         }
         stage.meta.samples.push(...fresh.map(row => row.sample));
-        if (!activate && stage.groupId) stage.state.workspace.entries.push(...added);
+        if (!activate && stage.groupId && stage.state.workspace.entries.length) stage.state.workspace.entries.push(...added);
         else {
           stage.state.workspace = candidate.workspace;
           stage.state.ui = candidate.ui;

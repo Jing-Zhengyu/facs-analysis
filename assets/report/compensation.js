@@ -214,7 +214,7 @@
     dialog.setAttribute('aria-describedby', 'comp-scope');
     dialog.innerHTML = template; // Static markup only; all user values use textContent or escape().
     const refs = {};
-    for (const key of ['form', 'group', 'current', 'data-state', 'mode', 'unused', 'custom', 'copy-embedded', 'file',
+    for (const key of ['form', 'group', 'scope', 'current', 'data-state', 'mode', 'unused', 'custom', 'copy-embedded', 'file',
       'draft-error', 'matrix-source-label', 'matrix-source', 'matrix-note', 'matrix', 'impact',
       'progress', 'error', 'error-summary', 'sample-errors', 'cancel', 'apply', 'heat', 'overview', 'all-pairs', 'all-samples', 'preview-sample', 'preview-sample-label', 'refit',
       'auto', 'control-group', 'auto-detectors', 'auto-map', 'auto-mapping', 'auto-min',
@@ -248,17 +248,24 @@
       return signature(entries.map(e => ({id:e.id, sourceId:e.sourceId ?? e.id, groupId:e.groupId, name:e.name,
         metadata:sourceMetadata(physical(e))})));
     }
+    const scope = () => options.getScopes?.() ?? {gates:true,compensation:true};
+    function targets(entries,shared,sampleId) {
+      return shared ? entries : entries.filter(e=>e.id===sampleId);
+    }
     function capture() {
       const state = options.getState(), groupId = options.getGroupId();
       if (!record(state?.plan) || groupId === undefined || groupId === null) fail('当前分组或方案不可用');
-      return {stateIdentity:state, planIdentity:state.plan, groupId, planSignature:signature(state.plan),
-        entrySignature:entryKey(entriesFor(groupId)), sampleId:options.getSample()?.id, dialogToken:session?.token};
+      const mode=scope(), shared=mode.compensation, sampleId=options.getSample()?.id;
+      const entries=targets(entriesFor(groupId),shared,sampleId);
+      return {stateIdentity:state, planIdentity:state.plan, groupId, shared, planSignature:signature(state.plan),
+        scopeSignature:signature([mode, shared && !mode.gates && options.getEntryPlan ? entries.map(e=>options.getEntryPlan(e)) : null]),
+        entrySignature:entryKey(entries), sampleId, dialogToken:session?.token};
     }
     function sameContext(context) {
       try {
         const current = capture();
         return current.stateIdentity === context.stateIdentity && current.planIdentity === context.planIdentity &&
-          current.groupId === context.groupId && current.planSignature === context.planSignature &&
+          current.groupId === context.groupId && current.planSignature === context.planSignature && current.scopeSignature===context.scopeSignature &&
           current.entrySignature === context.entrySignature && current.sampleId === context.sampleId &&
           (!session?.generatedDraft || (sameAutoContext(session.generatedDraft.context) && session.generatedDraft.key===autoKey()));
       } catch { return false; }
@@ -278,7 +285,7 @@
       refs['all-pairs'].disabled = !!locked || !overview;
       refs.refit.disabled = !!locked || !overview;
       refs['all-pairs'].checked = session?.viewMode === 'all';
-      refs['all-samples'].disabled = !!locked || !overview;
+      refs['all-samples'].disabled = !!locked || !overview || !session?.context.shared;
       refs['all-samples'].checked = !!session?.previewAllSamples;
       fillPreviewSamples();
       for (const option of Array.from(refs.mode.options)) {
@@ -379,7 +386,7 @@
         if(!draft){refs['matrix-note'].textContent=mode==='custom'?'请先导入或复制一个完整矩阵。':'此来源没有内嵌 SPILL。'+(mode==='embedded'?'应用时将拒绝该来源并列出错误。':'当前不应用补偿矩阵。');return;}
         const enabled=refs['data-state'].value!=='already_compensated';
         refs['matrix-note'].textContent=(mode==='custom'?'自定义私有草稿':'来源：'+source.names.join('、'))+
-          (mode==='none'?'；仅查看来源元数据，此矩阵不会应用。':'；应用前逐一校验当前组全部物理来源。')+
+          (mode==='none'?'；仅查看来源元数据，此矩阵不会应用。':(owner.context.shared?'；应用前逐一校验当前组全部物理来源。':'；仅校验并写入当前样本。'))+
           (enabled?' 编辑任一单元格会生成自定义草稿；源矩阵不改变。显示两位小数，未编辑值保留完整精度。':' 输入已补偿，矩阵仅查看；拒绝二次补偿。')+
           (source?.sample?.spilloverRestricted?.dropped?.length?' 内嵌 SPILL 原含未导入通道 '+source.sample.spilloverRestricted.dropped.join('、')+'，已按保留检测器取子矩阵；该通道的串色无法扣除。':'');
         if(!owner.focusPnN){owner.focusPnN=draft.detectors[0];owner.selectedTargetPnN=draft.detectors[1] || draft.detectors[0];owner.viewMode='focus';}
@@ -425,8 +432,11 @@
       try{
         // The left pane is a fixed baseline: always the same events without any
         // compensation matrix, even when the group already has compensation applied.
-        currentPlan=clone(owner.context.planIdentity);currentPlan.compensation='none';
-        candidatePlan=deriveCandidate(owner.context.planIdentity,selection(),owner.sample?.channels);
+        const selected=owner.previewAllSamples ? null : owner.entries.find(e=>e.id===owner.previewSampleId);
+        const previewPlan=selected && !scope().gates && options.getEntryPlan
+          ? options.getEntryPlan(selected) || owner.context.planIdentity : owner.context.planIdentity;
+        currentPlan=clone(previewPlan);currentPlan.compensation='none';
+        candidatePlan=deriveCandidate(previewPlan,selection(),selected?.channels ?? owner.sample?.channels);
       }catch(error){
         overview.setPending('草稿尚未有效：'+textOf(error)+'。保留上次有效预览与说明，未应用。');
         return;
@@ -544,14 +554,14 @@
       const result=owner.autoResult,spec={detectors:result.detectors,matrix:result.matrix,provenance:result.provenance};
       refs.mode.value='custom';refs['data-state'].value='uncompensated';setDraft(spec);
       owner.generatedDraft={signature:signature(spec),context:owner.autoContext,key:owner.autoKey};
-      edited();refs['auto-status'].textContent='已审阅候选送入草稿；仍未应用。检查未补偿/候选分布并显式应用至当前组。';
+      edited();refs['auto-status'].textContent='已审阅候选送入草稿；仍未应用。检查未补偿/候选分布并显式应用。';
     }
     function renderDraft(remount = true) {
       if (!session) return;
       refs.custom.hidden = refs.mode.value !== 'custom';
       const unused = refs.mode.value === 'none' && session.sources.some(source => source.sample.spillover != null);
       refs.unused.hidden = !unused;
-      refs.unused.textContent = unused ? '当前组存在内嵌 SPILL 来源元数据，但选择了 none：不应用矩阵。请核对数据状态与采集 / 导出记录，存在矩阵不代表已经补偿。' : '';
+      refs.unused.textContent = unused ? '所选范围存在内嵌 SPILL 来源元数据，但选择了 none：不应用矩阵。请核对数据状态与采集 / 导出记录，存在矩阵不代表已经补偿。' : '';
       let next;
       try {
         const value = selection();
@@ -562,8 +572,9 @@
         refs.impact.textContent = '暂不能应用：' + textOf(error);
       }
       if (next) refs.impact.textContent = session.changed
-        ? '将当前组 ' + session.entries.length + ' 个分析条目（' + session.sources.length + ' 个物理来源）从“' + describe(session.context.planIdentity) + '”改为“' + describe(next) + '”。仅当前组共享方案改变。'
-        : '与当前组已保存的补偿设置相同，无需应用。';
+        ? '将'+(session.context.shared ? '当前组 '+session.entries.length+' 个分析条目（'+session.sources.length+' 个物理来源）' :
+          '当前样本「'+session.entries[0].name+'」（1 个分析条目）')+'从“'+describe(session.context.planIdentity)+'”改为“'+describe(next)+'”。保留各样本的门和变换。'
+        : '与'+(session.context.shared?'当前组':'当前样本')+'已保存的补偿设置相同，无需应用。';
       if (remount) preview();
       else {
         try { selection(); refs['draft-error'].textContent = ''; }
@@ -606,15 +617,28 @@
           refs.progress.textContent = '设置未变化，无需应用。';
           owner.changed = false; controls(); return;
         }
-        if (!owner.sources.length) fail('当前组没有可校验的样本，未应用补偿设置');
+        if (!owner.sources.length) fail('所选范围内没有可校验的样本，未应用补偿设置');
         candidateKey = signature(candidate);
         draft = draftKey();
         owner.busy = true; controls();
         const failures = [];
-        for (let i = 0; i < owner.sources.length; i++) {
+        // A shared compensation may be applied over several independent gate
+        // trees for the same physical source. Validate each distinct pair.
+        let jobs=owner.sources.map(source=>({source,plan:candidate}));
+        if (context.shared && !scope().gates && options.getEntryPlan) {
+          const unique=new Map();
+          for (const entry of owner.entries) {
+            const plan=deriveCandidate(options.getEntryPlan(entry),selection(),entry.channels);
+            const key=signature([entry.sourceId,plan]);
+            if (!unique.has(key)) unique.set(key,{source:{id:entry.sourceId,sample:entry,names:[]},plan});
+            unique.get(key).source.names.push(entry.name);
+          }
+          jobs=Array.from(unique.values());
+        }
+        for (let i = 0; i < jobs.length; i++) {
           if (!live(owner, context, draft)) { stale(owner); return; }
-          const source = owner.sources[i], errors = [];
-          refs.progress.textContent = '正在校验来源 ' + (i + 1) + ' / ' + owner.sources.length + '：' + source.names.join('、');
+          const {source,plan} = jobs[i], errors = [];
+          refs.progress.textContent = '正在校验方案 ' + (i + 1) + ' / ' + jobs.length + '：' + source.names.join('、');
           if (candidate.compensation !== 'none') {
             try {
               if (!Array.isArray(source.sample.channels)) fail('缺少实际 PnN 通道元数据');
@@ -624,7 +648,7 @@
           }
           // Even after a local metadata refusal, ask the engine about every distinct
           // physical source. A rank-deficient/non-finite inverse must fail there.
-          try { errors.push(...validationMessages(await options.validate(source.id, candidate))); }
+          try { errors.push(...validationMessages(await options.validate(source.id, plan))); }
           catch (error) { errors.push(textOf(error)); }
           if (!live(owner, context, draft)) { stale(owner); return; }
           if (signature(candidate) !== candidateKey) fail('校验回调改变了候选方案；未应用，请重新打开设置');
@@ -633,7 +657,7 @@
         if (!live(owner, context, draft)) { stale(owner); return; }
         if (failures.length) {
           refs.progress.textContent = '';
-          showError('补偿未应用：以下来源校验失败；当前组方案、门和统计均未提交。', failures);
+          showError('以下来源未通过校验，补偿设置没有应用。所有方案、门和统计均保持不变。', failures);
           return;
         }
         // Exactly one synchronous host commit; no state mutation or undo entry here.
@@ -644,7 +668,7 @@
         }
         close();
         refreshStatus();
-        inform('补偿设置已应用至当前组。' + ((candidate.gates || []).length ? '门几何保持原样，请重新核对所有门。' : ''));
+        inform((context.shared?'补偿设置已应用至当前组。':'补偿设置仅应用至「'+owner.entries[0].name+'」。') + ((candidate.gates || []).length ? '门几何保持原样，请重新核对所有门。' : ''));
       } catch (error) {
         if (session === owner && dialog.open) {
           if (context && !live(owner, context, draft)) stale(owner);
@@ -670,7 +694,8 @@
       if (session && dialog.open && !session.invalid && sameContext(session.context)) { refs['data-state'].focus(); return true; }
       close();
       try {
-        const context = capture(), entries = entriesFor(context.groupId);
+        const context = capture(), entries = targets(entriesFor(context.groupId),context.shared,context.sampleId);
+        if (!entries.length) fail('请选择要设置补偿的样本');
         const sample = options.getSample();
         session = {token:++serial, context, entries:clone(entries.map(e => ({...sourceMetadata(physical(e)),id:e.id, sourceId:e.sourceId ?? e.id,
           groupId:e.groupId, name:e.name, channels:e.channels, spillover:e.spillover}))),
@@ -680,7 +705,12 @@
         context.dialogToken = session.token;
         session.sources = sources(session.entries);
         const group = context.stateIdentity.workspace?.groups?.find(group => group.id === context.groupId);
-        refs.group.textContent = '当前分组：' + (group?.name || sample?.groupName || context.groupId) + ' · ' + entries.length + ' 个分析条目';
+        refs.group.textContent = '当前分组：' + (group?.name || sample?.groupName || context.groupId) + ' · ' +
+          (context.shared?'共享补偿 · '+entries.length+' 个分析条目':'逐样本补偿 · 仅 '+entries[0].name);
+        refs.scope.textContent = (context.shared?'预览样品的选择不影响写入范围，提交时更新本组全部样本。':'仅预览、校验并修改当前条目，其他样本的补偿保持不变。')+
+          (context.shared&&!scope().gates?'单个样本用自身变换预览，全部样本用当前样本的统一坐标预览。提交后各样本的门和变换保持不变。':'')+
+          '原始 FCS 和内嵌事件保持不变，所有操作在本机完成。';
+        refs.apply.textContent = context.shared?'应用至当前组':'仅应用到当前样本';
         refs.current.textContent = '已保存：' + describe(context.planIdentity);
         refs['data-state'].value = dataState(context.planIdentity);
         refs.mode.value = modeOf(context.planIdentity);
@@ -718,7 +748,8 @@
       }
     }
     function refreshStatus() {
-      const state = options.getState(), groupId = options.getGroupId(), entries = entriesFor(groupId);
+      const state = options.getState(), groupId = options.getGroupId(), shared=scope().compensation;
+      const entries=targets(entriesFor(groupId),shared,state?.ui?.sampleId), target=shared?'当前组':'当前样本';
       const unused = compensation(state.plan) === 'none' && entries.some(entry => entry.spillover != null);
       const status = document.getElementById('comp-status');
       if (status) {
@@ -727,9 +758,9 @@
         status.classList.toggle('comp-warning', unused);
         status.setAttribute('aria-haspopup', 'dialog');
         status.setAttribute('aria-controls', 'compensation-dialog');
-        status.setAttribute('aria-label', '补偿设置，打开当前组补偿设置');
+        status.setAttribute('aria-label', '补偿设置，打开'+target+'补偿设置');
         status.setAttribute('aria-description', fullState);
-        status.title = fullState+'；查看或修改当前组补偿、数据状态及矩阵';
+        status.title = fullState+'；查看或修改'+target+'补偿、数据状态及矩阵';
       }
       if (session && dialog.open && !sameContext(session.context)) stale(session);
       return {groupId, text:describe(state.plan), warning:unused};

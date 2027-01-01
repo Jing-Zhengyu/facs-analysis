@@ -716,7 +716,12 @@
             const gate = copy.plot?.gate || 'root';
             copy.gateName = copy.missingGate || (gate === 'root' ? 'root' : nameForGate(gate) || gate);
           }
-          if (copy.kind === 'stat') copy.attach = null;
+          if (copy.kind === 'stat') {
+            for (const key of ['gate', 'denominator']) {
+              const gate = copy[key] || 'root';
+              copy[key + 'Name'] = gate === 'root' ? 'root' : nameForGate(gate) || gate;
+            }
+          }
           return copy;
         })
     };
@@ -726,6 +731,7 @@
     safeId(groupId, 'layout.groupId');
     record(template, 'template');
     const layout = createLayout({groupId, name: name || template.name, page: template.page, usedIds});
+    const ids = new Map();
     layout.options = clone(template.options || layout.options);
     const unresolved = [];
     for (const item of template.items || []) {
@@ -733,6 +739,15 @@
       const copy = clone(item);
       copy.id = nextId(copy.kind + '-', usedIds);
       usedIds.add(copy.id);
+      ids.set(item.id, copy.id);
+      if (copy.kind === 'stat') {
+        for (const key of ['gate', 'denominator']) {
+          if (!copy[key + 'Name'] || (key === 'denominator' && copy.metric !== 'percent_reference')) continue;
+          const found = resolveTemplateGate(copy[key + 'Name'], copy[key], nameToId);
+          if (!found) fail('统计量引用的群体在当前组不存在或有重名：' + copy[key + 'Name']);
+          copy[key] = found;
+        }
+      }
       if (copy.kind === 'figure') {
         const wanted = copy.missingGate || copy.gateName || copy.plot?.gate || 'root';
         const resolved = resolveTemplateGate(wanted, copy.plot?.gate, nameToId);
@@ -741,6 +756,7 @@
       }
       layout.items.push(copy);
     }
+    for (const item of layout.items) if (item.attach) item.attach = ids.get(item.attach) || null;
     return {layout, unresolved};
   }
 
@@ -770,6 +786,7 @@
             snap: raw.page?.snap !== false
           },
           options: {
+            ...(raw.options?.publication ? {publication: publication(raw.options.publication)} : {}),
             showGateNames: raw.options?.showGateNames !== false,
             figureBackground: raw.options?.figureBackground !== false,
             connectors: {on: raw.options?.connectors?.on !== false,
@@ -831,7 +848,7 @@
           for (const block of raw.applied.blocks) {
             if (!block || typeof block.entryId !== 'string' || !SAFE_ID.test(String(block.entryId))) continue;
             if (entryIds && !entryIds.has(block.entryId)) continue;
-            blocks.push({entryId: block.entryId, x: num(block.x ?? 0, 'block.x'), y: num(block.y ?? 0, 'block.y'),
+            blocks.push({entryId: block.entryId, x: snum(block.x ?? 0, 'block.x'), y: snum(block.y ?? 0, 'block.y'),
               w: num(block.w ?? 100, 'block.w', true), h: num(block.h ?? 100, 'block.h', true),
               z: Number.isInteger(block.z) ? block.z : 1});
           }
@@ -870,13 +887,78 @@
     };
   }
 
+  // Physical sizes belong to output, never to normalized sample coordinates.
+  function publication(value = {}) {
+    const bounded = (v, low, high, fallback) => finite(v) ? clamp(v, low, high) : fallback;
+    return {enabled: value.enabled === true, width: bounded(value.width, 10, 1200, 180),
+      height: bounded(value.height, 10, 1200, 120), pt: bounded(value.pt, 0, 72, 0),
+      dpi: bounded(value.dpi, 72, 1200, 300)};
+  }
+
+  function printFrame(w, h, settings) {
+    const p = publication(settings);
+    if (!p.enabled) return {width:w, height:h, x:0, y:0, scale:1, font:0};
+    const width = p.width * 96 / 25.4, height = p.height * 96 / 25.4;
+    const scale = Math.min(width / w, height / h);
+    return {width, height, x:(width-w*scale)/2, y:(height-h*scale)/2, scale,
+      font:p.pt * 96 / 72 / scale, physical:p};
+  }
+
+  // Import only portable visual settings. A template has no event data or
+  // sample context. Unknown geometry and partial documents fail atomically.
+  function readTemplate(source) {
+    const failTemplate = () => fail('模板版本、元素或尺寸无效');
+    if (source?.version !== VERSION || !Array.isArray(source.items) || source.items.length > 2000) failTemplate();
+    const raw = clone(source), seen = new Set();
+    for (const item of raw.items) {
+      if (!item || !KINDS.includes(item.kind) || seen.has(item.id)) failTemplate();
+      seen.add(safeId(item.id,'item.id'));
+      if (![item.x,item.y,item.w,item.h].every(finite) || Math.abs(item.x)>1e6 || Math.abs(item.y)>1e6 ||
+          item.w > 32768 || item.h > 32768 || item.w<=0 || item.h<=0) failTemplate();
+      if (item.kind === 'figure') {
+        if (typeof item.plot?.gate !== 'string' || item.w * item.h > 16e6) failTemplate();
+        item.plot = figureItem({plot:item.plot}).plot;
+      }
+      if (item.kind === 'stat' && !METRICS.includes(item.metric)) failTemplate();
+    }
+    const layout = normalizeLayouts({version: VERSION, items:[{...raw,id:'portable',groupId:'portable',applied:null}]}).items[0];
+    if (!layout || layout.items.length!==raw.items.length) failTemplate();
+    layout.items.forEach((item,i) => {
+      if (item.kind==='figure' || item.kind==='sample') item.sample='current';
+      for (const k of ['gateName','denominatorName']) {
+        if (typeof raw.items[i][k] === 'string') item[k] = raw.items[i][k];
+      }
+      if (item.kind==='stat' && item.attach && !layout.items.some(f=>f.id===item.attach && f.kind==='figure')) failTemplate();
+    });
+    return {version:VERSION,name:layout.name,page:layout.page,options:layout.options,items:layout.items,
+      favorite:raw.favorite===true};
+  }
+
+  // Find nearest neighbours whose spans overlap on the perpendicular axis.
+  function nearestGaps(box, others) {
+    const best = {};
+    for (const other of others) {
+      for (const axis of ['x','y']) {
+        const [size,cross,extent] = axis==='x' ? ['w','y','h'] : ['h','x','w'];
+        const low = Math.max(box[cross],other[cross]);
+        const high = Math.min(box[cross]+box[extent],other[cross]+other[extent]);
+        if (low >= high) continue;
+        const [a,b] = box[axis] < other[axis] ? [box,other] : [other,box];
+        const from = a[axis]+a[size], gap = b[axis]-from;
+        if (gap<=0 || (best[axis] && best[axis].gap<=gap)) continue;
+        best[axis] = {axis,from,gap,cross:(low+high)/2};
+      }
+    }
+    return Object.values(best);
+  }
+
   function pruneLayouts(value, groupIds) {
     const next = normalizeLayouts(value, {groupIds});
     return next;
   }
 
   const api = {VERSION, PAGE_PRESETS, KINDS, METRICS, pageSize, emptyLayouts, createLayout,
-    templateFromLayout, instantiateTemplate,
+    templateFromLayout, instantiateTemplate, readTemplate, publication, printFrame, nearestGaps,
     figureItem, statItem, textItem, letterItem, sampleItem, sampleDisplay, addItem, updateItem, removeItems, raise, stepZ,
     alignItems, distributeItems, sameSize, snapRect, readingOrder, lettersFor, blockGrid,
     connectorPath, routeConnector, resizeRect, matchTemplate, normalizeLayouts, pruneLayouts, clone, color};

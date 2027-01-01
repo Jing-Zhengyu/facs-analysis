@@ -220,6 +220,12 @@
 
   function layout(w, h, options) {
     w = size(w); h = size(h); options = options || {};
+    if (options.overview) {
+      // Keep a square data region and reserve the trailing column for the population readout.
+      const room=Math.max(1,w-61), side=Math.max(1,Math.min(room,h-6));
+      const left=3+(room-side)/2,top=(h-side)/2;
+      return {left,top,width:side,height:side,right:left+side,bottom:top+side};
+    }
     if (options.preview) {
       const metrics = previewMetrics(options);
       const p = classicPadding(options, metrics.padding, metrics.fonts.tick, metrics.fonts.axis, metrics.tickLength);
@@ -1208,7 +1214,7 @@
           drawImageLayer(ctx, m, highlightImage(m));
         }
       } finally { ctx.restore(); }
-      axes(canvasPainter(ctx), m);
+      if (!m.o.overview) axes(canvasPainter(ctx), m);
     } finally { ctx.restore(); }
     return {rect:r, histMax:m.histMax, finite_count:m.finiteCount, offscale_count:m.offscaleCount, highlight_count:m.highlightCount,
       toPixel:m.toPixel, fromPixel:m.fromPixel, axisLabels:m.axisLabels};

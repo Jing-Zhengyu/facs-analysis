@@ -6,9 +6,9 @@
 
 **FCS → gating → statistics → between-group tests → publication-ready figures — in one shareable HTML file**
 
-`v1.37.2` · Python 3.11–3.13 · Windows / macOS / Linux · Fully offline · No license server
+`v1.40.0` · Python 3.11–3.13 · Windows / macOS / Linux · Fully offline · No license server
 
-[![Version](https://img.shields.io/badge/version-1.37.2-2563eb?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.40.0-2563eb?style=flat-square)](#)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776ab?style=flat-square)](#)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](#)
 [![Offline](https://img.shields.io/badge/network-none-brightgreen?style=flat-square)](#)
@@ -46,20 +46,14 @@ Compared with a typical **FlowJo desktop** workflow:
 
 ![25-panel layout and gate tree](docs/images/hero.webp)
 
-- **Left — samples.** Groups, search, multi-select, duplicate, drag to reorder. A group shares one gate tree.
-- **Center — canvas.** Density / contour / dot / histogram; 4, 9, 12, 20, 25 and 36-panel layouts. The screenshot uses the **25-panel (5×5)** layout: 5 samples × 5 gates.
-- **Right — populations.** Live `N` and `% of parent`; click for statistics; drag into any panel.
-- **Bottom — workspace.** Gating tree, batch check, statistics table, statistics plotting, merge analysis, figure layout.
+- **Top tabs** switch between gating, batch checks, tables, statistical plots, merged plots and layouts. Collapse the gate tree to reclaim space.
+- **Samples** support search, groups, multi-select, duplication and drag ordering. Set gating and compensation scopes independently. Review differences before sharing again.
+- **Canvas** supports density, contour, dot and histogram views. Fill panels in list order, pin a reference and page through samples. In overview, use arrows to select a panel, double-click or press Enter to enlarge it, and press Esc to return.
+- **Right pane** shows populations, statistical options or layout properties according to the current task. Drag the divider to resize the layout inspector.
 
-### Three switches in the multi-panel toolbar
+### Viewing, statistics and saving
 
-| Switch | Default | What it does |
-| --- | --- | --- |
-| **Apply gating to all samples** | On | One gate plan for the whole group. Turn off for per-sample plans. Turning it back on **overwrites** the group with the active sample's plan (undoable). |
-| **Auto-fill subplots** | On | Entering a child population fills the next empty panel (parent stays). Turn off to place plots manually. |
-| **Sync sample switching** | Off | Switching a panel switches every panel showing the same sample in this group. Turn on for board-wide comparison. |
-
-All three apply to the current group's multi-panel layout and are saved with drafts and **Save as HTML**.
+Open View options for auto-fill, synchronized sample switching, population details and highlights. Paste spreadsheet conditions and pairing keys without headers. Customize category order and color, then preview a figure in physical units before export. A draft stores settings and views. Save a new HTML file to keep imported events. Older screenshots illustrate earlier releases.
 
 ### Gating & dragging
 
@@ -294,8 +288,8 @@ This repository is licensed under the **MITNC-1.0 — MIT + NO CLAUDE License** 
 
 ## Version & contributing
 
-Current version **1.37.2**. See [CHANGELOG.md](CHANGELOG.md) for history and [SKILL.md](SKILL.md) for the usage entry.
+Current version **1.40.0**. See [CHANGELOG.md](CHANGELOG.md) for history and [SKILL.md](SKILL.md) for the usage entry.
 
-Recent work: 1.34–1.36 modernized the workbench UI and interaction; 1.32–1.33 added statistics plotting and group tests; 1.30–1.31 added the infinite-canvas layout, fullscreen and batch export; 1.37.0 adds the 25-panel (5×5) layout.
+Version 1.40.0 adds independent scopes, board overview, spreadsheet paste, publication previews and context-sensitive export.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. Do not commit real FCS samples, patient / experimental data, local absolute paths or secrets. Screenshots and GIFs use synthetic / demo data only.

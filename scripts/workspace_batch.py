@@ -114,6 +114,12 @@ def load_workspace(workspace):
         if ((v2 and type(group.get('gatesApplyToAll')) is not bool)
                 or (not v2 and 'gatesApplyToAll' in group)):
             raise ValueError(f'Group {identifier}: gatesApplyToAll requires a workspace version=2 boolean')
+        if 'scopes' in group:
+            scopes = group['scopes']
+            if (not v2 or group['gatesApplyToAll'] or not isinstance(scopes, dict)
+                    or type(scopes.get('gates')) is not bool or type(scopes.get('compensation')) is not bool
+                    or scopes['gates'] == scopes['compensation']):
+                raise ValueError(f'Group {identifier}: invalid mixed workspace scopes')
         group_modes[identifier] = group.get('gatesApplyToAll', True)
         name = _text(group.get('name'), f'Group {identifier} name')
         if not isinstance(group.get('plan'), dict):
@@ -427,7 +433,8 @@ def analyze_workspace(workspace, out_dir, fcs_root=None):
         'versions': core.versions(), 'fcs_root': str(resolver.root) if resolver.root else None,
         'groups': [{'id': group['id'], 'name': group['name'], 'seed': group['plan']['seed'],
                     'plan_sha256': hashes[group['id']],
-                    **({'gatesApplyToAll': group['gatesApplyToAll']} if bundle['version'] == VERSION else {})}
+                    **({'gatesApplyToAll': group['gatesApplyToAll']} if bundle['version'] == VERSION else {}),
+                    **({'scopes': group['scopes']} if 'scopes' in group else {})}
                    for group in bundle['groups']],
         'plan_sha256': hashes,
         'entry_plan_sha256': {item['entry_id']: item['plan_sha256'] for item in inputs},

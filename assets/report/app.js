@@ -140,7 +140,32 @@ function setAllGroupsCollapsed(collapsed){
  sampleRows();persist();message(collapsed?'已收起全部分组':'已展开全部分组');
 }
 function clearSampleFilter(){const input=$('sample-search');input.value='';sampleRows();input.focus({preventScroll:true});}
-function selectSample(id,event={}){const list=visibleSampleIds(),current=new Set(selectedSampleIds()),toggle=event.ctrlKey||event.metaKey;let next;if(event.shiftKey){const anchor=state.ui.sampleAnchor||state.ui.sampleId,a=list.indexOf(anchor),b=list.indexOf(id),range=a>=0&&b>=0?list.slice(Math.min(a,b),Math.max(a,b)+1):[id];next=toggle?new Set([...current,...range]):new Set(range);}else if(toggle){next=current;next.has(id)?next.delete(id):next.add(id);state.ui.sampleAnchor=id;}else{next=new Set([id]);state.ui.sampleAnchor=id;}state.ui.sampleSelection=[...next];switchSample(id,true);message(state.ui.sampleSelection.length+' 个样本已选中');}
+function selectSample(id,event={}){
+ const active=boardController?.activePanel?.();
+ const blocked=boardController?.isMulti?.()&&isReference(active)&&
+   id!==active.config.entryId&&state.workspace.entries.some(e=>e.id===id&&e.groupId===active.config.groupId);
+ // Never let a rejected plain click silently retarget Copy/Delete in the rail.
+ // Explicit multi-selection can change independently of the pinned plot.
+ if(blocked&&state.ui.noSample){
+   // Bring the pinned board back even if this click cannot replace its sample.
+   state.ui.sampleSelection=[active.config.entryId];state.ui.sampleAnchor=active.config.entryId;
+   switchSample(active.config.entryId,true);
+ }
+ if(blocked&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey){
+   const board=state.ui.plotBoard, count=globalThis.FacsPlotBoard.layoutSpec(board.layout).count;
+   const existing=board.panels.slice(0,count).find(p=>p.config?.entryId===id&&boardValid(p.config)===true);
+   if(existing){
+     const select=ok=>{
+       if(!ok||state.ui.sampleId!==id)return;
+       state.ui.sampleSelection=[id];state.ui.sampleAnchor=id;sampleRows();persist();
+     };
+     const activated=boardController.activatePanel(existing.id);
+     if(activated?.then)activated.then(select);else select(activated);
+     return;
+   }
+   message('参考样本已固定。请先取消固定或切换其他图位。');return;
+ }
+ const list=visibleSampleIds(),current=new Set(selectedSampleIds()),toggle=event.ctrlKey||event.metaKey;let next;if(event.shiftKey){const anchor=state.ui.sampleAnchor||state.ui.sampleId,a=list.indexOf(anchor),b=list.indexOf(id),range=a>=0&&b>=0?list.slice(Math.min(a,b),Math.max(a,b)+1):[id];next=toggle?new Set([...current,...range]):new Set(range);}else if(toggle){next=current;next.has(id)?next.delete(id):next.add(id);state.ui.sampleAnchor=id;}else{next=new Set([id]);state.ui.sampleAnchor=id;}state.ui.sampleSelection=[...next];if(blocked){sampleRows();persist();}else switchSample(id,true);message(state.ui.sampleSelection.length+' 个样本已选中');}
 function activeBranch(){return state.ui.subsetBranchId ? state.subsetAnalyses?.items?.find(b=>b.id===state.ui.subsetBranchId&&b.groupId===WS.activeGroup(state)?.id)||null : null;}
 function analysisPlan(){return activeBranch()?.plan||state.plan;}
 function setAnalysisPlan(plan){const branch=activeBranch();if(branch){branch.plan=plan;branch.revision=(branch.revision||0)+1;}else state.plan=plan;}
@@ -548,7 +573,7 @@ function offerDraft(value,conflict=false){
 function setSaveStatus(kind,text,at=null){
  const stamp=at?new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(at)):'';
  const labels={file:'文件版本',pending:'有待保存的修改',saved:'草稿已记录',error:'草稿未保存',download:'已生成 HTML 下载'};
- const full=text+(stamp?' · '+stamp:'');
+ syncEventCoverage();const full=text+(stamp?' · '+stamp:'');
  $('save-status').textContent=full;
  const badge=$('draft-status');if(badge){badge.textContent=labels[kind]||labels.file;badge.dataset.state=kind;badge.title=full;}
 }
@@ -621,7 +646,7 @@ function pruneUnavailablePanels(){
  for(const panel of board.panels)if(panel.config&&boardValid(panel.config)!==true){panel.config=null;blanked++;}
  if(blanked)state.ui.plotBoard=globalThis.FacsPlotBoard.normalizeBoard(board);
  return blanked;}
-function commit(before,text='已更新门；当前组内样本共享此方案'){boardPaintVersion++;pushUndo(before,text.replace(/^已/,'').split('；')[0]);persist();refresh();setTimeout(pruneInvalidBoardPanels,120);message(text);}
+function commit(before,text=activeBranch()||activeUmapView?'已更新局部门':WS.scopes(state).gates?'已更新门；本组共享圈门':'已更新门；仅当前样本'){boardPaintVersion++;pushUndo(before,text.replace(/^已/,'').split('；')[0]);persist();refresh();setTimeout(pruneInvalidBoardPanels,120);message(text);}
 // Undo/redo can restore a panel after its canvas was cleared. Repaint once the
 // board has settled, so a restored figure never stays blank until a layout switch.
 function scheduleActiveRepaint(){
@@ -643,7 +668,17 @@ function pruneForeignPanels(){
 function repairState(){applyRailVisibility();state.ui.treeOrientation=normalizeTreeOrientation(state.ui.treeOrientation);state.ui.densityStyle=densityStyle(state.ui.densityStyle);syncPhysicalSources();WS.init(state,meta);if(!state.layoutTemplates||typeof state.layoutTemplates!=='object'||!Array.isArray(state.layoutTemplates.items))state.layoutTemplates={version:1,items:[]};state.layouts=globalThis.FacsLayoutModel.normalizeLayouts(state.layouts,{groupIds:new Set(state.workspace.groups.map(g=>g.id)),entryIds:new Set(state.workspace.entries.map(e=>e.id))});for(const key of ['layoutByGroup','layoutViewByGroup']){const map=state.ui[key];if(!map||typeof map!=='object'||Array.isArray(map)){if(map!==undefined)delete state.ui[key];continue;}const valid=new Set((state.layouts.items||[]).map(layout=>layout.groupId+'|'+layout.id)),groupIds=new Set(state.workspace.groups.map(g=>g.id)),next={};for(const [gid,value]of Object.entries(map)){if(!groupIds.has(gid)||typeof value!=='string')continue;if(key==='layoutByGroup'&&!valid.has(gid+'|'+value))continue;if(key==='layoutViewByGroup'&&value!=='samples'&&value!=='template')continue;next[gid]=value;}state.ui[key]=next;}if(!state.workspace.entries.length){state.ui.sampleId=null;state.ui.parent='root';state.ui.selected='root';return;}if(!allSamples().some(s=>s.id===state.ui.sampleId))state.ui.sampleId=allSamples()[0].id;if(state.ui.parent!=='root'&&!gate(state.ui.parent))state.ui.parent='root';if(state.ui.selected!=='root'&&!gate(state.ui.selected))state.ui.selected=state.ui.parent;const cs=sample().channels.map(c=>c.pnn);if(!cs.includes(state.ui.x))state.ui.x=cs.find(c=>c==='FSC-A')||cs[0];if(!cs.includes(state.ui.y))state.ui.y=cs.find(c=>c==='SSC-A')||cs[1]||cs[0];state.ui.ranges ||= {};state.ui.views ||= {};state.ui.gateViews ||= {};state.ui.panelHistory ||= [];state.ui.tableColumns ||= [];populationModel();if(state.ui.activeViewId&&!state.ui.populationViews?.items.some(v=>v.id===state.ui.activeViewId&&v.populationId===state.ui.parent))state.ui.activeViewId=null;if(state.ui.statSelected!=='root'&&!gate(state.ui.statSelected))delete state.ui.statSelected;normalizeHighlight();pruneForeignPanels();}
 function call(action,payload={}){return new Promise((resolve,reject)=>{const requestId=++requestSeq;waiting.set(requestId,{resolve,reject});worker.postMessage({requestId,action,...payload,...(payload.sampleId?{sampleId:sourceId(payload.sampleId)}:{})});});}
 async function startWorker(){if(!globalThis.Worker||!globalThis.DecompressionStream)throw new Error('此浏览器缺少离线解压或后台计算能力。请用较新的 Chrome、Edge、Firefox 或 Safari 打开。');const blob=new Blob([$('facs-quadrant').textContent,'\n',$('facs-engine').textContent,'\n',$('facs-plot').textContent,'\n',$('facs-comp-overview')?.textContent||'','\n',$('facs-worker').textContent],{type:'text/javascript'});const url=URL.createObjectURL(blob);worker=new Worker(url);URL.revokeObjectURL(url);worker.onmessage=e=>{const p=waiting.get(e.data.requestId);if(!p)return;waiting.delete(e.data.requestId);if(e.data.error)p.reject(new Error(typeof e.data.error==='string'?e.data.error:JSON.stringify(e.data.error)));else p.resolve(e.data.result);};worker.onerror=e=>{message('计算线程出错：'+e.message,true);for(const p of waiting.values())p.reject(new Error(e.message));waiting.clear();};const blocks={};for(const s of meta.samples)blocks[s.id]=$('events-'+s.id).textContent.trim();await call('init',{meta,blocks});}
+let boardSampleKey='';
 function sampleRows(){
+ syncEventCoverage();
+ syncBrowseControls();
+ // Imports, group moves and clearing a filter programmatically need the same
+ // refresh as typing. Update menus only, without aborting pending plot work.
+ if(boardController){
+   const key=JSON.stringify([$('sample-search').value,state.workspace.groups.map(g=>[g.id,g.name]),
+     state.workspace.entries.map(e=>[e.id,e.groupId,e.name,e.sourceId])]);
+   if(key!==boardSampleKey){boardSampleKey=key;boardController.refreshSampleMenus?.();}
+ }
   const list=$('sample-list'),focused=document.activeElement,focusKey=['sample','sampleDrag','groupDrag','inlineGroupName'].find(k=>focused?.dataset?.[k]),focusId=focusKey&&focused.dataset[focusKey];
   const input=editGroupDraft&&Array.from(list.querySelectorAll('[data-inline-group-input]')).find(el=>el.dataset.inlineGroupInput===editGroupDraft.id),inputFocused=input===focused;
   if(input){editGroupDraft.value=input.value;editGroupDraft.start=input.selectionStart;editGroupDraft.end=input.selectionEnd;editGroupDraft.direction=input.selectionDirection;}
@@ -654,15 +689,15 @@ function sampleRows(){
   try{list.innerHTML=state.workspace.groups.map(g=>{
     const entries=WS.entries(state,meta,g.id),shown=entries.filter(s=>s.name.toLowerCase().includes(filter)||g.name.toLowerCase().includes(filter));
     if((g.recovery||g.blank)&&!entries.length)return '';if(filter&&!shown.length&&editGroupDraft?.id!==g.id)return '';
-    const editing=editGroupDraft?.id===g.id,gateCount=g.plan.gates.filter(q=>!q.ui_internal).length;
-    return `<details class="sample-group ${g.id===current.id?'current-group':''}" data-group="${html(g.id)}" ${filter||!g.collapsed?'open':''}><summary><button type="button" class="list-drag-grip group-drag-grip" data-group-drag="${html(g.id)}" aria-label="排序分组 ${html(g.name)}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="拖动排序；Alt+↑/↓">${grip}</button>${editing?`<input class="group-name-input" data-inline-group-input="${html(g.id)}" aria-label="分组名称" value="${html(editGroupDraft.value)}" autocomplete="off">`:`<button type="button" class="group-name" data-inline-group-name="${html(g.id)}" title="${html(g.name)} · 点击改名">${html(g.name)}</button>`}<small title="${entries.length} 个样本">${entries.length}</small><button type="button" class="group-delete-button" data-delete-group="${html(g.id)}" aria-label="删除分组 ${html(g.name)}" title="删除分组"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M5 6v7h6V6M7 7v4M9 7v4"/></svg></button><span class="group-meta">${groupCompensationBadge(g.plan,g.id)}${gateCount?`<span class="group-gate-count" data-plan-chip="gates" data-group-id="${html(g.id)}" tabindex="0" role="button" draggable="false" aria-label="拖动 ${gateCount} 个门到其他分组应用" title="${gateCount} 个门 · 拖动到其他分组应用；通道必须一致">${gateCount} 个门</span>`:`<span class="group-gate-count">0 个门</span>`}</span></summary>${shown.map(s=>`<div class="sample-item ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''} ${chosen.has(s.id)?'multi-selected':''}" data-entry="${html(s.id)}"><button type="button" class="list-drag-grip sample-drag-grip" data-sample-drag="${html(s.id)}" aria-label="移动 ${html(s.name)} 到分组" title="拖到其他分组">${grip}</button><button class="sample-row ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''}" data-sample="${html(s.id)}" aria-pressed="${chosen.has(s.id)}" ${!state.ui.noSample&&s.id===state.ui.sampleId?'aria-current="true"':''} aria-describedby="sample-selection-hint" title="${html(s.name)}"><span class="sample-name">${sampleRailNameMarkup(s.name.replace(/\.fcs$/i,''))}</span><small><span>${nf.format(s.event_count)} 事件${s.isCopy?' · 副本':''}</span><span class="${s.event_count<s.total_count?'sampled':''}">${s.event_count<s.total_count?'抽样':'全量'}</span></small></button><div class="sample-item-actions"><button type="button" data-copy-sample="${html(s.id)}" aria-label="复制 ${html(s.name)}">复制</button><button type="button" data-edit-sample="${html(s.id)}" aria-label="设置 ${html(s.name)}">设置</button></div></div>`).join('')}${!entries.length?'<p class="empty-group">空分组，可在样本设置中移入样本。</p>':''}<div class="sample-group-tail" data-group-tail="${html(g.id)}" aria-hidden="true"></div></details>`;
+    const editing=editGroupDraft?.id===g.id,gateCount=g.plan.gates.filter(q=>!q.ui_internal).length,editScope=WS.scopes(state,g);
+    return `<details class="sample-group ${g.id===current.id?'current-group':''}" data-group="${html(g.id)}" ${filter||!g.collapsed?'open':''}><summary><button type="button" class="list-drag-grip group-drag-grip" data-group-drag="${html(g.id)}" aria-label="排序分组 ${html(g.name)}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="拖动排序；Alt+↑/↓">${grip}</button>${editing?`<input class="group-name-input" data-inline-group-input="${html(g.id)}" aria-label="分组名称" value="${html(editGroupDraft.value)}" autocomplete="off">`:`<button type="button" class="group-name" data-inline-group-name="${html(g.id)}" title="${html(g.name)} · 点击改名">${html(g.name)}</button>`}<small title="${entries.length} 个样本">${entries.length}</small><button type="button" class="group-delete-button" data-delete-group="${html(g.id)}" aria-label="删除分组 ${html(g.name)}" title="删除分组"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M5 6v7h6V6M7 7v4M9 7v4"/></svg></button><span class="group-meta">${editScope.compensation?groupCompensationBadge(g.plan,g.id):'<span class="group-gate-count" title="补偿逐样本独立">独立补偿</span>'}${!editScope.gates?'<span class="group-gate-count" title="圈门逐样本独立">独立门</span>':gateCount?`<span class="group-gate-count" data-plan-chip="gates" data-group-id="${html(g.id)}" tabindex="0" role="button" draggable="false" aria-label="拖动 ${gateCount} 个门到其他分组应用" title="${gateCount} 个门 · 拖动到其他分组应用；通道必须一致">${gateCount} 个门</span>`:`<span class="group-gate-count">0 个门</span>`}</span></summary>${shown.map(s=>`<div class="sample-item ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''} ${chosen.has(s.id)?'multi-selected':''}" data-entry="${html(s.id)}"><button type="button" class="list-drag-grip sample-drag-grip" data-sample-drag="${html(s.id)}" aria-label="移动 ${html(s.name)} 到分组" title="拖到其他分组">${grip}</button><button class="sample-row ${!state.ui.noSample&&s.id===state.ui.sampleId?'active':''}" data-sample="${html(s.id)}" aria-pressed="${chosen.has(s.id)}" ${!state.ui.noSample&&s.id===state.ui.sampleId?'aria-current="true"':''} aria-describedby="sample-selection-hint" title="${html(s.name)}"><span class="sample-name">${sampleRailNameMarkup(s.name.replace(/\.fcs$/i,''))}</span><small><span>${nf.format(s.event_count)} 事件${s.isCopy?' · 副本':''}</span><span class="${s.event_count<s.total_count?'sampled':''}">${s.event_count<s.total_count?'抽样':'全量'}</span></small></button><div class="sample-item-actions"><button type="button" data-copy-sample="${html(s.id)}" aria-label="复制 ${html(s.name)}">复制</button><button type="button" data-edit-sample="${html(s.id)}" aria-label="设置 ${html(s.name)}">设置</button></div></div>`).join('')}${!entries.length?'<p class="empty-group">空分组，可在样本设置中移入样本。</p>':''}<div class="sample-group-tail" data-group-tail="${html(g.id)}" aria-hidden="true"></div></details>`;
   }).join('');
   // Reuse the live editor node so a worker refresh does not interrupt an IME session.
   if(input){const replacement=Array.from(list.querySelectorAll('[data-inline-group-input]')).find(el=>el.dataset.inlineGroupInput===editGroupDraft.id);replacement?.replaceWith(input);if(inputFocused){input.focus({preventScroll:true});input.setSelectionRange(editGroupDraft.start,editGroupDraft.end,editGroupDraft.direction);}}
   else if(focusKey)Array.from(list.querySelectorAll('[data-sample],[data-sample-drag],[data-group-drag],[data-inline-group-name]')).find(el=>el.dataset[focusKey]===focusId)?.focus({preventScroll:true});
   }finally{rebuildingSampleRows=false;}
   $('sample-count').textContent=allSamples().length;$('copy-sample').textContent=chosen.size>1?'复制所选 ('+chosen.size+')':'复制所选';$('copy-sample').disabled=!chosen.size;$('delete-samples').disabled=!chosen.size;$('selection-count').textContent='已选 '+chosen.size+' 个';$('active-group-label').innerHTML=current.blank?'':'<span class="group-label">'+html(current.name)+'</span> / '+html(state.ui.noSample?'未选择样本':sample().name.replace(/\.fcs$/i,''));$('sample-total').textContent=meta.samples.length+' 份原数据 · '+allSamples().length+' 个分析条目';
-  syncSampleFilterControls();
+  syncSampleFilterControls();refreshEditScopes();
   if(filter&&!list.querySelector('[data-sample]')){const empty=document.createElement('p');empty.className='sample-filter-empty';empty.textContent='没有匹配的样本，试试其他名称或清除筛选。';list.appendChild(empty);}
   if(sampleListDrag?.started)paintSampleListDrag();
 }
@@ -787,10 +822,26 @@ const ownRootMetric=metric=>metric.id==='root'&&metric.scope==='source-embedded-
 // drops the repeated name; batch captions keep the full label.
 function metricsNumbers(metric){return 'N='+number(metric.count,0)+(ownRootMetric(metric)?'':' · '+percent(metric.percent)+' 父群体 '+metric.parent);}
 function metricsText(metric){return metric.label+' · '+metricsNumbers(metric);}
+function overviewBoard(){
+ return !!state.ui.overview && !boardFocus && !!boardController?.isMulti();
+}
+function overviewName(name){
+ const parts=ENTRY_INDEX.exec(name),stem=parts?.[2]||name;
+ if(stem.length<=13)return name;
+ return (parts?parts[1]+'_':'')+stem.slice(0,4)+'…'+stem.slice(-7);
+}
 function paintPopulationBadge(host,cfg,rows,plan,runModel=null){
  if(!host)return;let node=Array.from(host.children||[]).find(n=>n.classList?.contains('population-badge'));if(!node){node=document.createElement('div');node.className='population-badge';host.append(node);}
  const metric=populationMetrics(cfg,rows,plan,runModel);node.setAttribute('data-population-id',metric.id);node.setAttribute('data-population-scope',metric.scope);node.setAttribute('data-entry-id',cfg.entryId||'');node.setAttribute('data-source-id',cfg.sourceId||sourceId(cfg.entryId)||'');
- node.innerHTML=`<span>${html(metric.label)}</span><strong>N=${html(number(metric.count,0))}</strong>`+(ownRootMetric(metric)?'':`<span>${html(percent(metric.percent))} <small>父群体 ${html(metric.parent)}</small></span>`);node.title=metricsText(metric);return metric;
+ node.innerHTML=`<span>${html(metric.label)}</span><strong>N=${html(number(metric.count,0))}</strong>`+(ownRootMetric(metric)?'':`<span>${html(percent(metric.percent))} <small>父群体 ${html(metric.parent)}</small></span>`);node.title=metricsText(metric);
+ // Label the denominator explicitly. A root plot may show the first direct child,
+ // but never a nested population or an arbitrary row from a different sample.
+ const child=metric.id==='root'&&cfg.kind!=='umap'&&plan?.gates?.find(g=>(g.parent||'root')==='root'&&!g.ui_exclusionFor&&!g.hidden);
+ const key=child?populationMetrics({...cfg,gate:child.id},rows,plan):metric;
+ node.setAttribute('data-summary-name',key.label);
+ node.setAttribute('data-summary-value',key.id==='root'?'N='+number(key.count,0):percent(key.percent));
+ if(child)node.title+=' · '+metricsText(key);
+ return metric;
 }
 function batchPopulationCaption(button,caption,cfg,rows,plan,runModel=null){
  const metric=populationMetrics(cfg,rows,plan,runModel);if(!caption)return null;caption.classList.add('batch-population-count');caption.textContent=metricsText(metric);caption.setAttribute('data-population-id',metric.id);caption.setAttribute('data-population-scope',metric.scope);
@@ -802,36 +853,104 @@ function batchPopulationCaption(button,caption,cfg,rows,plan,runModel=null){
  button.append(list);
 }
 function sampleChannel(entryId,plan,ch){const entry=allSamples().find(e=>e.id===entryId);return entry.channels[Core.resolveChannel(entry,ch,plan)].pnn;}
-function drawBase(){if(axisSession?.painted&&axisContextCurrent(axisSession)){axisPaint(axisSession,axisSession.painted.candidate,axisSession.painted.data);return;}if(activeUmapView)return;if(!reply||!Plot)return;const box=$('plot-container').getBoundingClientRect();if(!(box.width>0&&box.height>0))return;drawnSize=box.width+'x'+box.height+'@'+(devicePixelRatio||1);resizeCanvas(canvas,box.width,box.height);resizeCanvas(overlay,box.width,box.height);lastOpts=plotOptions(reply,box.height?{width:box.width,height:box.height}:{});mapping=Plot.draw(ctx,box.width,box.height,lastOpts);positionAxisLabels(box.width,box.height);drawGates();paintPopulationBadge($('plot-container'),capturePlot(),reply.counts,analysisPlan());}
+function drawBase(forExport=false){if(axisSession?.painted&&axisContextCurrent(axisSession)){axisPaint(axisSession,axisSession.painted.candidate,axisSession.painted.data);return;}if(activeUmapView)return;if(!reply||!Plot)return;let box=$('plot-container').getBoundingClientRect();
+ // A hidden panel can receive a new reply without changing its eventual size.
+ // Invalidate its paint, then use the last dimensions only if an export needs them.
+ const visible=box.width>0&&box.height>0;
+ if(!visible){
+   if(!forExport){drawnSize='';mapping=null;return;}
+   const [width,height]=exportFigureSize();
+   box={width,height};
+ }
+ drawnSize=visible?box.width+'x'+box.height+'@'+(devicePixelRatio||1):'';
+ resizeCanvas(canvas,box.width,box.height);resizeCanvas(overlay,box.width,box.height);lastOpts=plotOptions(reply,box.height?{width:box.width,height:box.height}:{});if(overviewBoard())lastOpts.overview=true;mapping=Plot.draw(ctx,box.width,box.height,lastOpts);positionAxisLabels(box.width,box.height);drawGates();paintPopulationBadge($('plot-container'),capturePlot(),reply.counts,analysisPlan());}
 async function refresh(){const activeGroupId=state.workspace.entries.length&&!state.ui.noSample?WS.activeGroup(state).id:null;if(activeGroupId&&lastActiveGroupId&&activeGroupId!==lastActiveGroupId&&!state.ui.plotBoards?.[activeGroupId])focusFirstSubplot();lastActiveGroupId=activeGroupId;if(state.ui.noSample){++viewSeq;++statsSeq;++drawerSeq;renderNoSampleSelection();return;}if(emptyPanelActive()){++viewSeq;++statsSeq;++drawerSeq;renderBlankPanel();await renderDrawer();boardController?.render();return;}setPlotControlsDisabled(false);if(activeUmapView){syncPanel();sampleRows();applyBoardLayout();umapMount?.setMode?.(boardController?.isMulti()?'panel':'single');await umapMount?.render?.();updateUmapStats();await renderDrawer();return;}repairState();syncPanel();WS.saveActive(state);const seq=++viewSeq;if(!state.workspace.entries.length){renderEmptyWorkspace();return;}$('plots-workspace').hidden=false;$('empty-workspace').hidden=true;for(const id of ['sample-actions','precise-new','open-umap'])$(id).disabled=false;sampleRows();breadcrumbs();$('plot-type').value=state.ui.type;syncPaletteControls();$('hist-mode').value=state.ui.histMode;$('hist-mode-label').hidden=state.ui.type!=='histogram';$('palette-label').hidden=false;$('y-axis').hidden=state.ui.type==='histogram';$('comp-status').textContent='补偿设置';for(const c of ['x','y']){const ch=state.ui[c];$(c+'-axis').textContent=label(ch);$(c+'-axis').setAttribute('aria-label','调整 '+c.toUpperCase()+' 轴 '+label(ch));}
 const old=$('stat-channel').value;$('stat-channel').innerHTML=channelOptions(sample().channels.some(c=>c.pnn===old)?old:state.ui.x);$('plot-error').hidden=true;if(!reply)$('plot-loading').hidden=false;try{const result=await analysisRequest('view',{sampleId:state.ui.sampleId,plan:analysisPlan(),parent:state.ui.parent,x:state.ui.x,y:state.ui.type==='histogram'?state.ui.x:state.ui.y,backgate:highlightTarget(),statGate:statId(),statChannel:$('stat-channel').value,space:'transformed'});if(seq!==viewSeq)return;reply=result;if(!activeBranch())ordinaryCounts={entryId:state.ui.sampleId,signature:JSON.stringify(state.plan),counts:clone(result.counts)};statsReply=result.stats;panelReplyCache.set(boardController?.activePanel?.()?.id||'initial',{config:capturePlot(),signature:JSON.stringify(analysisPlan()),highlightTarget:highlightTarget(),data:result});$('plot-loading').hidden=true;treeRows();selectedStat();drawBase();$('view-count').textContent=metricsNumbers(populationMetrics(capturePlot(),result.counts,analysisPlan()));const s=sample();$('sampling-note').textContent=s.event_count<s.total_count?`抽样：内嵌 ${nf.format(s.event_count)} / 原始 ${nf.format(s.total_count)} 事件；数字为抽样估计`:`全量内嵌 ${nf.format(s.event_count)} 事件；圈门与直方图使用全部事件`;if(activeBranch())$('sampling-note').textContent='UMAP 圈选子集：仅本次运行内被圈中的本样本事件；原通道门与统计按该子集计算。';const clipped=mapping?.offscale_count||0;if(clipped)$('sampling-note').textContent+=`；${nf.format(clipped)} 个事件显示在边缘（仍参与判门）`;if(analysisPlan().gates.some(g=>g.parent===state.ui.parent&&effectiveSpace(g)==='raw'&&analysisPlan().compensation!=='none'&&dimensions(g).some(c=>compensatedChannels().includes(c))))$('sampling-note').textContent+='；原始荧光门无法叠加在补偿坐标上，计数仍按 raw 计算';$('sampling-note').classList.toggle('is-sampled',s.event_count<s.total_count);$('render-time').textContent=number(result.elapsed_ms,0)+' ms';syncTrackingControls();compensationController?.refreshStatus();applyBoardLayout();if(!drag)boardController?.render();renderDrawer();}catch(e){if(seq!==viewSeq)return;$('plot-loading').hidden=true;$('plot-error').hidden=false;$('plot-error').textContent=e.message;message(e.message,true);}}
 function scheduleRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(refresh,90);}
 function selectGate(id,adjust=true){if(activeUmapView)leaveUmapMode();if(id!=='root'&&!gate(id))return;setExplicitGate(id==='root'?null:id);delete state.ui.denominator;const g=gate(id);if(adjust&&g){state.ui.parent=g.parent||'root';applyView(definitionView(g));state.ui.activeViewId=restoredDisplayId(state.ui.parent,currentView(),state.ui.populationViews?.gateParentView?.[id]);}statsReply=null;syncPanel();prunePopulationDisplays();persist({history:false});refresh();}
 function autoFillEnabled(){return !!state.ui.autoFillSubplots&&!!boardController?.isMulti();}
-function multiViewOptions(){const multi=!!boardController?.isMulti();$('multi-view-options').hidden=!multi;$('apply-gates-all').checked=!WS.usesEntryPlans(state);$('auto-fill-subplots').checked=!!state.ui.autoFillSubplots;$('sync-sample-switch').checked=!!state.ui.syncSampleSwitch;$('show-population-badge').checked=state.ui.showPopulationBadge!==false;applyPopulationBadgeVisibility();}
-// 1.31.61: gate plans are shared per group by default. Turning "分群应用到所有
-// 样品" off lets each logical entry keep its own plan (state.ui.gatesApplyToAll).
+function multiViewOptions(){const multi=!!boardController?.isMulti();$('multi-view-options').hidden=!multi;refreshEditScopes();$('auto-fill-subplots').checked=!!state.ui.autoFillSubplots;$('sync-sample-switch').checked=!!state.ui.syncSampleSwitch;$('show-population-badge').checked=state.ui.showPopulationBadge!==false;applyPopulationBadgeVisibility();}
+// Resolve the logical entry before accessing a plan (hydrated samples only
+// carry the entry ID). Always resolve both dimensions independently.
 function planForEntry(sample){
- // `sample` is the derived record from allSamples()/groupSamples(): it has id/groupId but no plan.
- // The per-sample override lives on the workspace entry, so look it up by id.
  const g=state.workspace?.groups?.find(x=>x.id===sample?.groupId);if(!g)return state.plan;
- if(!WS.usesEntryPlans(state,g))return g.plan;
- const entry=state.workspace?.entries?.find(x=>x.id===sample?.id);
- return entry?.plan||g.plan;}
-function setGatesApplyToAll(on){
- const group=WS.activeGroup(state);if(!group||on===!WS.usesEntryPlans(state,group))return;
- const before=snapshot(),entry=state.workspace.entries.find(e=>e.id===state.ui.sampleId);
- group.gatesApplyToAll=on;
- if(on){
-  group.plan=clone(state.plan);
-  for(const item of state.workspace.entries)if(item.groupId===group.id)delete item.plan;
-  state.plan=group.plan;
- }else if(entry){
-  entry.plan=clone(group.plan);state.plan=entry.plan;
- }
- panelReplyCache.clear();boardPaintVersion++;pushUndo(before,on?'应用当前样本的门到本组':'启用逐样本圈门');
- persist();multiViewOptions();refresh();
+ return WS.effectivePlan(state,g,state.workspace.entries.find(e=>e.id===sample.id));
 }
+let editScopePending=false;
+function refreshEditScopes(){
+ const g=WS.activeGroup(state), mode=WS.scopes(state,g);
+ const ready=!!g&&!!state.ui.sampleId&&!state.ui.noSample;
+ const local=!!activeUmapView||!!activeBranch();
+ const blocked=!ready||local||editScopePending||!!emptyPanelActive();
+ $('apply-gates-all').checked=mode.gates;
+ const entries=state.workspace.entries.filter(e=>e.groupId===g?.id),entry=entries.find(e=>e.id===state.ui.sampleId);
+ for(const [kind,label] of [['gates','圈门、变换和相关统计'],['compensation','补偿和输入数据状态']]){
+  const select=$('scope-'+kind);if(!select)continue;
+  select.value=mode[kind]?'group':'entry';select.disabled=blocked;
+  select.title=local?'仅对普通 FCS 有效，当前为局部分支':!ready?'请选择分析样本':label+' · '+(mode[kind]?'全组 '+entries.length+' 个条目':'仅 '+entry?.name);
+  select.dataset.mode=select.value;
+ }
+ const button=$('sync-compensation');
+ if(button){button.hidden=mode.compensation||entries.length<2||local||!ready;button.disabled=blocked;}
+ if($('clear-gates'))$('clear-gates').title='删除'+(local?'局部分支':mode.gates?'当前分组':'当前样本')+'的全部门，可用撤销恢复';
+}
+function scopeContext(){
+ const group=WS.activeGroup(state);
+ return JSON.stringify([group.id,group.name,WS.scopes(state,group),state.ui.sampleId,state.ui.noSample,state.plan,group.plan,
+  state.workspace.entries.filter(e=>e.groupId===group.id).map(e=>[e.id,e.name,e.sourceId,e.plan])]);
+}
+function confirmScopeChange(title,detail){
+ return new Promise(resolve=>{
+  const dlg=document.createElement('dialog');
+  dlg.className='scope-confirm';dlg.setAttribute('aria-labelledby','scope-change-title');dlg.setAttribute('aria-describedby','scope-change-detail');
+  dlg.innerHTML='<form method="dialog"><h2 id="scope-change-title"></h2><p id="scope-change-detail"></p><div class="dialog-actions"><button type="submit" value="cancel" autofocus>取消</button><button type="submit" class="primary" value="apply">确认应用</button></div></form>';
+  dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=detail;
+  document.body.append(dlg);
+  dlg.addEventListener('close',()=>{dlg.remove();resolve(dlg.returnValue==='apply');},{once:true});
+  dlg.showModal();
+ });
+}
+// Physical IDs may overlap logical IDs, so do not map them again.
+function validateScopeSource(sourceId,plan){
+ return new Promise((resolve,reject)=>{
+  const requestId=++requestSeq;waiting.set(requestId,{resolve,reject});
+  try{worker.postMessage({requestId,action:'validate',sampleId:sourceId,plan});}
+  catch(error){waiting.delete(requestId);reject(error);}
+ });
+}
+async function changeEditScope(kind,shared,once=false){
+ const group=WS.activeGroup(state),mode=WS.scopes(state,group);
+ if(editScopePending||!group||!state.ui.sampleId||state.ui.noSample||activeBranch()||activeUmapView||emptyPanelActive()||(!once&&shared===mode[kind])){refreshEditScopes();return;}
+ const title=kind==='gates'?'圈门':'补偿',label=once?'仅同步补偿到本组':title+'切换为'+(shared?'全组共享':'逐样本独立');
+ const owner=state, signature=scopeContext();
+ const current=()=>state===owner&&scopeContext()===signature&&!activeBranch()&&!activeUmapView&&!emptyPanelActive();
+ try{
+  const proposal=WS.scopeProposal(state,kind,shared,once),changed=proposal.items.filter(i=>i.changed);
+  if(once&&!changed.length){message('本组的补偿设置已经一致。');return;}
+  editScopePending=true;refreshEditScopes();
+  if(changed.length){
+   const counts=[['gates','门'],['transforms','变换'],['compensation','补偿'],['other','其他方案设置']]
+    .map(([k,t])=>[t,changed.filter(item=>item[k]).length]).filter(([,n])=>n).map(([t,n])=>t+'差异 '+n+' 份');
+   const detail='来源为「'+sample().name+'」。分组「'+group.name+'」中 '+changed.length+' / '+proposal.items.length+' 份方案将改变。\n'+counts.join(' · ')+'\n'+
+    (kind==='compensation'?'保留各样本的门与变换。'+(once?'同步后仍可逐样本修改补偿。':'今后本组共享补偿。'):'采用当前样本的圈门、变换及相关设置，保留补偿范围。')+'\n\n'+changed.slice(0,5).map(i=>i.name).join('、')+(changed.length>5?' 等':'')+'\n可通过撤销恢复。';
+   if(!await confirmScopeChange(label,detail)){message('已取消，方案未改动。');return;}
+   if(!current())throw new Error('当前样本或方案已变化，请重新操作。');
+   const seen=new Set();
+   for(const item of changed){
+    const key=JSON.stringify([item.sourceId,item.plan]);if(seen.has(key))continue;seen.add(key);
+    const valid=await validateScopeSource(item.sourceId,item.plan);
+    if(!current())throw new Error('当前样本或方案已变化，请重新操作。');
+    if(!valid?.valid)throw new Error('「'+item.name+'」无法应用，已保留原方案。'+Object.values(valid?.errors||{}).join('；'));
+   }
+  }
+  const before=snapshot();
+  WS.applyScope(state,proposal);
+  panelReplyCache.clear();statsCache.clear();reply=null;mapping=null;statsReply=null;
+  commit(before,label+(changed.length?' · 已更新 '+changed.length+' 份方案':''));
+ }catch(e){message('范围未更改。'+e.message,true);}
+ finally{editScopePending=false;refreshEditScopes();}
+}
+function setGatesApplyToAll(on){return changeEditScope('gates',on);}
 function applyPopulationBadgeVisibility(){document.body.classList.toggle('hide-population-badge',state.ui.showPopulationBadge===false);}
 function autoEnterPopulation(id,display){
  const g=gate(id);if(!g)return false;
@@ -904,11 +1023,11 @@ function parentPanelConfig(cfg,panel){
   return globalThis.FacsUmapView.createConfig(run,{gateId:branch.gateId||null,entryId:cfg.entryId,sourceId:cfg.sourceId,groupId:cfg.groupId});
  }
  if(cfg.gate==='root')return null;
- const g=(group.plan.gates||[]).find(value=>value.id===cfg.gate);if(!g)return null;
+ const entryPlan=planForEntry(entry),g=(entryPlan.gates||[]).find(value=>value.id===cfg.gate);if(!g)return null;
  const parentId=g.parent||'root',history=Array.isArray(panel?.ui?.history)?panel.ui.history:[],usable=v=>v&&channels.includes(v.x)&&(v.type==='histogram'||channels.includes(v.y));
  const saved=[...history].reverse().find(v=>v.populationId===parentId&&usable(v));
  const populationViews=group.view?.populationViews,associatedId=populationViews?.gateParentView?.[g.id],associated=associatedId&&populationViews.items?.find(item=>item.id===associatedId),primary=populationViews?.items?.find(item=>item.populationId===parentId);
- const fallback=associated?.populationId===parentId?associated.view:primary?.view|| (parentId==='root'?groupRootView(channels,group):definitionView((group.plan.gates||[]).find(value=>value.id===parentId)));
+ const fallback=associated?.populationId===parentId?associated.view:primary?.view|| (parentId==='root'?groupRootView(channels,group):definitionView((entryPlan.gates||[]).find(value=>value.id===parentId)));
  const view=saved||fallback||groupRootView(channels,group);
  return {...clone(cfg),kind:'fcs',gate:parentId,x:channels.includes(view.x)?view.x:x0,y:view.type==='histogram'?x0:(channels.includes(view.y)?view.y:y0),type:view.type||'density',ranges:clone(view.ranges||{}),colormap:view.colormap||cfg.colormap||'classic',dotPalette:view.dotPalette||cfg.dotPalette||'blue',linePalette:view.linePalette||cfg.linePalette||'auto',densityStyle:densityStyle(view.densityStyle),histMode:view.histMode||cfg.histMode||'count'};
 }
@@ -936,7 +1055,7 @@ function pruneLayoutItems(removed){
  // Layout items are ordinary FCS bindings. Local UMAP channel branches do
  // not own them. A sample-only removal must preserve shared template items.
  if(!group||branch)return;
- const perEntry=WS.usesEntryPlans(state,group);
+ const perEntry=!WS.scopes(state,group).gates;
  for(const layout of state.layouts?.items||[]){
   if(layout.groupId!==group.id)continue;
   const items=layout.items||[],drop=new Set();
@@ -1084,6 +1203,7 @@ let labelBoxes=[];
 function drawGateLabels(){
  if(!mapping||!reply||activeUmapView)return;
  labelBoxes=[];
+ if(overviewBoard())return;
  try{contextualGates(gx,mapping,{gate:state.ui.parent,x:state.ui.x,y:state.ui.y,type:state.ui.type,ranges:state.ui.ranges},sample(),analysisPlan(),reply,{labels:true,labelsOnly:true,labelFont:15,labelBoxes});}catch{}
 }
 function labelHit(p){for(const b of labelBoxes)if(p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y&&p[1]<=b.y+b.h)return b;return null;}
@@ -1523,13 +1643,15 @@ async function statsRows(seq){
    const gateSignature=gate==='root'?'root':gateChain.length?JSON.stringify(gateChain):null;
    let value=null,count=null,parentCount=null,error=null,values={};
    if(!plan)error='缺少分析方案';
-   else if(intensity&&!channelPresent)error='该样本缺少通道 '+(channel||'');
    else{
-    const key=statsCacheKey(entry,plan,gate,channel,space);
+    // Counts remain valid when only the selected intensity channel is absent.
+    const requestedChannel=intensity&&channelPresent?channel:null;
+    if(intensity&&!channelPresent)error='该样本缺少通道 '+(channel||'');
+    const key=statsCacheKey(entry,plan,gate,requestedChannel,space);
     let result=statsCache.get(key);
     if(!result){
      try{
-      const specs=channel?[{gate,channel,space,denominator:'root'}]:[];
+      const specs=requestedChannel?[{gate,channel,space,denominator:'root'}]:[];
       result=await call('summary',{sampleId:entry.sourceId,plan,stats:specs,scan:true});
       statsCache.set(key,result);
      }catch(e){result={error:e?.message||String(e)};}
@@ -1563,8 +1685,9 @@ function statsMethodLabel(method){
  return method==='exact'?'精确':method==='asymptotic-tie-corrected'?'渐近（并列校正）':
   method==='asymptotic'?'渐近':method==='chi-square'?'卡方近似':method==='t'?'t 近似':method||'—';
 }
-function statsWarnings(model){
- const list=[...new Set(model.warnings||[])];
+function statsWarnings(models){
+ const list=[...new Set(models.flatMap(model=>(model.warnings||[]).map(w=>
+  models.length>1 && /没有有限值|样本数不足|配对不完整|未做检验/.test(w)?model.metricLabel+' · '+w:w)))];
  if(!list.length)return '';
  return '<ul class="stats-warnings" aria-label="统计提示">'+list.map(w=>'<li>'+html(w)+'</li>').join('')+'</ul>';
 }
@@ -1577,7 +1700,7 @@ function statsTestsTable(model){
  if(model.scope==='sample')return '<p class="small muted">当前组样本视图不做组间检验。</p>';
  const all=model.omnibus?[model.omnibus,...model.tests]:model.tests;
  if(!all.length){
-  const reason=(model.warnings||[]).find(w=>/样本数不足|至少需要|配对/.test(w))||'样本数不足，当前只显示描述统计。';
+  const reason=(model.warnings||[]).find(w=>/样本数不足|至少需要|配对|不匹配/.test(w))||'样本数不足，当前只显示描述统计。';
   return '<p class="small muted">'+html(reason)+'</p>';
  }
  const rows=all.map(t=>{
@@ -1619,7 +1742,7 @@ function statsTestsTableMulti(models){
   for(const t of tests)all.push({...t,metric:model.metric,metricLabel:model.metricLabel});
  }
  if(!all.length){
-  const reason=models.map(model=>(model.warnings||[]).find(w=>/样本数不足|至少需要|配对/.test(w))).find(Boolean)||'样本数不足，当前只显示描述统计。';
+  const reason=models.map(model=>(model.warnings||[]).find(w=>/样本数不足|至少需要|配对|不匹配/.test(w))).find(Boolean)||'样本数不足，当前只显示描述统计。';
   return '<p class="small muted">'+html(reason)+'</p>';
  }
  const rows=all.map(t=>{
@@ -1657,18 +1780,95 @@ function combineChartSvgs(svgs,width=620,height=340,gap=12){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+total+'" viewBox="0 0 '+width+' '+total+'">'+parts.join('')+'</svg>';
 }
 function statsChartMarkup(models,opts){
- if(models.length===1){const svg=Stats.svg(models[0],{dark:dark(),width:900,height:440});return {html:svg,svg};}
- const overlay=opts.multiChart==='overlay'&&['bar','dot'].includes(opts.chart);
- if(overlay){
-  const svg=Stats.multiSvg(models,{dark:dark(),width:900,height:460,chart:opts.chart,center:opts.center,error:opts.error});
-  return {html:svg,svg};
+ const n=Math.max(...models.map(m=>m.conditions.length),1);
+ const overlay=opts.multiChart==='overlay'&&['bar','dot'].includes(opts.chart)&&models.length>1;
+ const separate=models.length>1&&!overlay;
+ const width=Math.max(separate?660:900,Math.min(3600,100+n*Math.max(70,overlay?models.length*22:0)));
+ const height=separate?390:480;
+ const flags={dark:dark(),width,height,chart:opts.chart,center:opts.center,error:opts.error};
+ const figures=overlay?[Stats.multiSvg(models,flags)]:models.map(model=>Stats.svg(model,flags));
+ const markup=figures.length===1?figures[0]:'<div class="stats-chart-grid">'+figures.map((svg,i)=>
+  '<div class="stats-chart-card"><h4>'+html(models[i].metricLabel)+'</h4>'+svg+'</div>').join('')+'</div>';
+ return {html:markup,svg:figures.length===1?figures[0]:combineChartSvgs(figures,width,height)};
+}
+function statsCategoryEditor(model,overlay){
+ if(!model.conditions.length)return '';
+ return '<details class="stats-category-editor"><summary>顺序与颜色 · '+model.conditions.length+' 项</summary>'+
+  (overlay?'<p class="small muted">同图颜色表示指标，分图显示自定义的组别颜色。</p>':'')+
+  '<div class="stats-categories">'+model.conditions.map((c,i)=>{
+    const name=html(c.name);
+    return '<div class="stats-category"><input type="color" aria-label="'+name+' 颜色" value="'+c.color+'" data-stat-color="'+i+'">'+
+     '<span title="'+name+'">'+name+'</span>'+
+     '<button type="button" aria-label="前移 '+name+'" data-stat-move="'+i+'" data-step="-1" '+(!i?'disabled':'')+'>↑</button>'+
+     '<button type="button" aria-label="后移 '+name+'" data-stat-move="'+i+'" data-step="1" '+(i===model.conditions.length-1?'disabled':'')+'>↓</button></div>';
+  }).join('')+'</div><button type="button" class="quiet-button" id="stats-reset-style">恢复默认顺序与颜色</button></details>';
+}
+function statsBatchControls(sampleScope,rows){
+ const label=sampleScope?'分组':'条件';
+ return '<div class="stats-batch-controls">'+
+  '<label for="stats-bulk-text">批量设置'+label+'</label>'+
+  '<input id="stats-bulk-text" type="text" autocomplete="off" placeholder="留空恢复默认">'+
+  '<label for="stats-bulk-target" class="sr-only">应用范围</label><select id="stats-bulk-target">'+
+  '<option value="selection">左侧已选（本表范围）</option>'+
+  '<option value="all">本表全部 · '+rows.length+'</option></select>'+
+  '<button type="button" id="stats-bulk-apply">应用'+label+'</button></div>'+
+  '<p class="stats-note" id="stats-paste-hint">可从 Excel 复制'+(sampleScope?'一列分组名，选中首个分组单元格':'条件和配对键两列，选中首个条件单元格')+'后粘贴。按表格顺序写入，不含表头，空单元格会清除原值。</p>'+
+  '<p class="stats-paste-result" id="stats-paste-result" role="status"></p>';
+}
+function statsTestControl(model){
+ const labels=Stats.testLabels,choices=model.testChoices;
+ const stale=model.incompatible?'<option value="'+html(model.test)+'" selected disabled>需重选 · '+html(labels[model.test]||model.test)+'</option>':'';
+ const method=choices.length?labels[choices[0]]:'无适用方法';
+ const options=stale+'<option value="auto" '+(model.test==='auto'?'selected':'')+'>自动 · '+html(method)+'</option>'+
+  choices.map(id=>'<option value="'+id+'" '+(model.test===id?'selected':'')+'>'+html(labels[id])+'</option>').join('');
+ return '<label '+(model.scope==='sample'?'hidden':'')+'>检验<select id="stats-test" '+(model.incompatible?'aria-invalid="true" aria-describedby="stats-test-warning"':'')+'>'+options+'</select></label>'+
+  (model.incompatible?'<span class="stats-test-warning" id="stats-test-warning" role="alert">所选方法与当前设计不匹配。请重新选择检验，或调整配对与条件。</span>':'');
+}
+function statsPointNavigation(container,rows){
+ const chart=container.querySelector('.stats-chart'),table=container.querySelector('.stats-samples');
+ if(!chart||!table)return;
+ const jump=index=>{
+  const row=rows[index];if(!row)return;
+  const target=[...table.querySelectorAll('tr[data-entry]')].find(t=>t.dataset.entry===row.entryId);
+  if(!target)return;
+  for(const tr of table.querySelectorAll('.stats-located'))tr.classList.remove('stats-located');
+  target.classList.add('stats-located');
+  target.tabIndex=-1;target.focus?.({preventScroll:true});target.scrollIntoView?.({block:'center',inline:'nearest'});
+  message('已定位到 '+row.sampleName);
+ };
+ const selector=$('stats-locate');
+ if(selector)selector.onchange=()=>{if(selector.value!=='')jump(+selector.value);selector.value='';};
+ // The select above offers the same action for keyboard users without turning a
+ // dense figure into hundreds of tab stops. Keep row names out of image exports.
+ chart.onclick=e=>{const hit=e.target.closest?.('[data-stat-row]');if(hit)jump(+hit.dataset.statRow);};
+ chart.onpointerover=e=>{
+  const hit=e.target.closest?.('[data-stat-row]');
+  if(hit&&rows[+hit.dataset.statRow])$('stats-point-label').textContent=rows[+hit.dataset.statRow].sampleName;
+ };
+ chart.onpointerleave=()=>{$('stats-point-label').textContent='点击图中数据点定位样本';};
+}
+function statsExportPage(container){
+ // Snapshot the displayed results as plain read-only HTML: no event data,
+ // handlers, application state or controls from the interactive workbench.
+ const root=container.querySelector('.stats-view');
+ if(!root||!statsView)return;
+ const copy=root.cloneNode(true);
+ for(const input of copy.querySelectorAll('table input')){
+  const cell=document.createElement('span');
+  cell.textContent=input.type==='checkbox'?(input.checked?'是':'否'):input.value||'—';
+  input.replaceWith(cell);
  }
- const svgs=models.map(model=>Stats.svg(model,{dark:dark(),width:620,height:340}));
- const cards=models.map((model,i)=>'<div class="stats-chart-card"><h4>'+html(model.metricLabel)+'</h4>'+svgs[i]+'</div>').join('');
- return {html:'<div class="stats-chart-grid">'+cards+'</div>',svg:combineChartSvgs(svgs)};
+ for(const node of copy.querySelectorAll('.stats-sidebar,.stats-batch-controls,.stats-point-tools,.stats-paste-result,#stats-paste-hint'))node.remove();
+ for(const node of copy.querySelectorAll('[tabindex]'))node.removeAttribute('tabindex');
+ for(const node of copy.querySelectorAll('[data-entry]'))node.removeAttribute('data-entry');
+ const style='body{font:14px/1.6 system-ui,sans-serif;padding:24px;max-width:1240px;margin:auto;color:#17313e}svg{max-width:100%;height:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;white-space:nowrap;text-align:left;padding:5px}caption{text-align:left}section,.stats-chart-card,tr{break-inside:avoid}.stats-warnings{padding:10px 30px;background:#fff2d9}.stats-table-wrap{overflow:auto}@media print{body{font-size:10px;padding:0}.stats-table-wrap{overflow:visible}td,th{white-space:normal;padding:2px}}';
+ const content='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>统计绘图结果</title><style>'+style+'</style></head>'+
+  '<body><main><h1>统计绘图结果</h1>'+copy.outerHTML+'</main></body></html>';
+ download(content,'text/html;charset=utf-8',safeFilename()+'_stats_report.html');
 }
 function statsMessage(text){return '<div class="stats-view stats-message"><p class="small muted" role="status">'+html(text)+'</p></div>';}
 async function renderStats(seq,container){
+ statsView=null;
  if(!Stats){container.innerHTML=statsMessage('统计模块未加载。');return;}
  if(!state.workspace?.entries?.length){container.innerHTML=statsMessage('先导入 FCS 并建立分组，再做统计绘图。');return;}
  const opts=state.ui.statsOptions;
@@ -1682,9 +1882,19 @@ async function renderStats(seq,container){
  }
  const groupId=opts.scope==='sample'?active?.id:undefined;
  const gates=statsGateCatalog(groupId),channels=statsChannelCatalog(groupId);
- if(!gates.some(g=>g.id===opts.gate))opts.gate=gates[0]?.id||'root';
+ if(!gates.some(g=>g.id===opts.gate)){
+  container.innerHTML='<div class="stats-view"><label>当前组缺少所选群体，请重新选择 <select id="stats-missing-gate"><option value="">选择群体</option>'+gates.map(g=>'<option value="'+html(g.id)+'">'+html(g.label)+'</option>').join('')+'</select></label></div>';
+  $('stats-missing-gate').onchange=()=>{const id=$('stats-missing-gate').value;if(!id)return;opts.gate=id;persist();renderDrawer();};return;
+ }
  if(!opts.metrics.length)opts.metrics=['percent_parent'];opts.metric=opts.metrics[0];
- if(statsNeedsChannel(opts.metrics)&&!channels.some(c=>c.pnn===opts.channel)){
+ if(statsNeedsChannel(opts.metrics)&&opts.channel&&!channels.some(c=>c.pnn===opts.channel)){
+  container.innerHTML='<div class="stats-view"><label>当前组缺少所选通道，请重新选择 <select id="stats-missing-channel"><option value="">选择通道</option>'+channels.map(c=>'<option value="'+html(c.pnn)+'">'+html(c.label)+'</option>').join('')+'</select></label>'+
+   '<button type="button" id="stats-only-count">仅查看事件数</button></div>';
+  $('stats-missing-channel').onchange=()=>{const id=$('stats-missing-channel').value;if(!id)return;opts.channel=id;persist();renderDrawer();};
+  $('stats-only-count').onclick=()=>{opts.metrics=['count'];opts.metric='count';opts.channel=null;persist();renderDrawer();};
+  return;
+ }
+ if(statsNeedsChannel(opts.metrics)&&!opts.channel){
   const preferred=channels.find(c=>c.pnn===state.ui.x)||channels.find(c=>!/^(fsc|ssc|time)/i.test(c.pnn))||channels[0];
   opts.channel=preferred?.pnn||null;
  }
@@ -1707,9 +1917,11 @@ function paintStats(container,rows,catalogs){
  const hydrated=rows.map(r=>{const d=state.ui.statsDesign[r.entryId]||{};return {...r,
   condition:(d.condition||r.groupName||'').trim()||r.groupName||'未命名',
   pair:d.pair||'',groupLabel:d.group||'',exclude:!!d.exclude};});
+ const styleKey=sampleScope?'sample:'+WS.activeGroup(state)?.id:'condition';
+ const categoryStyles=opts.styles?.[styleKey]||[];
  const models=metrics.map(metric=>{
   const metricRows=hydrated.map(r=>({...r,value:r.values?.[metric]??(metric===opts.metric?r.value:null)}));
-  return Stats.model(metricRows,{...opts,metric,gateLabel:gate.label,channelLabel,scope:opts.scope,scopeLabel});
+  return Stats.model(metricRows,{...opts,metric,gateLabel:gate.label,channelLabel,scope:opts.scope,scopeLabel,categoryStyles});
  });
  const model=models[0],chart=statsChartMarkup(models,opts);
  statsView={rows:model.rows,model,models,figureSvg:chart.svg,catalogs,opts:{...opts,metrics}};
@@ -1717,14 +1929,18 @@ function paintStats(container,rows,catalogs){
  const distributionChart=!sampleScope&&(opts.chart==='box'||opts.chart==='violin');
  const hideCenterError=sampleScope||distributionChart;
  const metricChecks=STATS_METRIC_ORDER.filter(m=>Stats.metrics?.[m]).map(m=>'<label class="stats-metric-check"><input type="checkbox" data-stats-metric="'+html(m)+'" '+(metrics.includes(m)?'checked':'')+'> '+html(statsMetricLabel(m))+'</label>').join('');
- const multiLayout=metrics.length>1?'<label>多指标<select id="stats-multi-chart"><option value="separate" '+(opts.multiChart!=='overlay'?'selected':'')+'>分图</option><option value="overlay" '+(opts.multiChart==='overlay'?'selected':'')+'>同图</option></select></label>':'';
+ const multiLayout=metrics.length>1&&!distributionChart?'<label>多指标<select id="stats-multi-chart"><option value="separate" '+(opts.multiChart!=='overlay'?'selected':'')+'>分图</option><option value="overlay" '+(opts.multiChart==='overlay'?'selected':'')+'>同图</option></select></label>':'';
  const gateOptions=catalogs.gates.map(g=>'<option value="'+html(g.id)+'" '+(g.id===opts.gate?'selected':'')+'>'+html(g.label)+'</option>').join('');
  const channelOptions=(catalogs.channels.map(c=>'<option value="'+html(c.pnn)+'" '+(c.pnn===opts.channel?'selected':'')+'>'+html(c.label)+'</option>').join(''))||'<option value="">—</option>';
- const testOptions=[['auto','自动（非参数）'],['mannwhitney','Mann-Whitney U'],['wilcoxon','Wilcoxon 符号秩'],['welch','Welch t'],['paired-t','配对 t'],['kruskal','Kruskal-Wallis']].map(([value,label])=>'<option value="'+value+'" '+(value===opts.test?'selected':'')+'>'+label+'</option>').join('');
+ const styleOpen=container.querySelector('.stats-category-editor')?.open;
+ const scroll=container.querySelector('.stats-categories')?.scrollTop||0;
+ const previous=container.querySelector('.stats-samples-section .stats-table-wrap');
+ const top=previous?.scrollTop||0,left=previous?.scrollLeft||0;
  container.innerHTML='<div class="stats-view"><div class="stats-workspace">'
   +'<section class="stats-figure-pane" aria-label="统计图">'
   +'<div class="stats-chart">'+chart.html+'</div>'
-  +statsWarnings(model)
+  +'<div class="stats-point-tools"><span id="stats-point-label">点击图中数据点定位样本</span><label class="sr-only" for="stats-locate">定位样本</label><select id="stats-locate"><option value="">定位样本…</option>'+rows.map((r,i)=>'<option value="'+i+'">'+html(r.sampleName)+'</option>').join('')+'</select></div>'
+  +statsWarnings(models)
   +'<p class="stats-note">'+(sampleScope?'当前组样本视图：填写相同分组名可把重复画在一起；未填分组的样本各自成柱；不做组间检验。':'条件默认取分组名；同源副本自动去重；n&lt;3 不做检验；p 值为探索性。')+'事件不是生物学重复。当前使用内嵌事件'+(model.sampled?'（含抽样样本，标 *）':'')+'。</p>'
   +'</section>'
   +'<aside class="stats-sidebar" aria-label="统计参数"><h3>参数</h3>'
@@ -1738,24 +1954,34 @@ function paintStats(container,rows,catalogs){
   +'<label '+(hideCenterError?'hidden':'')+'>中心<select id="stats-center"><option value="median" '+(opts.center!=='mean'?'selected':'')+'>中位数</option><option value="mean" '+(opts.center==='mean'?'selected':'')+'>均值</option></select></label>'
   +'<label '+(hideCenterError?'hidden':'')+'>误差<select id="stats-error"><option value="iqr" '+(opts.error!=='sd'&&opts.error!=='sem'?'selected':'')+'>IQR</option><option value="sd" '+(opts.error==='sd'?'selected':'')+'>SD</option><option value="sem" '+(opts.error==='sem'?'selected':'')+'>SEM</option></select></label>'
   +'<label class="stats-check" '+(sampleScope?'hidden':'')+'><input id="stats-paired" type="checkbox" '+(opts.paired?'checked':'')+'> 配对</label>'
-  +'<label '+(sampleScope?'hidden':'')+'>检验<select id="stats-test">'+testOptions+'</select></label>'
+  +'<label class="stats-check" '+(!model.paired||model.conditions.length!==2?'hidden':'')+'><input id="stats-pair-lines" type="checkbox" '+(model.pairLines?'checked':'')+'> 配对连线</label>'
+  +statsTestControl(model)
+  +statsCategoryEditor(model,metrics.length>1&&opts.multiChart==='overlay'&&!distributionChart)
   +'<div class="stats-actions">'
   +'<button id="stats-recalc" type="button">重新计算</button>'
   +'<button id="stats-values-csv" type="button">数据 CSV</button>'
-  +'<button id="stats-tests-csv" type="button">检验 CSV</button>'
+  +'<button id="stats-tests-csv" type="button" '+(sampleScope||model.incompatible?'disabled':'')+'>检验 CSV</button>'
   +'<button id="stats-svg" type="button">图 SVG</button>'
   +'<button id="stats-png" type="button">图 PNG</button>'
+  +'<button id="stats-export-page" type="button">导出整页结果 HTML</button>'
   +'</div>'
   +'</div>'
   +'</aside>'
   +'<div class="stats-results">'
   +(sampleScope
-   ?'<section class="stats-section" aria-label="说明"><h3>说明</h3><p class="small muted">在下方“分组”列给重复样本填相同名称，x 轴会按该分组汇总；未填分组的样本各自成柱。当前组样本视图不做组间检验。</p></section>'
+   ?''
    :'<section class="stats-section" aria-label="条件汇总"><h3>条件汇总</h3>'+(metrics.length>1?statsSummaryTableMulti(models):statsSummaryTable(model))+'</section><section class="stats-section" aria-label="组间检验"><h3>组间检验</h3>'+(metrics.length>1?statsTestsTableMulti(models):statsTestsTable(model))+'</section>')
   +'</div>'
   +'</div>'
-  +'<section class="stats-section stats-samples-section" aria-label="逐样本统计"><h3>'+(sampleScope?'样本值':'逐样本')+'</h3>'+(metrics.length>1?statsSamplesTableMulti(model,models,opts):statsSamplesTable(model,opts))+'</section>'
+  +'<section class="stats-section stats-samples-section" aria-label="逐样本统计"><h3>'+(sampleScope?'样本值':'逐样本')+'</h3>'+statsBatchControls(sampleScope,rows)+(metrics.length>1?statsSamplesTableMulti(model,models,opts):statsSamplesTable(model,opts))+'</section>'
   +'</div>';
+ statsPointNavigation(container,rows);
+ const wrap=container.querySelector('.stats-samples-section .stats-table-wrap');
+ if(wrap){wrap.scrollTop=top;wrap.scrollLeft=left;}
+ const editor=container.querySelector('.stats-category-editor');
+ if(editor&&styleOpen){editor.open=true;const list=editor.querySelector('.stats-categories');if(list)list.scrollTop=scroll;}
+ $('stats-export-page').onclick=()=>statsExportPage(container);
+ $('stats-pair-lines').onchange=()=>{opts.pairLines=$('stats-pair-lines').checked;persist();paintStats(container,rows,catalogs);};
  $('stats-scope').onchange=()=>{const scope=$('stats-scope').value;state.ui.statsOptions.scope=scope;if(scope==='sample'&&!['bar','dot'].includes(state.ui.statsOptions.chart))state.ui.statsOptions.chart='bar';persist();renderDrawer();};
  $('stats-gate').onchange=()=>{state.ui.statsOptions.gate=$('stats-gate').value;persist();renderDrawer();};
  $('stats-channel').onchange=()=>{state.ui.statsOptions.channel=$('stats-channel').value||null;persist();renderDrawer();};
@@ -1768,8 +1994,64 @@ function paintStats(container,rows,catalogs){
  $('stats-recalc').onclick=()=>{statsCache.clear();renderDrawer();};
  $('stats-values-csv').onclick=exportStatsValuesCsv;
  $('stats-tests-csv').onclick=exportStatsTestsCsv;
- $('stats-svg').onclick=()=>exportStatsFigure('svg');
- $('stats-png').onclick=()=>exportStatsFigure('png');
+ $('stats-svg').onclick=()=>exportStatsFigure('svg').catch(e=>message(e.message,true));
+ $('stats-png').onclick=()=>exportStatsFigure('png').catch(e=>message(e.message,true));
+ function editStyles(styles,focusIndex=null){
+  const before=snapshot(),next={...(opts.styles||{})};
+  if(styles)next[styleKey]=styles;else delete next[styleKey];
+  opts.styles=next;pushUndo(before,'修改统计顺序与颜色');persist();
+  paintStats(container,rows,catalogs);
+  if(focusIndex!==null)container.querySelector('[data-stat-color="'+focusIndex+'"]')?.focus();
+ }
+ const styles=()=>model.conditions.map(c=>({key:c.key,color:c.color}));
+ const reset=$('stats-reset-style');
+ if(reset)reset.onclick=()=>editStyles(null);
+ for(const input of container.querySelectorAll('[data-stat-color]'))input.onchange=()=>{
+  const next=styles(),index=+input.dataset.statColor;
+  next[index].color=input.value;editStyles(next,index);
+ };
+ for(const button of container.querySelectorAll('[data-stat-move]'))button.onclick=()=>{
+  const next=styles(),index=+button.dataset.statMove,target=index+Number(button.dataset.step);
+  if(target<0||target>=next.length)return;
+  [next[target],next[index]]=[next[index],next[target]];editStyles(next,target);
+ };
+ function updateDesign(changes,title,focus){
+  if(!changes.length)return;
+  const before=snapshot();
+  for(const {row,field,value} of changes){
+   const next={...(state.ui.statsDesign[row.entryId]||{})};
+   if(!value||(field==='condition'&&value===row.groupName))delete next[field];else next[field]=value;
+   if(Object.keys(next).length)state.ui.statsDesign[row.entryId]=next;else delete state.ui.statsDesign[row.entryId];
+  }
+  pushUndo(before,title);persist();paintStats(container,rows,catalogs);
+  $('stats-paste-result').textContent=title;
+  if(focus){
+   const again=[...container.querySelectorAll('[data-stats-field]')].find(x=>x.dataset.entry===focus.row.entryId&&x.dataset.statsField===focus.field);
+   again?.focus?.({preventScroll:true});
+  }
+ }
+ $('stats-bulk-apply').onclick=()=>{
+  const value=$('stats-bulk-text').value.trim(),field=sampleScope?'group':'condition';
+  const selectedIds=new Set(selectedSampleIds());
+  const chosen=$('stats-bulk-target').value==='all'?rows:rows.filter(r=>selectedIds.has(r.entryId));
+  if(!chosen.length){$('stats-paste-result').textContent='请先在左侧选择本表中的样本。';return;}
+  updateDesign(chosen.map(row=>({row,field,value})),'已更新 '+chosen.length+' 行'+(sampleScope?'分组':'条件'));
+ };
+ const table=container.querySelector('.stats-samples');
+ table.onpaste=event=>{
+  const input=event.target.closest?.('[data-stats-field]'),text=event.clipboardData?.getData('text/plain');
+  if(!input||!text||!/[\r\n\t]/.test(text))return;
+  event.preventDefault();
+  const fields=sampleScope?['group']:['condition','pair'];
+  const x=fields.indexOf(input.dataset.statsField),y=rows.findIndex(r=>r.entryId===input.dataset.entry);
+  const result=$('stats-paste-result');if(x<0||y<0)return;
+  const lines=text.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n').map(v=>v.split('\t'));
+  if(y+lines.length>rows.length||lines.some(cells=>cells.length!==lines[0].length||cells.length+x>fields.length)){
+   result.textContent='未粘贴。请检查行数、列数和起始单元格，整块数据需落在可编辑区域。';return;
+  }
+  const changes=lines.flatMap((cells,i)=>cells.map((cell,j)=>({row:rows[y+i],field:fields[x+j],value:cell.trim()})));
+  updateDesign(changes,'已粘贴 '+lines.length+' 行 × '+lines[0].length+' 列',changes[0]);
+ };
  container.onchange=event=>{
   const metricBox=event.target.closest?.('[data-stats-metric]');
   if(metricBox){
@@ -1779,21 +2061,16 @@ function paintStats(container,rows,catalogs){
   }
   const input=event.target.closest?.('[data-stats-field]');if(!input)return;
   const entryId=input.dataset.entry,field=input.dataset.statsField,row=rows.find(r=>r.entryId===entryId);if(!row)return;
-  const before=snapshot(),next={...(state.ui.statsDesign[entryId]||{})};
-  if(field==='condition'){const value=input.value.trim();if(value&&value!==row.groupName)next.condition=value;else delete next.condition;}
-  else if(field==='pair'){const value=input.value.trim();if(value)next.pair=value;else delete next.pair;}
-  else if(field==='group'){const value=input.value.trim();if(value)next.group=value;else delete next.group;}
-  else if(field==='exclude'){if(input.checked)next.exclude=true;else delete next.exclude;}
-  if(Object.keys(next).length)state.ui.statsDesign[entryId]=next;else delete state.ui.statsDesign[entryId];
-  pushUndo(before,'修改统计条件');persist();paintStats(container,rows,catalogs);
-  const again=container.querySelector('[data-entry="'+entryId+'"][data-stats-field="'+field+'"]');if(again)again.focus();
+  if(!['condition','pair','group','exclude'].includes(field))return;
+  const change={row,field,value:field==='exclude'?input.checked:input.value.trim()};
+  updateDesign([change],'修改统计条件',change);
  };
 }
 function exportStatsValuesCsv(){
  if(!statsView){message('统计绘图尚未计算',true);return;}
  const opts=statsView.opts,metrics=statsSelectedMetrics(opts);
- const header=['condition','pair','exclude','deduped','conflict','sample','group','entry_id','source_id','sha256','gate','channel',...metrics.map(m=>'value_'+m),'count','parent_count','events','total_events','scope','space','error','note'];
- const rows=statsView.rows.map(r=>[r.condition,r.pair,r.exclude,r.deduped,r.conflict,r.sampleName,r.groupName,r.entryId,r.sourceId,r.sha256,opts.gate,opts.channel,...metrics.map(m=>r.values?.[m]??(m===opts.metric?r.value:null)),r.count,r.parentCount,r.events,r.totalEvents,r.scope,r.space,r.error,r.note]);
+ const header=['condition','pair','exclude','deduped','conflict','sample','group','entry_id','source_id','sha256','gate','channel',...metrics.map(m=>'value_'+m),'count','parent_count','events','total_events','scope','space','error','note','sample_group'];
+ const rows=statsView.rows.map(r=>[r.condition,r.pair,r.exclude,r.deduped,r.conflict,r.sampleName,r.groupName,r.entryId,r.sourceId,r.sha256,opts.gate,opts.channel,...metrics.map(m=>r.values?.[m]??(m===opts.metric?r.value:null)),r.count,r.parentCount,r.events,r.totalEvents,r.scope,r.space,r.error,r.note,r.groupLabel]);
  const text=[header,...rows].map(row=>row.map(value=>csvValue(value,',')).join(',')).join('\r\n');
  download('\ufeff'+text,'text/csv;charset=utf-8',safeFilename()+'_stats_values.csv');
 }
@@ -1823,8 +2100,8 @@ async function exportStatsFigure(kind){
   download(blob,'image/png',safeFilename()+'_stats.png');
  }finally{URL.revokeObjectURL(url);}
 }
-function setTab(tab){state.ui.drawer=tab;for(const b of document.querySelectorAll('[data-tab]')){const selected=b.dataset.tab===tab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;if(selected)b.scrollIntoView?.({block:'nearest',inline:'nearest'});}$('drawer-content').setAttribute('aria-labelledby','tab-'+tab);syncHistoryButtons();persist();renderDrawer();}
-async function renderDrawer(){const seq=++drawerSeq,tab=state.ui.drawer||'strategy',container=$('drawer-content'),analysis=document.querySelector('.analysis-pane');analysis?.classList.toggle('is-layout-view',tab==='layout');analysis?.classList.toggle('is-data-view',tab==='merged'||tab==='stats');for(const b of document.querySelectorAll('[data-tab]')){b.setAttribute('aria-selected',String(b.dataset.tab===tab));b.tabIndex=b.dataset.tab===tab?0:-1;}container.setAttribute('aria-labelledby','tab-'+tab);if(tab!=='strategy')disposeFullGateTree();if(tab==='layout'){if(!layoutController)return;layoutController.mount(container);return;}layoutController?.unmount();if(tab==='merged'){if(!container.querySelector('.merge-analysis'))container.replaceChildren();mergeController?.mount(container);return;}mergeController?.unmount();if(tab==='stats'){await renderStats(seq,container);return;}if(drag||state.ui.noSample||(!reply&&!activeUmapView&&!state.ui.sampleId))return;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===tab));if(tab==='strategy'){await renderFullGateTree(seq);return;}if(tab==='table'){container.innerHTML='<p class="small muted">正在计算各样本统计…</p>';const context=tableContext(),rows=await tableData(context,()=>seq===drawerSeq);if(seq!==drawerSeq)return;const cs=context.columns;container.innerHTML=`<div class="drawer-actions"><button id="table-add">添加统计列</button><button id="table-csv">下载 CSV</button><button id="table-copy" type="button" command="--copy-tsv" commandfor="drawer-content">复制为 Excel / Prism 表格</button><span>${html(context.space)} 强度空间</span></div><div class="table-wrap" tabindex="0" aria-label="样本统计表"><table><thead><tr><th>样本</th>${cs.map((c,i)=>`<th>${html(columnTitle(c))}<button data-remove-column="${i}" aria-label="删除 ${html(columnTitle(c))} 列">×</button></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr title="${html(r.error)}"><td>${html(r.sample.name)}${r.sample.event_count<r.sample.total_count?' *':''}</td>${r.values.map(v=>`<td>${number(v,4)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="table-note">* 表示抽样估计。空值是未定义或计算失败，不代表 0；详细原因在导出的 error 列。强度统计不使用 Logicle 等显示变换值。事件不是生物学重复。</p>`;$('table-add').onclick=openColumn;$('table-csv').onclick=()=>exportTable('csv');if(!('CommandEvent' in window))$('table-copy').onclick=()=>exportTable('copy');container.querySelectorAll('[data-remove-column]').forEach(b=>b.onclick=()=>{if(!state.ui.tableColumns.length)state.ui.tableColumns=defaultColumns();state.ui.tableColumns.splice(Number(b.dataset.removeColumn),1);persist();renderDrawer();});return;}
+function setTab(tab){state.ui.drawer=tab;if(tab!=='strategy')closeBoardFocus();for(const b of document.querySelectorAll('[data-tab]')){const selected=b.dataset.tab===tab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;if(selected)b.scrollIntoView?.({block:'nearest',inline:'nearest'});}$('drawer-content').setAttribute('aria-labelledby','tab-'+tab);syncHistoryButtons();persist();renderDrawer();}
+async function renderDrawer(){const seq=++drawerSeq,tab=state.ui.drawer||'strategy',container=$('drawer-content'),analysis=document.querySelector('.analysis-pane');analysis?.classList.toggle('is-layout-view',tab==='layout');analysis?.classList.toggle('is-data-view',tab==='merged'||tab==='stats');for(const b of document.querySelectorAll('[data-tab]')){b.setAttribute('aria-selected',String(b.dataset.tab===tab));b.tabIndex=b.dataset.tab===tab?0:-1;}container.setAttribute('aria-labelledby','tab-'+tab);setTaskAppearance(tab);if(tab!=='strategy')disposeFullGateTree();if(tab==='layout'){if(!layoutController)return;layoutController.mount(container);setupLayoutRails(container);return;}layoutController?.unmount();if(tab==='merged'){if(!container.querySelector('.merge-analysis'))container.replaceChildren();mergeController?.mount(container);return;}mergeController?.unmount();if(tab==='stats'){await renderStats(seq,container);return;}if(drag||state.ui.noSample||(!reply&&!activeUmapView&&!state.ui.sampleId))return;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===tab));if(tab==='strategy'){if(!state.ui.foldTree)await renderFullGateTree(seq);return;}if(tab==='table'){container.innerHTML='<p class="small muted">正在计算各样本统计…</p>';const context=tableContext(),rows=await tableData(context,()=>seq===drawerSeq);if(seq!==drawerSeq)return;const cs=context.columns;container.innerHTML=`<div class="drawer-actions"><button id="table-add">添加统计列</button><button id="table-csv">下载 CSV</button><button id="table-copy" type="button" command="--copy-tsv" commandfor="drawer-content">复制为 Excel / Prism 表格</button><span>${html(context.space)} 强度空间</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="样本统计表"><table><caption class="sr-only">样本统计表</caption><thead><tr><th scope="col">样本</th>${cs.map((c,i)=>`<th scope="col">${html(columnTitle(c))}<button data-remove-column="${i}" aria-label="删除 ${html(columnTitle(c))} 列">×</button></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr title="${html(r.error)}"><th scope="row">${html(r.sample.name)}${r.sample.event_count<r.sample.total_count?' *':''}</th>${r.values.map(v=>`<td>${number(v,4)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="table-note">* 表示抽样估计。空值是未定义或计算失败，不代表 0；详细原因在导出的 error 列。强度统计不使用 Logicle 等显示变换值。事件不是生物学重复。</p>`;$('table-add').onclick=openColumn;$('table-csv').onclick=()=>exportTable('csv');if(!('CommandEvent' in window))$('table-copy').onclick=()=>exportTable('copy');container.querySelectorAll('[data-remove-column]').forEach(b=>b.onclick=()=>{if(!state.ui.tableColumns.length)state.ui.tableColumns=defaultColumns();state.ui.tableColumns.splice(Number(b.dataset.removeColumn),1);persist();renderDrawer();});return;}
 if(tab==='batch'){await renderBatch(seq,container);return;}}
 async function exportBatchGrid(holder, scopeLabel){
  const tiles=[...holder.children];
@@ -1867,9 +2144,23 @@ async function renderBatch(seq,container){
  const groupName=WS.activeGroup(state).name,gateLabel=cfg.kind==='umap'?(run?.name||'降维运行'):(cfg.gate&&cfg.gate!=='root'?cfg.gate:'全部事件'),scopeLabel=[groupName,gateLabel].filter(Boolean).join(' · ');
  container.innerHTML='<div class="batch-scope-row"><span class="batch-scope"></span> <button type="button" class="batch-export-png" disabled>导出整组 PNG</button></div><div class="batch-grid"></div>';container.querySelector('.batch-scope').textContent=scopeLabel;const holder=container.querySelector('.batch-grid'),exportButton=container.querySelector('.batch-export-png');
  let batchDrag=null;
+ const actions=container.querySelector('.batch-scope-row'),summary=document.createElement('span'),filter=document.createElement('button'),retry=document.createElement('button');
+ summary.className='batch-summary';summary.setAttribute('role','status');filter.type=retry.type='button';
+ filter.textContent='只看异常';filter.setAttribute('aria-pressed','false');retry.textContent='重试失败项';retry.hidden=filter.hidden=true;
+ actions.append(summary,filter,retry);const jobs=[],entries=groupSamples();
+ const update=()=>{
+   const cards=[...holder.children],n=s=>cards.filter(c=>c.dataset.result===s).length,ok=n('ok'),failed=n('failed'),skip=n('skip');
+   summary.textContent='成功 '+ok+' / '+entries.length+' · 未计算 '+skip+' · 失败 '+failed;
+   const done=ok+failed+skip===entries.length;
+   retry.hidden=!done||!failed;filter.hidden=!done||!(failed+skip);exportButton.disabled=!done||!ok;
+   if(!failed&&!skip){holder.classList.remove('show-errors');filter.setAttribute('aria-pressed','false');filter.textContent='只看异常';}
+ };
+ filter.onclick=()=>{const show=filter.getAttribute('aria-pressed')!=='true';holder.classList.toggle('show-errors',show);filter.setAttribute('aria-pressed',String(show));filter.textContent=show?'查看全部':'只看异常';};
+ retry.onclick=async()=>{const failed=jobs.filter(job=>job.button.dataset.result==='failed');retry.disabled=true;
+   for(const j of failed){if(seq!==drawerSeq)break;await j.paint();}retry.disabled=false;};
  const settleOrder=(id,beforeId)=>{for(const tile of Array.from(holder.children))tile.classList.remove('drop-before','drop-after','is-dragging');const tile=[...holder.children].find(n=>n.dataset.entry===id);if(!tile)return;holder.insertBefore(tile,beforeId?[...holder.children].find(n=>n.dataset.entry===beforeId)||null:null);};
  const moveTile=(id,beforeId)=>{if(beforeId===id)return false;if(!moveEntryBefore(id,beforeId))return false;settleOrder(id,beforeId);return true;};
- for(const entry of groupSamples()){
+ for(const entry of entries){
   if(seq!==drawerSeq)return;const button=document.createElement('button');button.type='button';button.className='strategy-tile';button.innerHTML='<span class="tile-plot"><canvas aria-hidden="true"></canvas></span><span class="tile-caption"><strong></strong></span>';
   const sampleName=entry.name.replace(/\.fcs$/i,'');button.dataset.sampleName=sampleName;button.querySelector('strong').innerHTML=entryNameMarkup(sampleName);button.title=sampleName+' — '+scopeLabel;
   const caption=document.createElement('span');caption.className='batch-population-count';button.querySelector('.tile-caption').append(caption);holder.append(button);
@@ -1882,9 +2173,11 @@ async function renderBatch(seq,container){
   button.addEventListener('drop',event=>{if(!batchDrag||batchDrag===entry.id)return;event.preventDefault();const after=tileHalf(event),moved=batchDrag,beforeId=after?(button.nextElementSibling?.dataset.entry??null):entry.id;batchDrag=null;moveTile(moved,beforeId);});
   button.addEventListener('keydown',event=>{if(!event.altKey||!['ArrowLeft','ArrowRight'].includes(event.key))return;const tiles=[...holder.children],index=tiles.indexOf(button),beforeId=event.key==='ArrowLeft'?(tiles[index-1]?.dataset.entry??undefined):(tiles[index+2]?.dataset.entry??null);if(beforeId===undefined)return;event.preventDefault();if(moveTile(entry.id,beforeId))button.focus();});
   const c=button.querySelector('canvas'),w=Math.max(200,button.clientWidth-2),h=Math.max(190,Math.min(260,w-2));c.style.height=h+'px';
-  try{
+  const paint=async()=>{
+   button.disabled=false;button.dataset.result='loading';caption.textContent='';update();
+   try{
    let next={...cfg,entryId:entry.id,sourceId:entry.sourceId,groupId};
-   if(run){const members=globalThis.FacsGroupUmap.entriesOf(run);if(!members.some(m=>m.entryId===entry.id&&m.sourceId===entry.sourceId)){caption.textContent='本次未计算';button.disabled=true;continue;}
+   if(run){const members=globalThis.FacsGroupUmap.entriesOf(run);if(!members.some(m=>m.entryId===entry.id&&m.sourceId===entry.sourceId)){caption.textContent='本次未计算';button.disabled=true;button.dataset.result='skip';return;}
     next=globalThis.FacsUmapView.createConfig(run,{...cfg,entryId:entry.id,sourceId:entry.sourceId,groupId});
     const rendered=await umapController.render(c,next,{width:w,height:h,dpr:devicePixelRatio||1,compact:true,preview:true,title:'',subtitle:'',isCurrent:()=>seq===drawerSeq});if(seq!==drawerSeq)return;
     const rows=globalThis.FacsGroupUmap.isGroupRun(run)?rendered?.evaluation?.countsBySource?.[entry.sourceId]||[]:rendered?.evaluation?.counts||[];batchPopulationCaption(button,caption,next,rows,undefined,state.embeddingGates?.[run.id]);
@@ -1893,17 +2186,20 @@ async function renderBatch(seq,container){
     resizeCanvas(c,w,h);const opts=ordinaryPlotOptions(entry,entryPlan,cfg,data,{width:w,height:h,title:'',subtitle:'',compact:true,preview:true,highlight:null}),map=Plot.draw(c.getContext('2d'),w,h,opts);
     contextualGates(c.getContext('2d'),map,cfg,entry,entryPlan,data,{labels:true,labelFont:11});batchPopulationCaption(button,caption,next,data.counts,entryPlan);
    }
-   button.dataset.plotReady='true';
+   button.dataset.plotReady='true';button.dataset.result='ok';button.title=sampleName+' — '+scopeLabel;
    button.onclick=()=>{if(seq!==drawerSeq)return;loadPanel(next,boardController?.activePanel());};
-  }catch(error){caption.textContent='不可用';button.title=error.message;button.disabled=true;}
+  }catch(error){caption.textContent='不可用 · '+error.message;button.title=error.message;button.disabled=true;button.dataset.result='failed';}
+   finally{update();}
+  };jobs.push({button,paint});await paint();
   await yieldUI();
  }
  if(seq!==drawerSeq)return;
  exportButton.disabled=!holder.querySelector('[data-plot-ready="true"]');
  exportButton.onclick=async()=>{
   exportButton.disabled=true;
-  try{await exportBatchGrid(holder,scopeLabel);}catch(error){message(error.message,true);}
-  finally{if(seq===drawerSeq)exportButton.disabled=false;}
+  const filtered=holder.classList.contains('show-errors');holder.classList.remove('show-errors');
+  try{await exportBatchGrid(holder,scopeLabel+' · '+summary.textContent);}catch(error){message(error.message,true);}
+  finally{if(filtered)holder.classList.add('show-errors');if(seq===drawerSeq)exportButton.disabled=false;}
  };
 }
 // A quadrant group is visible in the tree only when it is actually used: the
@@ -2179,7 +2475,15 @@ async function exportTable(mode){
 }
 function gateSvg(){if(!mapping)return '';const elements=[];for(const s of hitShapes){const g=s.g,color=gateTheme().stroke;if(s.quadrant){const siblings=g.ui_group?visibleGates().filter(a=>a.ui_group?.id===g.ui_group.id):[g];for(const member of siblings){if(member.type==='quadrant'){const points=shapePoints(member);if(points.length)elements.push(`<polygon points="${points.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="${gateStrokeWidth(false)}"/>`);}const pos=quadrantLabel(member);if(pos){const sv=state.ui.gateLabelPos?.[member.id],mr=mapping.rect,lx=sv?mr.left+sv.x*mr.width+3:pos.x,ly=sv?mr.top+sv.y*mr.height+16:pos.y,anchor=sv?'start':(pos.align==='right'?'end':'start');elements.push(`<text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="16" font-weight="600" font-family="Segoe UI, sans-serif" fill="${color}">${html(percent(countRow(member.id)?.percent_parent))}</text>`);}}if(g.type!=='quadrant'){const paths=[...s.arms.map(a=>a.points),s.connector].filter(p=>p.length);elements.push(`<path d="${paths.map(points=>points.map((p,i)=>(i?'L':'M')+p.join(' ')).join('')).join('')}" fill="none" stroke="${color}" stroke-width="${gateStrokeWidth(false)}"/>`);}continue;}if(s.group){const p=s.anchor,r=mapping.rect;elements.push(`<path d="M${p[0]} ${r.top}V${r.bottom}${g.ui_group.type==='quadrant'?`M${r.left} ${p[1]}H${r.right}`:''}" fill="none" stroke="${color}" stroke-width="${gateStrokeWidth(false)}"/>`);}else elements.push(`<${s.points.length>2?'polygon':'polyline'} points="${s.points.map(p=>p.join(',')).join(' ')}" fill="${g.ui_exclusionFor?'url(#exclusion-hatch)':'none'}" stroke="${color}" ${g.ui_exclusionFor?'stroke-dasharray="6 4"':''} stroke-width="${gateStrokeWidth(displayGateId(g)===state.ui.selected)}"/>`);if(!s.group){const p=s.points[0],row=countRow(displayGateId(g)),sv=state.ui.gateLabelPos?.[displayGateId(g)],mr=mapping.rect,lx=sv?mr.left+sv.x*mr.width+3:p[0]+4,ly=sv?mr.top+sv.y*mr.height+16:Math.max(mr.top+13,p[1]-5);elements.push(`<text x="${lx}" y="${ly}" font-size="16" font-weight="600" font-family="Segoe UI, sans-serif" fill="${color}">${html(percent(row?.percent_parent))}</text>`);}}for(const s of hitShapes.filter(x=>x.group&&!x.quadrant)){const group=s.g.ui_group,r=mapping.rect,p=s.anchor;for(const q of visibleGates().filter(g=>g.ui_group?.id===group.id)){const ds=q.dimensions,reverse=dimensions(q)[0]!==state.ui.x,xpos=ds[reverse?1:0]?.min!=null,ypos=ds[reverse?0:1]?.min!=null,sv=state.ui.gateLabelPos?.[q.id],x=sv?r.left+sv.x*r.width+3:(xpos?r.right-8:r.left+8),y=sv?r.top+sv.y*r.height+16:(group.type==='quadrant'?(ypos?r.top+17:r.bottom-10):r.top+18);elements.push(`<text x="${x}" y="${y}" text-anchor="${sv?'start':(xpos?'end':'start')}" font-size="16" font-weight="600" font-family="Segoe UI, sans-serif" fill="${gateTheme().stroke}">${html(percent(countRow(q.id)?.percent_parent))}</text>`);}}const r=mapping.rect;return `<defs><pattern id="exclusion-hatch" patternUnits="userSpaceOnUse" width="10" height="10"><path d="M0 10L10 0" stroke="#b45d5050" stroke-width="1"/></pattern><clipPath id="gate-clip"><rect x="${r.left}" y="${r.top}" width="${r.width}" height="${r.height}"/></clipPath></defs><g clip-path="url(#gate-clip)">${elements.join('')}</g>`;}
 function exportFigureSize(){const cw=canvas.clientWidth,ch=canvas.clientHeight;if(cw>0&&ch>0)return [cw,ch];const m=/^([\d.]+)x([\d.]+)/.exec(drawnSize||'');if(m){const w=Number(m[1]),h=Number(m[2]);if(Number.isFinite(w)&&w>0&&Number.isFinite(h)&&h>0)return [w,h];}const lw=Number(lastOpts?.width),lh=Number(lastOpts?.height);if(Number.isFinite(lw)&&lw>0&&Number.isFinite(lh)&&lh>0)return [lw,lh];return [900,600];}
-async function exportFigure(kind){if(activeUmapView){if(umapMount?.exportFigure)return umapMount.exportFigure(kind);throw new Error('当前 UMAP 图片导出尚不可用，请在 UMAP 分析窗口导出');}if(!reply||!mapping)throw new Error('当前没有可导出的图，请先加载样本并等待图形绘制完成');const [w,h]=exportFigureSize();let svg=Plot.svg(w,h,lastOpts);svg=svg.replace('</svg>',gateSvg()+'</svg>');if(kind==='svg'){download(svg,'image/svg+xml',safeFilename()+'_plot.svg');return;}const image=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));try{await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('图像生成失败'));image.src=url;});const c=document.createElement('canvas');c.width=Math.round(w*3);c.height=Math.round(h*3);c.getContext('2d').drawImage(image,0,0,c.width,c.height);const b=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!b)throw new Error('无法编码 PNG');download(b,'image/png',safeFilename()+'_plot.png');}finally{URL.revokeObjectURL(url);}}
+async function exportFigure(kind){if(activeUmapView){if(umapMount?.exportFigure)return umapMount.exportFigure(kind);throw new Error('当前 UMAP 图片导出尚不可用，请在 UMAP 分析窗口导出');}if(reply&&(!mapping||!drawnSize))drawBase(true);
+ if(!reply||!mapping)throw new Error('当前没有可导出的图，请先加载样本并等待图形绘制完成');const [w,h]=lastOpts.overview?[900,600]:exportFigureSize();
+ const options=lastOpts.overview?plotOptions(reply,{width:w,height:h}):lastOpts;
+ let svg=Plot.svg(w,h,options);
+ if(lastOpts.overview){
+   const scratch=document.createElement('canvas');resizeCanvas(scratch,w,h,1);
+   const map=Plot.draw(scratch.getContext('2d'),w,h,options);
+   svg=withGateOverlay(svg,map,capturePlot(),sample(),analysisPlan(),reply,w,h,{labels:true,labelFont:15});
+ }else svg=svg.replace('</svg>',gateSvg()+'</svg>');if(kind==='svg'){download(svg,'image/svg+xml',safeFilename()+'_plot.svg');return;}const image=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));try{await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('图像生成失败'));image.src=url;});const c=document.createElement('canvas');c.width=Math.round(w*3);c.height=Math.round(h*3);c.getContext('2d').drawImage(image,0,0,c.width,c.height);const b=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!b)throw new Error('无法编码 PNG');download(b,'image/png',safeFilename()+'_plot.png');}finally{URL.revokeObjectURL(url);}}
 async function exportStrategy(){
   populationModel();embeddingProjection();
   const originalState=state,plan=clone(analysisPlan()),signature=JSON.stringify(plan),source=sample(),groupId=WS.activeGroup(state).id,activeId=activePopulationView()?.id,model=clone(state.ui.populationViews||{}),viewSignature=JSON.stringify(model),orientation=normalizeTreeOrientation(state.ui.treeOrientation);
@@ -2431,7 +2735,8 @@ function isolateGroupUi(fromGroup){
  // The 组图 editor is per-group and renders the active group's own layout; keep
  // it open (and keep each group's tuned view mode) when the sample switches
  // groups, instead of dropping back to 圈门树 and the template-only view.
- if(state.ui.drawer!=='layout')state.ui.drawer='strategy';
+ // Stay in the selected task. Group-specific panels are rebound below.
+ if(!['strategy','batch','table','stats','merged','layout'].includes(state.ui.drawer))state.ui.drawer='strategy';
  delete state.ui.activeViewId;
  state.ui.sampleSelection=[state.ui.sampleId].filter(Boolean);
  state.ui.sampleAnchor=state.ui.sampleId||null;
@@ -2610,7 +2915,7 @@ function groupPlanCompatibility(sourceId,targetId,kind){
  if(sourceId===targetId)return {ok:false,reason:'请拖到另一个分组上。'};
  const source=state.workspace.groups.find(g=>g.id===sourceId),target=state.workspace.groups.find(g=>g.id===targetId);
  if(!source||!target)return {ok:false,reason:'分组不存在。'};
- if(WS.usesEntryPlans(state,source)||WS.usesEntryPlans(state,target))return {ok:false,reason:'源或目标分组启用了逐样本方案，不能整组应用；请先启用“分群应用到所有样品”。'};
+ if(WS.usesEntryPlans(state,source)||WS.usesEntryPlans(state,target))return {ok:false,reason:'源或目标分组启用了逐样本方案，不能整组应用；请先核对圈门和补偿的共享范围。'};
  const targetEntries=groupPlanEntries(targetId),targetChannels=groupPlanChannels(targetId);
  if(kind==='gates'){
   const required=planGateChannels(source.plan);
@@ -2970,7 +3275,14 @@ $('plan-file').onchange=async e=>{
      if(!saved||!actual||(saved.sha256!==undefined&&(typeof saved.sha256!=='string'||saved.sha256.toLowerCase()!==(actual.source?.sha256||'').toLowerCase()))||!WS.matchesRepresentation(saved.representation,actual))throw new Error('方案的物理来源与当前目标不匹配：'+target.name);
     }
    }
-   if(entryMode)targets[0].plan=p;else group.plan=p;
+   if(entryMode){
+    const shared=WS.scopes(candidate,group);
+    if(shared.compensation||shared.gates){
+     const resolved=WS.effectivePlan(candidate,group,{plan:p});
+     if(!WS.samePlan({...defaults,...resolved},p))throw new Error('本方案会改动共享的'+(shared.gates?'圈门或变换':'补偿')+'。请先将该项设为逐样本独立，再导入单样本方案。');
+    }
+    targets[0].plan=p;
+   }else group.plan=p;
    group.view=WS.scopedView(scope?.view??legacyView??group.view,[p]);
    WS.bind(candidate,meta);
    for(const entry of targets)jobs.push([entry,p]);
@@ -3064,17 +3376,206 @@ $('discard-draft').onclick=()=>{
  $('restore-banner').hidden=true;draftSaved=null;
  message('已放弃旧草稿，保留本页当前修改');flushDraft();
 };
+// 1.40.0 — workspace shell. Never infer a sample from its display name.
+function syncEventCoverage(){
+ const b=$('event-coverage');if(!b)return;
+ const count=[...savedSourceIds(state)].filter(id=>!fileSourceIds.has(id)).length;
+ b.hidden=!count;
+ b.textContent=count?count+' 份新来源未存入原文件 · 另存 HTML':'';
+ b.title='草稿只含方案和视图。下载后请保留新的 HTML 文件。';
+}
+function setTaskAppearance(tab){
+ const wb=document.querySelector('.workbench'),pane=document.querySelector('.analysis-pane');
+ if(!wb||!pane)return;
+ const ready=!!state.workspace?.entries?.length&&!state.ui.noSample;
+ if(!ready)tab='strategy';
+ wb.dataset.task=tab;
+ pane.classList.toggle('is-data-view',!['strategy','layout'].includes(tab));
+ pane.classList.toggle('is-layout-view',tab==='layout');
+ const folded=tab==='strategy'&&!!state.ui.foldTree,fold=$('tree-fold');
+ if(fold){fold.hidden=tab!=='strategy'||!ready;fold.textContent=folded?'展开圈门树':'收起圈门树';fold.setAttribute('aria-expanded',String(!folded));}
+ $('drawer-content').hidden=folded;
+ if(tab!=='layout')delete wb.dataset.layoutRails;
+ if(tab!=='strategy'){$('view-options')?.setAttribute('hidden','');$('show-view-options')?.setAttribute('aria-expanded','false');}
+ for(const b of document.querySelectorAll('[data-tab]')){
+   b.disabled=!ready&&b.dataset.tab!=='strategy';
+   b.setAttribute('aria-selected',String(b.dataset.tab===tab));b.tabIndex=b.dataset.tab===tab?0:-1;
+ }
+ boardLayoutController?.schedule();
+}
+function setupLayoutRails(container){
+ const wb=document.querySelector('.workbench'),bar=container.querySelector('.layout-toolbar');
+ if(!wb||!bar)return;
+ const set=mode=>{
+   wb.dataset.layoutRails=mode;
+   const el=bar.querySelector('.layout-rail-choice');if(el)el.value=mode;
+ };
+ if(!bar.querySelector('.layout-rail-choice')){
+   const label=document.createElement('label'); label.className='layout-rail-label';
+   label.innerHTML='<span>侧栏</span><select aria-label="组图侧栏" class="layout-rail-choice"><option value="both">并列</option><option value="properties">仅属性</option><option value="population">仅群体</option></select>';
+   bar.append(label);
+   label.querySelector('select').onchange=e=>{
+     if(e.target.value==='population'&&state.ui.showPopulationRail===false)$('toggle-populations-rail').click();
+     set(e.target.value);state.ui.layoutRails=e.target.value;persist();
+   };
+ }
+ set(['properties','population'].includes(state.ui.layoutRails)?state.ui.layoutRails:'both');
+}
+function isReference(panel){
+ const cfg=panel?.config,ref=cfg&&state.ui.boardReferences?.[cfg.groupId];
+ return !!ref&&ref.panelId===panel.id&&ref.entryId===cfg.entryId;
+}
+function browseState(){
+ const board=state.ui.plotBoard;if(!board?.panels)return null;
+ const {count,cols}=globalThis.FacsPlotBoard.layoutSpec(board.layout);
+ const panels=board.panels.slice(0,count),ref=panels.find(isReference),active=panels.find(p=>p.id===board.activePanelId);
+ const source=active?.config?active:panels.find(p=>p.config);
+ const choices=source?sampleChoices(source.config).filter(c=>c.entryId!==ref?.config.entryId):[];
+ const slots=count-(ref?1:0),first=panels.find(p=>p!==ref&&p.config);
+ const start=Math.max(0,choices.findIndex(c=>c.entryId===first?.config.entryId));
+ return {count,cols,panels,active,ref,source,choices,slots,page:Math.floor(start/Math.max(1,slots)),pages:Math.ceil(choices.length/Math.max(1,slots))};
+}
+function syncBrowseControls(){
+ const host=$('comparison-board'),bar=$('board-browse'),button=$('overview-toggle');
+ if(!bar||!host||!button)return;
+ const multi=!!state.workspace.entries.length&&!state.ui.noSample&&state.ui.plotBoard?.layout!=='single';
+ bar.hidden=button.hidden=!multi;
+ const overview=multi&&!!state.ui.overview;
+ host.classList.toggle('overview-mode',overview);
+ button.setAttribute('aria-pressed',String(overview));button.title=overview?'关闭概览，恢复详细模式':'适应窗口。方向键选图，双击或 Enter 放大，Esc 返回';
+ if(!multi)return;
+ const d=browseState();if(!d)return;
+ const {active,ref,choices,cols,count,page,pages}=d;
+ host.style.setProperty('--board-cols',cols);host.style.setProperty('--board-rows',Math.ceil(count/cols));
+ const pin=$('board-pin');
+ pin.disabled=!ref&&!active?.config;pin.setAttribute('aria-pressed',String(!!ref));
+ pin.textContent=ref?'取消固定 P'+(d.panels.indexOf(ref)+1):'固定参考';
+ $('board-fill').disabled=!choices.length;
+ $('board-prev').disabled=!choices.length||page===0;$('board-next').disabled=page+1>=pages;
+ $('board-page').textContent=pages?(page+1)+' / '+pages:'无匹配';
+}
+function pageSamples(delta){
+ try{
+   const d=browseState();if(!d?.source||!d.choices.length)return;
+   const page=delta===0?0:Math.min(d.pages-1,Math.max(0,d.page+delta));
+   const slice=d.choices.slice(page*d.slots,(page+1)*d.slots);
+   const configs=slice.map(c=>changePanelSample(d.source.config,c.entryId));
+   for(const cfg of configs)boardContext(cfg);
+   const sourceUI=clone(d.source.ui||{});sourceUI.history=[];
+   // Clear source-local draft selections when paging. Never copy event data.
+   sourceUI.actionGate=null;
+   const result=boardController.fillPage(configs,d.ref?.id,sourceUI);
+   Promise.resolve(result).then(ok=>{
+     if(ok)message('已按列表顺序填入 '+configs.length+' 个样本'+(d.ref?'，保留参考图':'')+' · 可撤销');
+     syncBrowseControls();
+   }).catch(e=>message(e.message,true));
+ }catch(e){message('未替换图位 · '+e.message,true);}
+}
+function toggleReference(){
+ const d=browseState();if(!d)return;
+ const panel=d.ref||d.active;if(!panel?.config)return;
+ const before=snapshot(),refs=state.ui.boardReferences||={};
+ if(d.ref)delete refs[panel.config.groupId];
+ else refs[panel.config.groupId]={panelId:panel.id,entryId:panel.config.entryId};
+ pushUndo(before,d.ref?'取消固定参考':'固定参考样本');persist();syncBrowseControls();boardController.render();
+}
+function updateExports(){
+ const box=$('export-context'),panel=$('export-panel');if(!box||!panel)return;
+ const tab=state.ui.drawer,board=state.ui.plotBoard,active=boardController?.activePanel?.();
+ const entry=state.workspace.entries.find(e=>e.id===active?.config?.entryId);
+ const index=board?.panels?.findIndex(p=>p.id===active?.id)??-1;
+ box.replaceChildren();
+ const add=(label,fn,disabled=false)=>{
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=!!disabled;
+   b.onclick=()=>{panel.hidePopover?.();panel.classList.remove('fallback-open');Promise.resolve().then(fn).catch(e=>message(e.message,true));};box.append(b);
+ };
+ const local=(text,selector)=>{const b=document.querySelector(selector);add(text,()=>b.click(),!b||b.disabled);};
+ if(tab==='layout'){
+   const all=!!document.querySelector('.layout-mode-samples[aria-pressed="true"]');
+   const label=all?'全部样品':'当前模板';
+   for(const kind of ['svg','png'])add('预览并导出组图 · '+label+' · '+kind.toUpperCase(),()=>layoutController.previewExport(kind));
+   if(all)add('预览并导出当前模板',()=>layoutController.previewExport('svg','template'));
+ }else if(tab==='stats'){
+   local('统计图 SVG','#stats-svg');local('统计图 PNG','#stats-png');local('逐样本数据 CSV','#stats-values-csv');local('检验 CSV','#stats-tests-csv');local('统计图和结果整页 HTML','#stats-export-page');
+ }else if(tab==='merged'){
+   for(const kind of ['svg','png'])add('合并图 '+kind.toUpperCase(),()=>mergeController.exportFigure(kind));
+ }else if(tab==='batch')local('批量检查 · 整组 PNG','.batch-export-png');
+ else if(tab==='table')local('统计表 · 当前列 CSV','#table-csv');
+ if(box.children.length)box.append(document.createElement('hr'));
+ for(const kind of ['png','svg']){
+   const target=panel.querySelector('[data-export="'+kind+'"]');if(!target)continue;
+   target.textContent='主图'+(index>=0?' P'+(index+1):'')+' · '+(entry?.name||'未选择样本')+' · '+kind.toUpperCase();
+   target.disabled=!active?.config;
+ }
+}
+function setupReviewControls(){
+ const host=$('comparison-board'),toggle=$('show-view-options'),menu=$('view-options');if(!toggle||!host||!menu)return;
+ syncEventCoverage();syncBrowseControls();
+ $('event-coverage').onclick=()=>exportAction('html');
+ $('export-trigger').addEventListener('click',updateExports,true);
+ const expand=open=>{menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));};
+ toggle.onclick=()=>expand(menu.hidden);
+ document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!toggle.contains(e.target))expand(false);},true);
+ document.addEventListener('focusin',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!toggle.contains(e.target))expand(false);});
+ document.addEventListener('keydown',e=>{if(!menu.hidden&&e.key==='Escape'){e.preventDefault();e.stopPropagation();expand(false);toggle.focus();}},true);
+ $('tree-fold').onclick=()=>{state.ui.foldTree=!state.ui.foldTree;persist();renderDrawer();};
+ $('overview-toggle').onclick=()=>{
+   closeBoardFocus();state.ui.overview=!state.ui.overview;persist();syncBrowseControls();
+   boardLayoutController?.refresh();boardPaintVersion++;boardController.render();drawBase();
+ };
+ $('board-fill').onclick=()=>pageSamples(0);$('board-prev').onclick=()=>pageSamples(-1);$('board-next').onclick=()=>pageSamples(1);
+ $('board-pin').onclick=toggleReference;
+ const focusPanel=id=>{
+   const node=[...host.children].find(n=>n.dataset.panelId===id);
+   if(node){node.focus({preventScroll:true});node.scrollIntoView({block:'nearest',inline:'nearest'});}
+ };
+ host.addEventListener('keydown',e=>{
+   if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||boardFocus||!boardController?.isMulti()||!e.target.matches('.board-slot'))return;
+   if(e.key==='Enter'&&state.ui.overview&&e.target.dataset.panelActive==='true'&&boardController.activePanel()?.config){
+     e.preventDefault();e.stopImmediatePropagation();openBoardFocus(e.target);return;
+   }
+   const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+   if(!dir)return;
+   const box=e.target.getBoundingClientRect(), [dx,dy]=dir;
+   const dist=r=>dx>0?r.left-box.right:dx<0?box.left-r.right:dy>0?r.top-box.bottom:box.top-r.bottom;
+   const align=r=>Math.abs(dx?r.top+r.bottom-box.top-box.bottom:r.left+r.right-box.left-box.right);
+   const target=[...host.children].filter(n=>n!==e.target&&n.matches('.board-slot')&&n.offsetWidth)
+     .map(n=>({n,r:n.getBoundingClientRect()})).filter(({r})=>dist(r)>=-1)
+     .sort((a,b)=>(dist(a.r)+align(a.r))-(dist(b.r)+align(b.r)))[0]?.n;
+   if(!target)return;
+   e.preventDefault();const id=target.dataset.panelId;boardController.activatePanel(id);requestAnimationFrame(()=>focusPanel(id));
+ },true);
+ host.addEventListener('dblclick',e=>{
+   if(boardFocus||!boardController?.isMulti()||e.target.closest('button,select,input,summary,details'))return;
+   const tile=e.target.closest('.board-slot');if(!tile)return;
+   if(!state.ui.overview&&!e.target.closest('.board-slot-header'))return;
+   e.preventDefault();e.stopPropagation();
+   if(tile.dataset.panelId!==boardController.activePanel().id)boardController.activatePanel(tile.dataset.panelId);
+   requestAnimationFrame(()=>openBoardFocus(tile));
+ },true);
+ // In the overview one gesture selects a panel. Editing is reserved for detail/focus.
+ host.addEventListener('pointerdown',e=>{
+   if(!state.ui.overview||boardFocus||!boardController?.isMulti()||!e.target.closest('.board-panel-body')||e.target.closest('button'))return;
+   const tile=e.target.closest('.board-slot');if(tile){e.stopPropagation();tile.focus({preventScroll:true});}
+ },true);
+}
+
+
 function positionExportPanel(){const a=$('export-trigger').getBoundingClientRect(),p=$('export-panel'),r=p.getBoundingClientRect();p.style.cssText=`position:fixed;inset:auto;margin:0;top:${Math.max(8,Math.min(innerHeight-r.height-8,a.bottom+6))}px;left:${Math.max(8,Math.min(a.right-r.width,innerWidth-r.width-8))}px`;}
 if(!('popover' in HTMLElement.prototype)){$('export-trigger').onclick=()=>{const p=$('export-panel');p.classList.toggle('fallback-open');if(p.classList.contains('fallback-open'))positionExportPanel();};document.addEventListener('click',e=>{if(!$('export-panel').contains(e.target)&&!$('export-trigger').contains(e.target))$('export-panel').classList.remove('fallback-open');});}else $('export-panel').addEventListener('toggle',e=>{if(e.newState!=='open'||CSS.supports('position-area','block-end'))return;positionExportPanel();});
 if(!('focusGroup' in HTMLElement.prototype)){const bar=$('gate-tools'),items=Array.from(bar.querySelectorAll('button'));items.forEach((b,i)=>b.tabIndex=i?-1:0);bar.addEventListener('focusin',e=>{if(items.includes(e.target))items.forEach(b=>b.tabIndex=b===e.target?0:-1);});bar.addEventListener('keydown',e=>{let index=items.indexOf(document.activeElement);if(index<0)return;const rtl=getComputedStyle(bar).direction==='rtl';if(e.key==='Home')index=0;else if(e.key==='End')index=items.length-1;else if(e.key==='ArrowRight')index=(index+(rtl?-1:1)+items.length)%items.length;else if(e.key==='ArrowLeft')index=(index+(rtl?1:-1)+items.length)%items.length;else return;e.preventDefault();items[index].focus();});}
-for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('keydown',e=>{const tabs=Array.from(document.querySelectorAll('[data-tab]')),i=tabs.indexOf(b);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const next=tabs[(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];next.focus();setTab(next.dataset.tab);}});
+for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('keydown',e=>{
+ const tabs=Array.from(document.querySelectorAll('[data-tab]')),i=tabs.indexOf(b);
+ if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+ e.preventDefault();tabs[e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length].focus();
+});
 // Light dismiss only for real dropdown menus (panel "⋯") and the export
 // popover. Section accordions such as sample groups stay open when clicking
 // elsewhere; they are not menus.
 document.addEventListener('pointerdown',event=>{const layout=$('plot-layout');if(layout&&!layout.contains(event.target)){try{if(layout.matches(':open'))layout.blur();}catch{}}for(const menu of document.querySelectorAll('.board-panel-menu[open]'))if(!menu.contains(event.target))menu.open=false;const panel=$('export-panel');if(panel?.matches?.(':popover-open')&&!panel.contains(event.target)&&!$('export-trigger').contains(event.target))panel.hidePopover?.();},true);
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.keyCode===229)return;if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){if(!document.querySelector('dialog[open]')){e.preventDefault();commandController?.open();}return;}const tag=(e.target?.tagName||'').toUpperCase(),kind=(e.target?.type||'').toLowerCase(),textEntry=tag==='TEXTAREA'||e.target?.isContentEditable===true||(tag==='INPUT'&&!['checkbox','radio','range','color','file','button','submit','reset','image'].includes(kind));if(document.querySelector('dialog[open]')||textEntry)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();history(e.shiftKey?'redo':'undo');return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();exportAction('html');return;}if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Delete'){if(dispatchDelete(deleteTargetFor(e)))e.preventDefault();return;}if(activeUmapView&&(e.key==='['||e.key===']')){stepActiveSample(e.key==='['?-1:1);return;}if(state.ui.drawer==='merged'||activeUmapView){const deleteTarget=deleteTargetFor(e);if(e.key==='Delete'&&$('sample-list').contains(deleteTarget)){e.preventDefault();deleteSamples();}return;}const tools={v:'select',p:'polygon',f:'freehand',t:'tracking',n:'exclude',r:'rectangle',e:'ellipse',q:'quadrant',h:'range',b:'bisect'};if(tools[e.key.toLowerCase()]){if(!state.workspace.entries.length||state.ui.noSample)return;e.preventDefault();setTool(tools[e.key.toLowerCase()]);}else if(e.key==='Escape'){if(!drag&&!draft.length&&boardFocus&&!document.querySelector('.board-panel-menu[open]')&&closeBoardFocus()){e.preventDefault();return;}cancelPointerDrag();draft=[];hover=null;drawGates();refresh();}else if(e.key==='Enter'&&draft.length){e.preventDefault();finishPolygon();}else if(e.key==='Backspace'&&draft.length){e.preventDefault();draft.pop();drawGates();}else if(e.key==='Delete'){if(dispatchDelete(e.target))e.preventDefault();}else if(e.key==='['||e.key===']'){stepActiveSample(e.key==='['?-1:1);}});
 // One redraw per frame, and only when the container size or DPR differs from the last drawn one.
-let resizeFrame=0;const resizeObserver=new ResizeObserver(()=>{if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;const box=$('plot-container').getBoundingClientRect();if(box.width+'x'+box.height+'@'+(devicePixelRatio||1)!==drawnSize)drawBase();});});resizeObserver.observe($('plot-container'));
+let resizeFrame=0;const resizeObserver=new ResizeObserver(()=>{if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;const box=$('plot-container').getBoundingClientRect();if(!mapping||box.width+'x'+box.height+'@'+(devicePixelRatio||1)!==drawnSize)drawBase();});});resizeObserver.observe($('plot-container'));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.ui.theme==='system')setTheme('system');});
 function normalizeHighlight(ui=state.ui,plan=analysisPlan()){Object.assign(ui,globalThis.FacsHighlightMode.normalize(ui,plan));if(ui===state.ui){$('backgate').checked=!!ui.backgate;$('tracking-enabled').checked=!!ui.trackingEnabled;}return ui;}
 function highlightTarget(ui=state.ui,plan=analysisPlan()){return globalThis.FacsHighlightMode.target(ui,plan);}
@@ -3093,7 +3594,7 @@ function resetBlankWorkspace(){
  state.layouts=globalThis.FacsLayoutModel.normalizeLayouts(state.layouts,{groupIds:new Set(),entryIds:new Set()});
  state.embeddings=[];for(const key of ['embeddingGates','embeddingAttachments','subsetAnalyses'])delete state[key];
  const ui=state.ui;
- for(const key of ['noSample','sampleId','activeViewId','trackingGate','trackingEnabled','backgate','sampleSelection','sampleAnchor','layoutId','layoutViewMode','layoutByGroup','layoutViewByGroup'])delete ui[key];
+ for(const key of ['noSample','sampleId','activeViewId','trackingGate','trackingEnabled','backgate','sampleSelection','sampleAnchor','layoutId','layoutViewMode','layoutByGroup','layoutViewByGroup','boardReferences','overview','foldTree','layoutRails'])delete ui[key];
  Object.assign(ui,{parent:'root',selected:'root',statSelected:'root',denominator:'root',x:null,y:null,type:'density',ranges:{},views:{},gateViews:{},drawer:'strategy',plotBoard:globalThis.FacsPlotBoard.normalizeBoard({layout:'single'})});
  const search=$('sample-search');if(search)search.value='';
  for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab==='strategy';b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}
@@ -3105,6 +3606,7 @@ function restorePhysicalSamples(){const before=snapshot(),group=WS.activeGroup(s
 let emptyWorkspaceMarkup=null;
 const populationsPane=()=>document.querySelector('.populations-pane');
 function renderNoSampleSelection(){
+ setTaskAppearance('strategy');layoutController?.unmount();
  ++viewSeq;++drawerSeq;reply=null;mapping=null;statsReply=null;
  if(!emptyWorkspaceMarkup)emptyWorkspaceMarkup=$('empty-workspace').innerHTML;
  $('plots-workspace').hidden=true;$('empty-workspace').hidden=false;
@@ -3118,7 +3620,7 @@ function renderNoSampleSelection(){
 // A blank workbench has no embedded sources: guide the user to import FCS and
 // hide the restore action. Copies are ordinary files and save like any report.
 function installBlankWorkspaceHints(){if(meta.samples.length)return;const restore=$('restore-samples');if(restore){restore.hidden=true;restore.disabled=true;}const empty=$('empty-workspace');if(empty){const heading=empty.querySelector('h2'),hint=empty.querySelector('p');if(heading)heading.textContent='尚无分析样本';if(hint)hint.textContent='点击左侧“导入 FCS”，或把 FCS 文件/文件夹拖入页面。导入后可圈门、出图；保存时使用“保存 / 导出 → 另存为 HTML”生成独立文件。';}}
-function paintEmptyWorkspace(){setPlotControlsDisabled(true);$('plots-workspace').hidden=true;$('empty-workspace').hidden=false;$('plot-loading').hidden=true;$('plot-error').hidden=true;sampleRows();$('gate-tree').innerHTML='';$('drawer-content').innerHTML='<p class="empty-help">添加或恢复样本后，圈门树与统计会显示在这里。</p>';$('stat-count').textContent='—';$('stat-percent').textContent='—';$('intensity-stats').innerHTML='';$('view-count').textContent='0 个分析条目';$('sampling-note').textContent='原始文件和内嵌事件保持不变';for(const id of ['copy-sample','delete-samples','sample-actions','precise-new','up-population','not-gate','open-umap'])$(id).disabled=true;}
+function paintEmptyWorkspace(){setTaskAppearance("strategy");layoutController?.unmount();setPlotControlsDisabled(true);$('plots-workspace').hidden=true;$('empty-workspace').hidden=false;$('plot-loading').hidden=true;$('plot-error').hidden=true;sampleRows();$('gate-tree').innerHTML='';$('drawer-content').innerHTML='<p class="empty-help">添加或恢复样本后，圈门树与统计会显示在这里。</p>';$('stat-count').textContent='—';$('stat-percent').textContent='—';$('intensity-stats').innerHTML='';$('view-count').textContent='0 个分析条目';$('sampling-note').textContent='原始文件和内嵌事件保持不变';for(const id of ['copy-sample','delete-samples','sample-actions','precise-new','up-population','not-gate','open-umap'])$(id).disabled=true;}
 function renderEmptyWorkspace(){activeUmapView=null;umapController?.unmount();setUmapMode(false);reply=null;mapping=null;++drawerSeq;paintEmptyWorkspace();boardController?.render();compensationController?.refreshStatus();}
 function capturePlot(gateId){if(activeUmapView&&typeof gateId!=='string')return clone(activeUmapView);const explicit=typeof gateId==='string',g=explicit&&gateId!=='root'?gate(gateId):null;if(explicit&&gateId!=='root'&&!g)throw new Error('群体不存在');const v=g?definitionView(g):explicit&&gateId==='root'?(state.ui.views.root||currentView()):currentView();return {kind:activeBranch()?'subset':'fcs',...(activeBranch()?{branchId:activeBranch().id,runId:activeBranch().runId,sourceId:sample().sourceId}:{}),entryId:state.ui.sampleId,groupId:WS.activeGroup(state).id,gate:explicit?gateId:state.ui.parent,x:v.x,y:v.y,type:v.type,space:'transformed',ranges:clone(v.ranges||{}),colormap:v.colormap||state.ui.colormap,dotPalette:v.dotPalette||'blue',linePalette:v.linePalette||'auto',densityStyle:densityStyle(v.densityStyle),histMode:v.histMode||state.ui.histMode};}
 
@@ -3146,8 +3648,8 @@ async function renderBoardPlot(c,cfg,context){
  const live=boardContext(cfg);if(JSON.stringify(live.plan)!==signature||live.subset?.id!==subsetSignature)throw new Error('分析上下文已改变，等待刷新');
  if(context.panelId&&!result.plotProduct)panelReplyCache.set(context.panelId,{config:clone(cfg),signature,highlightTarget:highlight,data:result});
  const box=c.parentElement.getBoundingClientRect(),w=Math.max(1,box.width||400),h=Math.max(1,box.height||320);resizeCanvas(c,w,h);
- const m=Plot.draw(c.getContext('2d'),w,h,ordinaryPlotOptions(entry,plan,cfg,result,{width:w,height:h}));
- contextualGates(c.getContext('2d'),m,cfg,entry,plan,result,{labels:true,labelFont:Math.max(10,Math.min(15,Math.round(w/48))),selectionFill:true});paintPopulationBadge(c.parentElement,cfg,result.counts,plan);
+ const m=Plot.draw(c.getContext('2d'),w,h,ordinaryPlotOptions(entry,plan,cfg,result,{width:w,height:h,overview:overviewBoard()}));
+ contextualGates(c.getContext('2d'),m,cfg,entry,plan,result,{labels:!overviewBoard(),labelFont:Math.max(10,Math.min(15,Math.round(w/48))),selectionFill:true});paintPopulationBadge(c.parentElement,cfg,result.counts,plan);
 }
 function loadOrdinaryPanel(cfg,panel,options={}){
  const context=boardContext(cfg);cancelPointerDrag();leaveUmapMode();++viewSeq;++drawerSeq;++statsSeq;setPlotControlsDisabled(false);loadingPanel=true;
@@ -3203,7 +3705,7 @@ function applySampleToPanel(panelId,entryId){
   const cfg=sameGroup?{...clone(activeCfg),entryId:entry.id,sourceId:entry.sourceId}:panelSampleConfig(entry);
   boardController.dropPanel(panelId,cfg);
 }
-function changePanelSample(cfg,id){const next=sampleChoices(cfg).find(s=>s.entryId===id);if(!next)throw new Error('样本不在当前筛选范围内');if(cfg.kind==='umap'){const run=(state.embeddings||[]).find(r=>r.id===cfg.runId);return globalThis.FacsUmapView.createConfig(run,{...clone(cfg),entryId:id,sourceId:next.sourceId,groupId:next.groupId});}if(next.groupId!==cfg.groupId)throw new Error('不同分组的样本不能放进同一组图位，请先切换分组');return {...clone(cfg),entryId:id,...(cfg.kind==='subset'?{sourceId:next.sourceId}:{})};}
+function changePanelSample(cfg,id){const next=sampleChoices(cfg).find(s=>s.entryId===id);if(!next)throw new Error('样本不在当前筛选范围内');if(cfg.kind==='umap'){const run=(state.embeddings||[]).find(r=>r.id===cfg.runId);return globalThis.FacsUmapView.createConfig(run,{...clone(cfg),entryId:id,sourceId:next.sourceId,groupId:next.groupId});}if(next.groupId!==cfg.groupId)throw new Error('不同分组的样本不能放进同一组图位，请先切换分组');return {...clone(cfg),entryId:id,...(cfg.kind==='subset'||cfg.sourceId!==undefined?{sourceId:next.sourceId}:{})};}
 function cyclePanelSample(cfg,direction){const choices=sampleChoices(cfg).filter(s=>s.groupId===cfg.groupId);if(!choices.length){message('当前筛选下没有同组样本');return cfg;}const i=choices.findIndex(s=>s.entryId===cfg.entryId),index=(i+direction+choices.length)%choices.length;return changePanelSample(cfg,choices[index].entryId);}
 
 function stepActiveSample(direction){if(boardController?.activePanel()?.config)return boardController.stepSample(boardController.activePanel().id,direction);}
@@ -3259,7 +3761,7 @@ function mergeInitialContext(){
 }
 function mergeInputContext(model,entry){
  if(model.branchId){const branch=state.subsetAnalyses?.items?.find(b=>b.id===model.branchId&&b.runId===model.runId&&b.groupId===model.groupId);if(!branch)throw new Error('所选 UMAP 通道分支已失效');return {plan:clone(branch.plan),parent:model.populationId,...subsetPayload(branch,entry)};}
- const group=state.workspace.groups.find(g=>g.id===model.groupId);if(!group)throw new Error('所选分组已不存在');return {plan:clone(group.plan),parent:model.populationId};
+ const group=state.workspace.groups.find(g=>g.id===model.groupId);if(!group)throw new Error('所选分组已不存在');return {plan:clone(planForEntry(entry)),parent:model.populationId};
 }
 let umapNumericContext=null;
 function openUmapNumeric(info){umapNumericContext=info;$('umap-numeric-name').value=info.label||'';$('umap-numeric-geometry').value=JSON.stringify(info.geometry,null,2);$('umap-numeric-error').textContent='';$('umap-numeric-dialog').showModal();}
@@ -3339,8 +3841,11 @@ async function layoutFigureSvg(entry,item,{width,height}){
   if(childBox)layoutGateBoxes.set(key,childBox);else layoutGateBoxes.delete(key);
  }
  if(item.showGate===false)return body;
+ return withGateOverlay(body,map,cfg,entry,plan,data,width,height,layoutGateLabelOptions(item));
+}
+function withGateOverlay(body,map,cfg,entry,plan,data,width,height,labelOptions){
  const overlay=document.createElement('canvas');const density=2;resizeCanvas(overlay,width,height,density);
- contextualGates(overlay.getContext('2d'),map,cfg,entry,plan,data,layoutGateLabelOptions(item));
+ contextualGates(overlay.getContext('2d'),map,cfg,entry,plan,data,labelOptions);
  const url=overlay.toDataURL('image/png');
  return body.replace('</svg>',`<image x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" href="${url}"/></svg>`);
 }
@@ -3454,15 +3959,20 @@ function setupFeatureControllers(){
  setupToolbarDock();
  if(typeof ResizeObserver==='function'){const bar=document.querySelector('.plot-toolbar');if(bar)new ResizeObserver(entries=>{const height=entries[0]?.contentRect?.height;if(height>0)document.documentElement.style?.setProperty('--plot-toolbar-height',Math.ceil(height+24)+'px');}).observe(bar);}
  setupDialogs();setupPanelPointer();umapController=globalThis.FacsUmapView.create({document,getRuns:()=>state.embeddings||[],getState:()=>state,getGateModel:id=>state.embeddingGates?.[id],saveGateModel:(id,model,context)=>{const before=snapshot();state.embeddingGates||={};state.embeddingGates[id]=model;pushUndo(before);persist();boardController?.render();renderDrawer();},getSources:()=>meta.samples,getGroups:()=>state.workspace.groups,getDark:dark,getGatePalette:()=>state.ui.gatePalette||'auto',notify:message,download});mergeController=globalThis.FacsMergeAnalysis.create({document,getState:()=>state,getEntries:()=>groupSamples(),getGroups:()=>[WS.activeGroup(state)],getInitialContext:mergeInitialContext,getInputContext:mergeInputContext,getDark:dark,getGatePalette:()=>state.ui.gatePalette||'auto',request:call,notify:message,download,commit:(before,text)=>{pushUndo(before);persist();message(text);}}); layoutController=globalThis.FacsLayoutEditor.create({document,getState:()=>state,getEntries:()=>groupSamples(),activeGroupId:layoutGroupId,getRail:()=>document.querySelector('.populations-pane'),renderFigure:layoutRenderFigure,figureSvg:layoutFigureSvg,statValue:layoutStatValue,snapshot,commit:(before,text)=>{pushUndo(before);persist();message(text);},setLayouts:next=>{state.layouts=next;},persist, onFigureDrop:id=>{if(!id)return;const tree=$('gate-tree'),scroll=tree?.scrollTop||0;state.ui.selected=id;state.ui.statSelected=id;state.ui.statViewId=null;treeRows();if(tree)tree.scrollTop=scroll;}, getTemplates:()=>state.layoutTemplates||{version:1,items:[]},setTemplates:next=>{state.layoutTemplates=next;},notify:message,download,getDark:dark,gateLabel:id=>name(id),gateColor:id=>gate(id)?.color,parentGate:id=>id==='root'?null:(gate(id)?.parent||'root'),gateChoices:()=>analysisPlan().gates.map(g=>[g.id,name(g.id)]),channelChoices:()=>sample().channels.map(c=>[c.pnn,c.pnn]),gateArea:(item,childGate,entry)=>layoutGateBoxes.get((entry?.id||'')+':'+item.id+(childGate?':'+childGate:''))||null,plotArea:(item,entry)=>layoutGateBoxes.get((entry?.id||'')+':'+item.id)?.plotRect||null,axisArea:(item,entry)=>layoutAxisBoxes.get((entry?.id||'')+':'+item.id)||null});
- boardController=globalThis.FacsPlotBoard.create({host:$('comparison-board'),mainPanel:$('main-plot-panel'),capturePanelUI,onActivate:(cfg,panel)=>loadPanel(cfg,panel),requestView:payload=>call('view',payload),onSampleStep:cyclePanelSample,getSampleChoices:sampleChoices,onSampleSelect:changePanelSample,getParentConfig:parentPanelConfig,layoutSelect:$('plot-layout'),addButton:$('add-current-plot'),getBoard:()=>state.ui.plotBoard,getPaintVersion:()=>boardPaintVersion,setBoard:(next,context={})=>{if(context.silent){state.ui.plotBoard=next;return;}const before=pendingBoardUndo||clone(state);pendingBoardUndo=null;if(!emptyPanelActive())WS.saveActive(before);state.ui.plotBoard=next;applyBoardLayout();if(!['activate-panel','sample-change','sync-sample-change'].includes(context.reason))pushUndo(before);if(!emptyPanelActive())WS.saveActive(state);queueDraft();if(['clear-panel','clear-panels','swap-panels','drop-panel','sample-change','sync-sample-change'].includes(context.reason))setTimeout(()=>{if(prunePopulationDisplays()){persist();treeRows();if((state.ui.drawer||'strategy')==='strategy')renderFullGateTree(++drawerSeq);}},0);},captureCurrent:()=>capturePlot(),getCopySource:copySource,captureGate:config=>clone(config),getSyncSampleSwitch:()=>!!state.ui.syncSampleSwitch,getRuns:()=>state.embeddings||[],describePlot:cfg=>cfg.kind==='umap'?(allSamples().find(e=>e.id===cfg.entryId)?.name||'来源样本')+' / UMAP':(allSamples().find(s=>s.id===cfg.entryId)?.name||'来源已删除').replace(/\.fcs$/i,'')+' / '+name(cfg.gate),activeAccent:()=>gateTheme().stroke,describePlotParts:cfg=>{const entry=allSamples().find(e=>e.id===cfg.entryId),sample=cfg.kind==='umap'?(entry?.name||'来源样本'):(entry?.name||'来源已删除').replace(/\.fcs$/i,'');return {sample,sampleHtml:entry?entryNameMarkup(sample):html(sample)};},renderPlot:renderBoardPlot,activatePlot:activateBoardPlot,isValid:boardValid,notify:message,sourceRoot:document});
- compensationController=globalThis.FacsCompensation.create({getState:()=>state,getSample:()=>state.ui.sampleId?sample():null,getEntries:()=>groupSamples(),getGroups:()=>[WS.activeGroup(state)],getSampleById:id=>meta.samples.find(s=>s.id===id),request:call,getGroupId:()=>WS.activeGroup(state).id,validate:(id,plan)=>call('validate',{sampleId:id,plan}),commitPlan:(candidate,context)=>{if(state!==context.stateIdentity||state.plan!==context.planIdentity||WS.activeGroup(state).id!==context.groupId||JSON.stringify(state.plan)!==context.planSignature)return false;const before=snapshot();state.plan=candidate;WS.saveActive(state);reply=null;mapping=null;commit(before,'当前组补偿已应用；请重新检查门和对照');return true;},notify:message,document});
+ boardController=globalThis.FacsPlotBoard.create({host:$('comparison-board'),mainPanel:$('main-plot-panel'),capturePanelUI,onActivate:(cfg,panel)=>loadPanel(cfg,panel),requestView:payload=>call('view',payload),onSampleStep:cyclePanelSample,getSampleChoices:sampleChoices,isFiltering:()=>!!$('sample-search').value,onSampleSelect:changePanelSample,getParentConfig:parentPanelConfig,layoutSelect:$('plot-layout'),addButton:$('add-current-plot'),getBoard:()=>state.ui.plotBoard,isPinned:isReference,compactTitles:overviewBoard,getPaintVersion:()=>boardPaintVersion,setBoard:(next,context={})=>{if(context.silent){state.ui.plotBoard=next;return;}const before=pendingBoardUndo||clone(state);pendingBoardUndo=null;if(!emptyPanelActive())WS.saveActive(before);state.ui.plotBoard=next;applyBoardLayout();if(!['activate-panel','sample-change','sync-sample-change'].includes(context.reason))pushUndo(before);if(!emptyPanelActive())WS.saveActive(state);queueDraft();if(['clear-panel','clear-panels','swap-panels','drop-panel','sample-change','sync-sample-change'].includes(context.reason))setTimeout(()=>{if(prunePopulationDisplays()){persist();treeRows();if((state.ui.drawer||'strategy')==='strategy')renderFullGateTree(++drawerSeq);}},0);},captureCurrent:()=>capturePlot(),getCopySource:copySource,captureGate:config=>clone(config),getSyncSampleSwitch:()=>!!state.ui.syncSampleSwitch,getRuns:()=>state.embeddings||[],describePlot:cfg=>cfg.kind==='umap'?(allSamples().find(e=>e.id===cfg.entryId)?.name||'来源样本')+' / UMAP':(allSamples().find(s=>s.id===cfg.entryId)?.name||'来源已删除').replace(/\.fcs$/i,'')+' / '+name(cfg.gate),activeAccent:()=>gateTheme().stroke,describePlotParts:cfg=>{const entry=allSamples().find(e=>e.id===cfg.entryId),sample=cfg.kind==='umap'?(entry?.name||'来源样本'):(entry?.name||'来源已删除').replace(/\.fcs$/i,'');return {sample,sampleHtml:entry?entryNameMarkup(overviewBoard()?overviewName(sample):sample):html(sample)};},renderPlot:renderBoardPlot,activatePlot:activateBoardPlot,isValid:boardValid,notify:message,sourceRoot:document});
+ compensationController=globalThis.FacsCompensation.create({getState:()=>state,getSample:()=>state.ui.sampleId?sample():null,getEntries:()=>groupSamples(),getGroups:()=>[WS.activeGroup(state)],getSampleById:id=>meta.samples.find(s=>s.id===id),request:call,getGroupId:()=>WS.activeGroup(state).id,validate:validateScopeSource,getEntryPlan:planForEntry,getScopes:()=>WS.scopes(state),commitPlan:(candidate,context)=>{if(state!==context.stateIdentity||state.plan!==context.planIdentity||WS.activeGroup(state).id!==context.groupId||JSON.stringify(state.plan)!==context.planSignature)return false;if(state.ui.sampleId!==context.sampleId||WS.scopes(state).compensation!==context.shared)return false;const before=snapshot();state.plan=candidate;WS.saveActive(state);reply=null;mapping=null;statsReply=null;panelReplyCache.clear();statsCache.clear();commit(before,(context.shared?'当前组':'当前样本')+'补偿已应用，请重新检查门和对照');return true;},notify:message,document});
  advancedController=globalThis.FacsAdvanced.create({getState:()=>state,getSample:()=>sample(),getEntries:()=>groupSamples(),getSources:()=>meta.samples,getLaunchView:()=>currentView(),jobHost:$('analysis-job-host'),getGroupId:()=>WS.activeGroup(state).id,request:call,createWorker:()=>{const url=URL.createObjectURL(new Blob([$('facs-umap-vendor').textContent,'\n',$('facs-display-labels').textContent,'\n',$('facs-group-umap').textContent,'\n',$('facs-umap-worker').textContent],{type:'text/javascript'}));const w=new Worker(url);URL.revokeObjectURL(url);return w;},getGroups:()=>[WS.activeGroup(state)],onRunsChanged:()=>{if(reply||activeUmapView){if(reply)treeRows();renderDrawer();}},getRuns:()=>state.embeddings||[],saveRun:run=>{const before=snapshot();state.embeddings||=[];state.embeddings.push(run);if(globalThis.FacsEmbeddingGates){const mounted=globalThis.FacsEmbeddingGates.mount(state.embeddingAttachments,run,{parentGate:run.provenance?.gate||'root',parentDisplayId:run.provenance?.parentDisplayId||null});state.embeddingAttachments=mounted.model;}pushUndo(before);persist();},notify:message,download});
  $('comp-status').onclick=()=>{if(state.ui.sampleId)compensationController.open();};$('open-umap').onclick=()=>{if(state.ui.sampleId){if(activeBranch()){leaveSubsetMode();syncPanel(true);refresh();}advancedController.openUmap();}};$('delete-samples').onclick=()=>deleteSamples();$('restore-samples').onclick=restorePhysicalSamples;$('tracking-enabled').onchange=()=>{try{setHighlightMode({mode:'tracking',enabled:$('tracking-enabled').checked});}catch(error){syncTrackingControls();message(error.message,true);}};$('tracking-select').onchange=()=>{try{setHighlightMode({mode:'tracking',enabled:!!$('tracking-select').value,trackingGate:$('tracking-select').value||undefined});}catch(error){syncTrackingControls();message(error.message,true);}};
 
  $('umap-color-by').onchange=()=>{const mode=$('umap-color-by').value;$('umap-color-marker-field').hidden=mode!=='marker';umapMount?.setColor?.(mode,$('umap-color-marker').value);};$('umap-color-marker').onchange=()=>umapMount?.setColor?.($('umap-color-by').value,$('umap-color-marker').value);
  for(const [id,key]of [['auto-fill-subplots','autoFillSubplots'],['sync-sample-switch','syncSampleSwitch'],['show-population-badge','showPopulationBadge']])$(id).onchange=()=>{const before=snapshot();state.ui[key]=$(id).checked;pushUndo(before);persist();multiViewOptions();applyPopulationBadgeVisibility();if(key==='syncSampleSwitch')boardController?.render();};
  $('apply-gates-all').onchange=()=>setGatesApplyToAll($('apply-gates-all').checked);
- boardLayoutController=globalThis.FacsBoardLayout.create({board:$('comparison-board'),anchor:$('plots-workspace'),footer:document.querySelector('.plot-footnote'),getLayout:()=>state.ui.plotBoard?.layout||'single',observe:[document.querySelector('.app-header'),$('restore-banner'),document.querySelector('.view-heading'),document.querySelector('.scope-bar'),document.querySelector('.plot-toolbar')].filter(Boolean)});
+ for(const kind of ['gates','compensation']){
+  const select=$('scope-'+kind);
+  if(select)select.onchange=()=>changeEditScope(kind,select.value==='group');
+ }
+ if($('sync-compensation'))$('sync-compensation').onclick=()=>changeEditScope('compensation',true,true);
+ boardLayoutController=globalThis.FacsBoardLayout.create({board:$('comparison-board'),anchor:$('plots-workspace'),footer:document.querySelector('.plot-footnote'),getLayout:()=>state.ui.overview?'quad':state.ui.plotBoard?.layout||'single',observe:[$('board-browse'),document.querySelector('.drawer-tabs'),document.querySelector('.app-header'),$('restore-banner'),document.querySelector('.view-heading'),document.querySelector('.scope-bar'),document.querySelector('.plot-toolbar')].filter(Boolean)});
  applyBoardLayout();boardController.render();
 }
 function openBoardFocus(trigger){
@@ -3497,7 +4007,7 @@ if(exitBoardFocus){
   if(event.key==='Escape'&&closeBoardFocus()){event.preventDefault();event.stopPropagation();}
  });
 }
-function applyBoardLayout(){const board=globalThis.FacsPlotBoard.normalizeBoard(state.ui.plotBoard);if(boardFocus&&(board.layout!==boardFocus.layout||board.activePanelId!==boardFocus.id||!board.panels.find(p=>p.id===boardFocus.id)?.config))closeBoardFocus();$('plots-workspace').dataset.layout=board.layout;$('plot-layout').value=board.layout;multiViewOptions();boardLayoutController?.schedule();for(const b of document.querySelectorAll('[data-layout-choice]'))b.setAttribute('aria-pressed',String(b.dataset.layoutChoice===board.layout));}
+function applyBoardLayout(){const board=globalThis.FacsPlotBoard.normalizeBoard(state.ui.plotBoard);if(boardFocus&&(board.layout!==boardFocus.layout||board.activePanelId!==boardFocus.id||!board.panels.find(p=>p.id===boardFocus.id)?.config))closeBoardFocus();$('plots-workspace').dataset.layout=board.layout;$('plot-layout').value=board.layout;multiViewOptions();syncBrowseControls();boardLayoutController?.schedule();for(const b of document.querySelectorAll('[data-layout-choice]'))b.setAttribute('aria-pressed',String(b.dataset.layoutChoice===board.layout));}
 
 // The header shows which build produced this file. A saved report keeps its
 // own recorded version instead of whatever build the reader is running.
@@ -3550,10 +4060,11 @@ function workbenchCommands(){
   {id:'collapse-groups',label:'收起全部分组',description:'收起分组列表，保留当前分析',disabled:!ready||!hasSamples||!!$('sample-search').value,run:()=>setAllGroupsCollapsed(true)},
   ...[['strategy','圈门树'],['batch','批量检查'],['table','统计表'],['stats','统计绘图'],['merged','合并绘图'],['layout','组图']].map(([tab,label])=>({id:'view-'+tab,label:'切换到'+label,description:'打开'+label+'工作区',keywords:'视图 view',disabled:!ready||!hasSamples,run:()=>setTab(tab)})),
   ...[['samples','样本栏'],['populations','群体栏']].map(([rail,label])=>action('toggle-'+rail,'切换'+label,'展开或收起'+label,'toggle-'+rail+'-rail')),
-  ...[['png','当前图 PNG'],['svg','当前图 SVG']].map(([kind,label])=>({id:'export-'+kind,label:'导出'+label,description:'导出最近绘制的当前图',disabled:!ready||!hasPlot,run:()=>exportAction(kind)}))
+  ...[['png','主图 PNG'],['svg','主图 SVG']].map(([kind,label])=>({id:'export-'+kind,label:'导出'+label,description:'导出最近绘制的当前图',disabled:!ready||!hasPlot,run:()=>exportAction(kind)}))
  ];
 }
 function setupWorkbenchUi(){
+ setupReviewControls();
  if(!globalThis.FacsWorkbenchUI)return;
  commandController=globalThis.FacsWorkbenchUI.mount({document,getCommands:workbenchCommands,onError:error=>message('操作失败：'+error.message,true)});
  if($('command-trigger'))$('command-trigger').onclick=()=>commandController.open();
