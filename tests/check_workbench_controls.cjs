@@ -61,6 +61,11 @@ const assets = path.resolve(process.argv[2] || path.join(__dirname, '..', 'asset
   assert.equal(exportedUI.gatePalette, 'rose');
   assert.equal(h.element('draft-status').dataset.state, 'download');
   assert.match(h.element('save-status').textContent, /请确认下载已保留/);
+  h.element('save-name').value = 'Run/01.html';
+  await h.app.exportAction('html');
+  assert.equal(h.downloads.at(-1).filename, 'Run_01.html');
+  assert.equal(JSON.parse(scriptBody(h.downloads.at(-1).value, 'facs-meta')).title,
+    JSON.parse(scriptBody(saved.value, 'facs-meta')).title);
   h.app.history('undo');
   assert.equal(h.doc.body.dataset.uiDensity, 'comfortable');
 

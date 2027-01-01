@@ -601,10 +601,11 @@ function offerDraft(value,conflict=false){
 }
 function setSaveStatus(kind,text,at=null){
  const stamp=at?new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(at)):'';
- const labels={file:'文件版本',pending:'有待保存的修改',saved:'草稿已记录',error:'草稿未保存',download:'已生成 HTML 下载'};
- syncEventCoverage();const full=text+(stamp?' · '+stamp:'');
+ const labels={file:'文件版本',pending:'草稿待存',saved:'草稿已记录',error:'草稿未保存',download:'已发起下载'};
+ const full=text+(stamp?' · '+stamp:'');
  $('save-status').textContent=full;
  const badge=$('draft-status');if(badge){badge.textContent=labels[kind]||labels.file;badge.dataset.state=kind;badge.title=full;}
+ syncEventCoverage();
 }
 function saveDraft(){
 
@@ -2461,7 +2462,14 @@ function buildPlan(){
  if(local)p.html_note='仅导出普通 FCS 方案；UMAP 与其通道分支仅保存在完整 HTML 中。';
  return p;
 }
-function download(value,type,filename){const blob=value instanceof Blob?value:new Blob([value],{type});const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);message('已生成下载：'+filename);}
+let feedbackTimer;
+function ioFeedback(text,failed=false){
+ const box=$('io-feedback');if(!box)return;
+ clearTimeout(feedbackTimer);
+ box.textContent=text;box.hidden=false;box.classList.toggle('io-error',failed);
+ feedbackTimer=setTimeout(()=>{box.hidden=true;},failed?6500:4200);
+}
+function download(value,type,filename){const blob=value instanceof Blob?value:new Blob([value],{type});const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);message('已生成下载：'+filename);ioFeedback('已发起下载 · '+filename+' · '+sourceBytes(blob.size));}
 function safeFilename(){return (meta.title||'FACS').replace(/[\\/:*?"<>|]/g,'_').slice(0,90);}
 function csvValue(v,separator){let s=v==null?'':String(v);if(typeof v==='string'&&/^(?:[\t\r\n]|[\s\u0000-\u001f]*[=+@-])/.test(s))s="'"+s;return s.includes(separator)||/["\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
 let tableExportPending=false;
@@ -2617,6 +2625,17 @@ function savedHtml(saved,samples,archive){
  }
  return output;
 }
+function defaultSaveName(){
+ const date=new Date();
+ const day=[date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+ return (meta.title==='FlowLens · 流镜'?'FlowLens':safeFilename())+'_'+day;
+}
+function workbenchFilename(archive){
+ const value=($('save-name')?.value||'').trim().replace(/\.html?$/i,'')
+   .replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/[. ]+$/,'');
+ const name=value||defaultSaveName();
+ return name+(archive?'_archive':'')+'.html';
+}
 function saveWorkbench(archive=false){
  const saved=snapshot(),ids=savedSourceIds(saved),samples=archive?meta.samples.slice():meta.samples.filter(src=>ids.has(src.id));
  const omitted=meta.samples.length-samples.length,batch=importController?.getProgress?.(),notes=[];
@@ -2624,16 +2643,22 @@ function saveWorkbench(archive=false){
  if(batch&&batch.imported<batch.total)notes.push(`该批已导入 ${batch.imported}/${batch.total} 个文件。未完成或失败的文件不会写入 HTML，重新打开后不能接续这次导入。`);
  if((notes.length||archive)&&typeof window.confirm==='function'&&!window.confirm((notes.length?notes.join('\n\n'):'将完整报告和所有事件来源打包，包括样本栏已移除、但仍留在报告来源库中的文件。')+'\n\n继续保存？')){message('已取消保存');return;}
  const output=savedHtml(saved,samples,archive);
- download(output,'text/html;charset=utf-8',safeFilename()+(archive?'_archive.html':'_edited.html'));
+ // Let the pending draft finish first so it cannot immediately replace the download status.
+ flushDraft();
+ download(output,'text/html;charset=utf-8',workbenchFilename(archive));
  setSaveStatus('download',`已生成 HTML 下载 · ${samples.length} 份事件来源`+(omitted?` · 已省略 ${omitted} 份未引用来源`:'')+'；请确认下载已保留',Date.now());
 }
+function closeExports(){
+ const panel=$('export-panel');
+ if(panel.hidePopover)panel.hidePopover();else panel.classList.remove('fallback-open');
+}
 async function exportAction(kind){try{
- if($('export-panel').hidePopover)$('export-panel').hidePopover();else $('export-panel').classList.remove('fallback-open');
+ closeExports();
  if(kind==='plan')download(JSON.stringify(buildPlan(),null,2),'application/json',safeFilename()+'_plan.json');
  else if(kind==='workspace')download(JSON.stringify(WS.bundle(snapshot(),meta,{version:2}),null,2),'application/json',safeFilename()+'_workspace.json');
  else if(kind==='html'||kind==='html-archive')saveWorkbench(kind==='html-archive');
  else if(kind==='csv'||kind==='csv-full')await exportTable(kind);else if(kind==='strategy')await exportStrategy();else await exportFigure(kind);
-}catch(e){message('导出失败：'+e.message,true);}}
+}catch(e){const reason='导出失败：'+e.message;message(reason,true);ioFeedback(reason,true);}}
 function sourceText(value,fallback='—'){if(value===null||value===undefined)return fallback;const text=String(value).trim();return text||fallback;}
 function sourceNumber(value,fallback='—'){if(value===null||value===undefined||value==='')return fallback;const n=Number(value);return Number.isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:4}):sourceText(value);}
 function sourceBytes(value){const n=Number(value);if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(2)+' MB';}
@@ -3245,7 +3270,8 @@ if($('select-filtered-samples'))$('select-filtered-samples').onclick=selectVisib
 if($('expand-all-groups'))$('expand-all-groups').onclick=()=>setAllGroupsCollapsed(false);
 if($('collapse-all-groups'))$('collapse-all-groups').onclick=()=>setAllGroupsCollapsed(true);
 if($('ui-density'))$('ui-density').onchange=()=>{const before=snapshot();state.ui.uiDensity=$('ui-density').value;applyUiDensity();pushUndo(before,'界面密度');persist();};
-$('empty-workspace').addEventListener('click',event=>{if(event.target?.id==='empty-import-fcs')$('import-fcs').click();});
+$('empty-workspace').addEventListener('click',event=>{if(event.target?.id==='empty-import-fcs')$('import-fcs').click();
+ if(event.target?.closest?.('#empty-folder'))$('import-folder').click();});
 $('new-group').onclick=()=>groupDialog();$('copy-sample').onclick=copySelectedSamples;$('sample-actions').onclick=()=>sampleDialog();
 $('group-form').onsubmit=e=>{e.preventDefault();try{const before=snapshot(),n=$('group-name').value.trim();if(!n)throw new Error('请输入分组名称');if(editingGroupId)WS.renameGroup(state,editingGroupId,n);else WS.addGroup(state,n);$('group-dialog').close();commit(before,'分组已保存；可在样本设置中更改所属组');}catch(err){$('group-error').textContent=err.message;}};
 $('sample-form').onsubmit=e=>{e.preventDefault();try{const before=snapshot(),id=editingEntryId,n=$('sample-name').value.trim(),target=$('sample-group').value;if(!n)throw new Error('请输入样本名称');WS.renameEntry(state,id,n);WS.moveEntry(state,meta,id,target);$('sample-dialog').close();reply=null;mapping=null;commit(before,'样本设置已保存；当前组的门已加载');}catch(err){$('sample-error').textContent=err.message;}};
@@ -3270,7 +3296,13 @@ for(const key of uiPalettes){
 }
 $('theme-select').onchange=()=>{setTheme($('theme-select').value);persist();};$('source-info').onclick=sourceDialog;$('add-table-column').onclick=openColumn;
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();for(const b of document.querySelectorAll('[data-export]'))b.onclick=()=>exportAction(b.dataset.export);for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>setTab(b.dataset.tab);
-$('import-plan').onclick=()=>$('plan-file').click();
+$('import-plan').onclick=()=>{
+ if(!state.workspace.entries.length){
+  ioFeedback('JSON 方案不含数据，请先导入对应的 FCS 文件。',true);return;
+ }
+ $('plan-file').click();
+};
+$('import-folder').onclick=()=>importController?.open({folder:true});
 $('plan-file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  const owner=state, token=++importSeq, signature=JSON.stringify(owner), sourcesSignature=JSON.stringify(meta.samples), umap=activeUmapView;
@@ -3361,8 +3393,8 @@ $('plan-file').onchange=async e=>{
    history.undo.splice(0,history.undo.length,...undo);history.redo.splice(0,history.redo.length,...redo);
    syncHistoryButtons();throw error;
   }
-  $('export-panel').hidePopover?.();
- }catch(err){if(isCurrent())message('导入失败：'+err.message,true);}
+  closeExports();ioFeedback(notice);
+ }catch(err){if(isCurrent()){const text='导入失败：'+err.message;message(text,true);ioFeedback(text,true);}}
  finally{if(token===importSeq)e.target.value='';}
 };
 function draftMissingSamples(saved){
@@ -3422,8 +3454,9 @@ function syncEventCoverage(){
  const b=$('event-coverage');if(!b)return;
  const count=[...savedSourceIds(state)].filter(id=>!fileSourceIds.has(id)).length;
  b.hidden=!count;
- b.textContent=count?count+' 份新来源未存入原文件 · 另存 HTML':'';
- b.title='草稿只含方案和视图。下载后请保留新的 HTML 文件。';
+ const sent=$('draft-status')?.dataset.state==='download';
+ b.textContent=count?(sent?'请保留下载副本':count+' 份新数据 · 另存'):'';
+ b.title='原文件不含这 '+count+' 份新来源。草稿只记录方案和视图，点击另存 HTML 副本。';
 }
 function setTaskAppearance(tab){
  const wb=document.querySelector('.workbench'),pane=document.querySelector('.analysis-pane');
@@ -3542,10 +3575,34 @@ function updateExports(){
    for(const kind of ['svg','png'])add('合并图 '+kind.toUpperCase(),()=>mergeController.exportFigure(kind));
  }else if(tab==='batch')local('批量检查 · 整组 PNG','.batch-export-png');
  else if(tab==='table')local('统计表 · 当前列 CSV','#table-csv');
- if(box.children.length)box.append(document.createElement('hr'));
+ const count=state.workspace.entries.length;
+ const used=savedSourceIds(state).size,total=meta.samples.length;
+ const batch=importController?.getProgress?.();
+ $('save-name').placeholder=defaultSaveName();
+ $('save-current').textContent=used?'包含 '+used+' 份引用来源':'保存空白工作台';
+ $('save-archive').textContent='保留全部 '+total+' 份来源';
+ $('save-hint').textContent=total>used
+  ?'当前副本会略去 '+(total-used)+' 份未引用来源。完整归档包含已移除来源和原路径。'
+  :'浏览器草稿只保留方案和视图。打开 HTML 副本可继续分析。';
+ $('save-batch').hidden=!batch||batch.imported===batch.total;
+ if(batch)$('save-batch').textContent='本批已导入 '+batch.imported+'/'+batch.total+'，未完成和失败的文件不会写入副本。';
+ $('export-results').hidden=!count;
+ $('export-empty').hidden=!!count;
+ $('export-view').hidden=!box.children.length;
+ $('export-view-title').textContent=({stats:'统计绘图',layout:'组图',merged:'合并绘图',table:'统计表',batch:'批量检查'})[tab]||'当前视图';
+ const group=WS.activeGroup(state);
+ const single=group&&WS.usesEntryPlans(state,group);
+ $('plan-scope').textContent=single?'当前样本':'当前分组';
+ const label=entry?('P'+(index+1)+' · '+entry.name):'未选择主图';
+ $('export-sample').textContent=label;$('export-sample').title=label;
+ for(const kind of ['plan','strategy','csv','csv-full','html-archive']){
+   const target=panel.querySelector('[data-export="'+kind+'"]');if(!target)continue;
+   target.disabled=kind==='html-archive'?!total:kind==='plan'?(!group||!groupSamples().length||(single&&state.ui.noSample)):kind==='strategy'?(!count||state.ui.noSample):!group||!groupSamples().length;
+ }
+
  for(const kind of ['png','svg']){
    const target=panel.querySelector('[data-export="'+kind+'"]');if(!target)continue;
-   target.textContent='主图'+(index>=0?' P'+(index+1):'')+' · '+(entry?.name||'未选择样本')+' · '+kind.toUpperCase();
+   target.title=label+' · '+(kind==='png'?'高分辨率 PNG':'SVG 可包含位图');
    target.disabled=!active?.config;
  }
 }
@@ -3553,6 +3610,11 @@ function setupReviewControls(){
  const host=$('comparison-board'),toggle=$('show-view-options'),menu=$('view-options');if(!toggle||!host||!menu)return;
  syncEventCoverage();syncBrowseControls();
  $('event-coverage').onclick=()=>exportAction('html');
+ $('save-now').onclick=()=>exportAction('html');
+ $('export-close').onclick=()=>{closeExports();$('export-trigger').focus();};
+ $('save-name').onkeydown=e=>{
+   if(!e.isComposing&&(e.key==='Enter'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'))){e.preventDefault();exportAction('html');}
+ };
  $('export-trigger').addEventListener('click',updateExports,true);
  const expand=open=>{menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));};
  toggle.onclick=()=>expand(menu.hidden);
@@ -4094,7 +4156,10 @@ function workbenchCommands(){
  const hasSamples=state.workspace.entries.length>0,hasPlot=hasSamples&&!state.ui.noSample&&!emptyPanelActive(),ready=!booting;
  const action=(id,label,description,button,extra={})=>({id,label,description,disabled:!ready||!$(button)||$(button).disabled,run:()=>$(button).click(),...extra});
  return [
-  action('import','导入 FCS','选择文件或文件夹，追加到工作台','import-fcs',{keywords:'open file 数据 文件'}),
+  action('import','导入 FCS','选择一个或多个文件，新建分组','import-fcs',{keywords:'open file 数据 文件'}),
+  action('import-folder','导入文件夹','读取文件夹中的 FCS 文件','import-folder',{keywords:'folder 批量'}),
+  action('import-plan','导入分析方案','载入单份方案或全部分组 JSON','import-plan',{disabled:!ready||!hasSamples}),
+  action('exports','保存与导出','命名副本、完整归档、图表和方案','export-trigger',{keywords:'export CSV JSON HTML PNG SVG'}),
   action('save','另存为 HTML','打包当前分析和引用的事件来源','export-trigger',{shortcut:'Ctrl / ⌘ S',run:()=>exportAction('html')}),
   action('undo','撤销','撤销最近一次工作台编辑','undo',{shortcut:'Ctrl / ⌘ Z'}),
   action('redo','重做','恢复最近一次撤销的编辑','redo',{shortcut:'Ctrl / ⌘ Shift Z'}),
@@ -4137,9 +4202,14 @@ function setupWorkbenchUi(){
   await startWorker();
   $('plot-loading').textContent='正在绘图…';
   setupFeatureControllers();
-  importController=globalThis.FacsFcsImport?.createController({getState:()=>state,getMeta:()=>meta,request:call,snapshot,commit:importCommitted,notify:message,button:$('import-fcs')});
+  importController=globalThis.FacsFcsImport?.createController({getState:()=>state,getMeta:()=>meta,request:call,snapshot,commit:importCommitted,
+   notify:(text,error)=>{message(text,error);if(error||/^导入(结束|已暂停)/.test(text))ioFeedback(text,error);},
+   button:$('import-fcs')});
   importController?.wireRail?.();
-  if(importController)$('import-fcs').disabled=$('empty-import-fcs').disabled=false;
+  if(importController){
+   for(const id of ['import-fcs','empty-import-fcs','import-folder','empty-folder'])$(id).disabled=false;
+  }
+  $('import-plan').disabled=$('save-now').disabled=$('export-trigger').disabled=false;
   await refresh();draftBaseline=draftKey();
   if(shouldOfferDraft(draftSaved))offerDraft(draftStored);
   setupWorkbenchUi();booting=false;message('准备就绪 · 数据只在本机计算；原 FCS 保持只读');

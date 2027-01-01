@@ -3261,3 +3261,99 @@ input::placeholder, textarea::placeholder { color:var(--muted); opacity:1 }
   #settings-dialog .palette-grid label:has(:checked) { border:2px solid Highlight }
   #settings-dialog .palette-grid label:has(:focus-visible) { outline-color:Highlight }
 }
+
+/* Keep file actions reachable even when new data and a draft coexist. */
+.app-header{grid-template-columns:minmax(410px,1fr) minmax(190px,440px) minmax(430px,1fr)}
+#save-now,#export-trigger,.import-shortcuts button,#empty-folder{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+#save-now,#export-trigger{flex:none;padding-inline:11px}
+#export-trigger svg{width:14px}
+.identity #event-coverage:not([hidden]){
+  min-block-size:21px;min-inline-size:0;padding:1px 7px;font-size:11px;
+  border:0;border-radius:5px;background:#ffedbb;color:#734005;
+}
+.identity #event-coverage:hover:enabled{background:#ffde91;color:#5b3102}
+.import-shortcuts{display:flex;gap:8px;margin:-2px 12px 9px}
+.import-shortcuts button{flex:1;padding:3px;min-height:30px;font-size:12px;color:var(--group-ink);background:var(--group-tint)}
+.import-shortcuts button:hover:enabled{border-color:var(--accent);background:var(--tint)}
+.empty-workspace-actions{margin-block-end:12px}
+.empty-workspace .reopen-tip{font-size:12px;margin-bottom:23px}
+#export-panel{
+  width:min(450px,calc(100vw - 24px));padding:16px 18px 18px;
+  max-height:calc(100dvh - 88px);border-radius:15px;box-shadow:var(--shadow-pop);
+}
+.io-panel-head,#export-panel h3,.save-name-field,.import-summary,.channel-actions{
+  display:flex;align-items:center;gap:9px;justify-content:space-between;
+}
+#export-panel h2{color:var(--ink);font-size:17px;margin:0}
+#export-panel #export-close{width:30px;height:30px;font-size:21px;text-align:center;padding:0;color:var(--muted)}
+.save-options{margin-top:11px;border-radius:11px;border:1px solid var(--line);padding:13px;background:var(--group-tint)}
+.save-options label,#export-panel h3{font-size:13px;font-weight:650}
+.save-name-field{margin:6px 0 10px;background:var(--paper);border:1px solid var(--line-strong);border-radius:7px;overflow:hidden}
+.save-name-field:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#save-name{border:0;min-width:0;flex:1;font-size:13px;padding:7px 9px}
+#save-name:focus-visible{outline-offset:-2px}
+.save-name-field span{padding-inline:10px;font-size:13px;color:var(--muted);border-left:1px solid var(--line)}
+.io-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#export-panel .io-grid button{
+  display:flex;gap:4px;align-items:center;justify-content:space-between;
+  padding:8px 10px;min-height:36px;font-size:13px;
+  background:var(--paper);border:1px solid var(--line);font-weight:500;
+}
+#export-panel .io-grid b{color:var(--accent);font-size:11px;font-weight:700}
+#export-panel .io-wide,#export-context button:last-child:nth-child(odd){grid-column:1/-1}
+#export-panel .save-options button{display:block;padding:10px 11px}
+#export-panel .io-grid button:hover:enabled{border-color:var(--accent);background:var(--tint)}
+#export-panel .io-grid button[data-export="html"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#export-panel .io-grid button[data-export="html"] small{color:inherit}
+
+#export-panel .io-grid button[data-export="html"]:focus-visible{outline-color:var(--on-accent);outline-offset:-4px}
+#export-panel p{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+#export-panel #save-batch{color:var(--warn)}
+#export-panel h3{margin:16px 0 7px;white-space:nowrap}
+#export-panel h3 span{font-weight:400;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+#io-feedback{
+  position:fixed;inset:auto 20px 38px auto;max-width:min(440px,90vw);padding:12px 16px;
+  background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--accent);
+  font-size:13px;overflow-wrap:anywhere;color:var(--ink);border-radius:9px;
+  box-shadow:var(--shadow-pop);z-index:100;pointer-events:none;
+}
+#io-feedback.io-error{border-left-color:var(--danger)}
+#fcs-import-dialog{width:min(720px,calc(100vw - 28px));max-height:calc(100dvh - 30px);border-radius:15px}
+.import-summary{padding:12px 14px;background:var(--group-tint);border:1px solid var(--line);border-radius:9px;flex-wrap:wrap}
+.import-summary strong{color:var(--accent);font-size:15px}
+#fcs-import-dialog .import-summary label{display:flex;align-items:center;gap:9px;margin:0;flex-wrap:wrap}
+#fcs-import-dialog #import-group-name{margin:0;width:190px;max-width:100%;font-size:13px}
+#fcs-import-dialog h3{font-size:14px;margin:16px 0 9px}
+#fcs-import-dialog .fcs-import-option{margin:6px 0;overflow-wrap:anywhere;font-size:13px}
+#fcs-import-dialog input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+.fcs-import-list{list-style:none;max-height:clamp(94px,18vh,180px);margin:10px 0 14px;padding:0;border:1px solid var(--line);border-radius:8px}
+.fcs-import-list li{display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:6px 10px;font-size:13px;overflow-wrap:anywhere}
+.fcs-import-list li+li{border-top:1px solid var(--line)}
+.fcs-import-list small{color:var(--muted);font-size:12px;flex:none}
+#fcs-import-dialog .fcs-import-channels{
+  grid-template-columns:repeat(auto-fill,minmax(130px,1fr));padding:7px 12px 12px;gap:7px;
+  max-height:clamp(158px,28vh,260px);overflow:auto;
+}
+#fcs-import-dialog .fcs-import-channels legend{color:var(--ink);font-weight:650}
+#fcs-import-dialog .fcs-import-channels label{margin:0;overflow-wrap:anywhere;padding:4px 6px;border-radius:5px}
+#fcs-import-dialog .fcs-import-channels label:has(:checked){background:var(--group-tint);color:var(--group-ink)}
+.channel-actions{margin:12px 0 6px;gap:6px;flex-wrap:wrap}
+.channel-actions span{margin-right:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.channel-actions button{font-size:12px;min-height:27px;padding:3px 8px}
+#fcs-import-dialog .import-note{font-size:12px;color:var(--muted)}
+#fcs-import-dialog .dialog-actions{margin-top:12px}
+#fcs-import-dialog .dialog-actions button{padding:7px 16px;font-size:14px}
+@media(max-width:480px){
+  #export-panel{padding:12px}
+  .io-grid{grid-template-columns:1fr}
+}
+
+#export-panel #export-context button:hover:enabled{color:var(--group-ink)}
+#export-panel #export-context{gap:7px}
+#export-panel .io-grid button[data-export="html"]:hover:enabled{background:var(--accent-hover);color:var(--on-accent)}
+@media(max-width:1400px){
+  .app-header .identity p{gap:3px 5px;font-size:12px}
+  .app-header .identity #event-coverage{padding-inline:5px}
+}

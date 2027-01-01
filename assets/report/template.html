@@ -22,12 +22,12 @@
     </svg>
     <div>
       <h1><span class="wordmark" title="FlowLens · 流镜 · 流式细胞分析工作台" lang="en">Flow<span>Lens</span></span><span class="brand-cn">流镜</span><span id="experiment-title" hidden></span></h1>
-      <p><span class="offline-indicator">离线运行</span><span id="app-version" class="app-version" hidden></span><span id="draft-status" class="draft-status" data-state="file">文件版本</span></p>
+      <p><span class="offline-indicator">离线运行</span><span id="app-version" class="app-version" hidden></span><span id="draft-status" class="draft-status" data-state="file">文件版本</span><button hidden id="event-coverage" class="quiet-button" type="button"></button></p>
     </div>
   </div>
   <div class="header-center"><div class="header-facts"><button id="source-info" type="button" class="badge source-trigger" title="查看样本来源、仪器与采集元数据">数据来源</button><button id="comp-status" type="button" class="badge compensation-trigger" title="查看或调整当前组的补偿">补偿设置</button></div>
   <div id="analysis-job-host" class="analysis-job-host" aria-label="后台分析进度"></div></div>
-  <div class="header-actions"><button hidden id="event-coverage" class="quiet-button" type="button"></button><button id="command-trigger" type="button" class="command-trigger" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="搜索操作 (Ctrl / ⌘ + K)"><span>快速操作</span><kbd>Ctrl K</kbd></button><button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="settings" aria-label="外观与快捷键" title="外观与快捷键">设置</button><button id="export-trigger" class="primary" popovertarget="export-panel">保存 / 导出</button></div>
+  <div class="header-actions"><button id="command-trigger" type="button" class="command-trigger" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="搜索操作 (Ctrl / ⌘ + K)"><span>快速操作</span><kbd>Ctrl K</kbd></button><button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="settings" aria-label="外观与快捷键" title="外观与快捷键">设置</button><button id="save-now" class="primary" type="button" title="保存工作台 HTML 副本（Ctrl / ⌘ + S）" aria-keyshortcuts="Control+s Meta+s" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2-2V5a2 2 0 0 1 2-2ZM8 3v6h8V3M8 21v-7h8v7"/></svg>保存</button><button id="export-trigger" type="button" popovertarget="export-panel" aria-controls="export-panel" title="保存选项、导出图表与方案" disabled>导出<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
 </header>
 <div id="restore-banner" class="restore-banner" hidden><span id="restore-banner-text" aria-live="polite">发现这个报告的本地草稿。</span><button id="restore-draft">恢复草稿</button><button id="discard-draft" class="quiet-button">放弃草稿</button></div>
 <main class="workbench">
@@ -35,7 +35,8 @@
     <div class="pane-heading rail-heading"><h2><button id="toggle-samples-rail" class="rail-toggle quiet-button" type="button" aria-controls="samples-rail-content" aria-expanded="true"><span>样本</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m9.5 4-4 4 4 4"/></svg></button></h2><span id="sample-count" class="rail-heading-meta"></span></div>
     <div id="samples-rail-content" class="rail-content">
     <div class="search-wrap"><label class="sr-only" for="sample-search">筛选样本</label><div class="search-field"><input id="sample-search" type="search" placeholder="搜索样本或分组" autocomplete="off"><button id="clear-sample-search" type="button" class="quiet-button" aria-label="清除样本筛选" title="清除筛选" hidden>×</button></div></div>
-    <div class="sample-tools"><button id="import-fcs" type="button" class="primary" title="导入 FCS 文件或文件夹，也可直接拖入">导入 FCS</button><button id="new-group" type="button">新增分组</button></div>
+    <div class="sample-tools"><button id="import-fcs" type="button" class="primary" title="选择一个或多个 FCS 文件，新建分组">导入 FCS</button><button id="new-group" type="button">新增分组</button></div>
+    <div class="import-shortcuts"><button id="import-folder" type="button" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2-2ZM3 10h18"/></svg>导入文件夹</button><button id="import-plan" title="导入分析方案或全部分组 JSON，先载入对应 FCS" type="button" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H6v6l-3 3 3 3v6h2M16 3h2v6l3 3-3 3v6h-2"/></svg>导入方案</button></div>
     <div class="sample-filter-summary"><span id="sample-filter-count">0 个样本</span><button id="select-filtered-samples" type="button" class="quiet-button" title="选择当前筛选中可见的样本；保留活动图">选择可见</button></div>
     <div class="sample-selection-bar"><span id="selection-count" role="status">已选 0 个</span><button id="clear-sample-selection" type="button" class="quiet-button" title="取消选择并清空活动样本显示">取消选择</button><button id="copy-sample" type="button" class="quiet-button">复制所选</button><button id="delete-samples" type="button" class="quiet-button danger" title="移除所选分析条目，保留原 FCS，可撤销">删除所选</button></div><span id="sample-selection-hint" class="sr-only">按 Ctrl 切换多选，Shift 选择连续样本</span>
     <div class="sample-group-tools"><button id="expand-all-groups" type="button" class="quiet-button">全部展开</button><button id="collapse-all-groups" type="button" class="quiet-button">全部收起</button></div>
@@ -151,7 +152,7 @@
       <svg class="empty-workspace-icon" viewBox="0 0 48 48" aria-hidden="true"><use href="#flowlens-mark"/></svg>
       <h2>欢迎使用 <span lang="en">FlowLens</span></h2>
       <p>将 FCS 文件或文件夹拖到这里，或点击下方按钮开始分析。</p>
-      <div class="empty-workspace-actions"><button id="empty-import-fcs" type="button" class="primary">导入 FCS</button><button hidden id="restore-samples" type="button">恢复内嵌样本</button></div><ol class="empty-workspace-steps"><li><strong>整理样本</strong><span>导入数据，按实验分组</span></li><li><strong>圈门与比较</strong><span>多图对照，查看群体统计</span></li><li><strong>保存工作</strong><span>另存为 HTML，保留数据和分析</span></li></ol></div>
+      <div class="empty-workspace-actions"><button id="empty-import-fcs" type="button" class="primary">导入 FCS</button><button type="button" id="empty-folder" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2-2ZM3 10h18"/></svg>选择文件夹</button><button hidden id="restore-samples" type="button">恢复内嵌样本</button></div><p class="reopen-tip">继续上次分析？用浏览器打开保存的 HTML 文件。</p><ol class="empty-workspace-steps"><li><strong>整理样本</strong><span>导入数据，按实验分组</span></li><li><strong>圈门与比较</strong><span>多图对照，查看群体统计</span></li><li><strong>保存工作</strong><span>另存为 HTML，保留数据和分析</span></li></ol></div>
 <script id="facs-meta" type="application/json">@@META@@</script>
 <script id="facs-startup">
 (() => {
@@ -183,7 +184,34 @@
   </aside>
 </main>
 <footer class="app-footer"><span id="render-time"></span><span id="status" role="status" aria-live="polite">正在载入</span><span id="save-status" role="status" aria-live="polite">文件中的版本 · 浏览器草稿只保存方案与视图</span></footer>
-<div id="export-panel" popover="auto" class="action-panel"><h2>保存与导出</h2><div id="export-context"></div><button data-export="html"><strong>另存为 HTML</strong><small>只带当前分析引用的事件；适合精简分享</small></button><button data-export="html-archive"><strong>完整归档 HTML</strong><small>保留本报告全部事件来源，包括已从样本栏移除的来源</small></button><button data-export="plan"><strong>当前分析方案 JSON</strong><small>按当前模式导出分组或单样本的门和统计设置</small></button><button data-export="workspace"><strong>全部分组方案 JSON</strong><small>保留分组、逐样本方案与来源引用；需先加载 FCS</small></button><button id="import-plan"><strong>导入分析方案 JSON</strong><small>载入单份方案或工作区；应用前校验来源与通道</small></button><hr><button data-export="csv">当前分组统计 CSV（BFP/GFP 七列）</button><button data-export="csv-full">完整统计 CSV（按表格列）</button><button data-export="png">当前图 PNG（高分辨率）</button><button data-export="svg">当前图 SVG（可含位图）</button><button data-export="strategy">圈门树 SVG（含缩略图）</button></div>
+<div id="export-panel" popover="auto" class="action-panel" aria-labelledby="export-heading">
+  <div class="io-panel-head"><h2 id="export-heading">保存与导出</h2><button type="button" id="export-close" aria-label="关闭保存与导出">×</button></div>
+  <section class="save-options">
+    <label for="save-name">工作台文件名</label>
+    <div class="save-name-field"><input id="save-name" type="text" maxlength="112" autocomplete="off" spellcheck="false" aria-describedby="save-hint"><span>.html</span></div>
+    <div class="io-grid">
+      <button data-export="html"><strong>保存当前工作台</strong><small id="save-current"></small></button>
+      <button data-export="html-archive"><strong>完整归档</strong><small id="save-archive"></small></button>
+    </div>
+    <p id="save-hint"></p>
+    <p id="save-batch" hidden></p>
+  </section>
+  <p id="export-empty" hidden>请先导入 FCS，再导出图表和分析方案。</p>
+  <div id="export-results">
+    <section id="export-view" hidden><h3 id="export-view-title">当前视图</h3><div id="export-context" class="io-grid"></div></section>
+    <section><h3>图形与统计 <span id="export-sample"></span></h3>
+      <div class="io-grid">
+        <button data-export="png">主图 <b>PNG</b></button><button data-export="svg">主图 <b>SVG</b></button>
+        <button data-export="strategy">圈门树 <b>SVG</b></button><button data-export="csv-full" title="按当前统计表列导出">统计表 · 当前列 <b>CSV</b></button>
+        <button data-export="csv" class="io-wide">当前分组 · BFP / GFP 七列 <b>CSV</b></button>
+      </div>
+    </section>
+    <section><h3>分析方案 <span>不含事件数据</span></h3>
+      <div class="io-grid"><button data-export="plan"><span id="plan-scope">当前方案</span> <b>JSON</b></button><button data-export="workspace">全部分组 <b>JSON</b></button></div>
+    </section>
+  </div>
+</div>
+<div id="io-feedback" role="status" aria-live="polite" hidden></div>
 
 <input id="plan-file" type="file" accept=".json,application/json" hidden>
 <dialog id="axis-dialog" aria-labelledby="axis-title"><form id="axis-form" novalidate><h2 id="axis-title">坐标轴</h2><p id="axis-preview-status" class="axis-preview-status" role="status" aria-live="polite">只读预览 · 尚未应用</p><label>通道<select id="axis-channel" class="channel-select" autofocus></select></label><label>显示刻度<select id="axis-scale"><option value="linear">线性</option><option value="logicle">Logicle（含负值）</option><option value="log10">对数 log10(x + offset)</option><option value="asinh">arcsinh</option></select></label><div id="scale-parameters"></div><div id="axis-logicle-help" class="axis-logicle-help" hidden><p>T 是映射到归一化坐标 1 的顶端参考强度，不是显示上限。M 控制高正值区的对数十进位数；W 控制近零线性区宽度。显示上下限独立裁定视窗。</p><svg class="axis-transform-diagram" viewBox="0 0 300 76" role="img" aria-label="参数示意：近零线性区过渡到高正值对数区，T 对应归一化坐标 1；示意图不是样本数据"><path d="M14 48H286M14 52v-8M98 52v-8M282 52v-8"/><path d="M20 36h70M106 36h166"/><text x="18" y="22">W · 近零线性区</text><text x="113" y="22">M · 高正值对数区</text><text x="14" y="68">参数示意，非样本数据</text><text x="216" y="68">T → 坐标 1</text></svg></div><div class="field-pair"><label>显示下限（原强度）<input id="axis-min" type="number" step="any"></label><label>显示上限（原强度）<input id="axis-max" type="number" step="any"></label></div><p class="form-hint">显示范围不删除事件。已有 transformed 门锁定其物理通道的变换；可调整显示上下限。预览仅显示候选坐标，应用后才保存。</p><div class="axis-preview"><canvas id="axis-preview-canvas" role="img" aria-label="候选坐标轴下的实际事件与门，只读预览"></canvas></div><p id="axis-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="axis-dialog">取消</button><button type="submit" class="primary">应用坐标轴</button></div></form></dialog>

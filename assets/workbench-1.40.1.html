@@ -3272,6 +3272,102 @@ input::placeholder, textarea::placeholder { color:var(--muted); opacity:1 }
   #settings-dialog .palette-grid label:has(:checked) { border:2px solid Highlight }
   #settings-dialog .palette-grid label:has(:focus-visible) { outline-color:Highlight }
 }
+
+/* Keep file actions reachable even when new data and a draft coexist. */
+.app-header{grid-template-columns:minmax(410px,1fr) minmax(190px,440px) minmax(430px,1fr)}
+#save-now,#export-trigger,.import-shortcuts button,#empty-folder{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+#save-now,#export-trigger{flex:none;padding-inline:11px}
+#export-trigger svg{width:14px}
+.identity #event-coverage:not([hidden]){
+  min-block-size:21px;min-inline-size:0;padding:1px 7px;font-size:11px;
+  border:0;border-radius:5px;background:#ffedbb;color:#734005;
+}
+.identity #event-coverage:hover:enabled{background:#ffde91;color:#5b3102}
+.import-shortcuts{display:flex;gap:8px;margin:-2px 12px 9px}
+.import-shortcuts button{flex:1;padding:3px;min-height:30px;font-size:12px;color:var(--group-ink);background:var(--group-tint)}
+.import-shortcuts button:hover:enabled{border-color:var(--accent);background:var(--tint)}
+.empty-workspace-actions{margin-block-end:12px}
+.empty-workspace .reopen-tip{font-size:12px;margin-bottom:23px}
+#export-panel{
+  width:min(450px,calc(100vw - 24px));padding:16px 18px 18px;
+  max-height:calc(100dvh - 88px);border-radius:15px;box-shadow:var(--shadow-pop);
+}
+.io-panel-head,#export-panel h3,.save-name-field,.import-summary,.channel-actions{
+  display:flex;align-items:center;gap:9px;justify-content:space-between;
+}
+#export-panel h2{color:var(--ink);font-size:17px;margin:0}
+#export-panel #export-close{width:30px;height:30px;font-size:21px;text-align:center;padding:0;color:var(--muted)}
+.save-options{margin-top:11px;border-radius:11px;border:1px solid var(--line);padding:13px;background:var(--group-tint)}
+.save-options label,#export-panel h3{font-size:13px;font-weight:650}
+.save-name-field{margin:6px 0 10px;background:var(--paper);border:1px solid var(--line-strong);border-radius:7px;overflow:hidden}
+.save-name-field:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#save-name{border:0;min-width:0;flex:1;font-size:13px;padding:7px 9px}
+#save-name:focus-visible{outline-offset:-2px}
+.save-name-field span{padding-inline:10px;font-size:13px;color:var(--muted);border-left:1px solid var(--line)}
+.io-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#export-panel .io-grid button{
+  display:flex;gap:4px;align-items:center;justify-content:space-between;
+  padding:8px 10px;min-height:36px;font-size:13px;
+  background:var(--paper);border:1px solid var(--line);font-weight:500;
+}
+#export-panel .io-grid b{color:var(--accent);font-size:11px;font-weight:700}
+#export-panel .io-wide,#export-context button:last-child:nth-child(odd){grid-column:1/-1}
+#export-panel .save-options button{display:block;padding:10px 11px}
+#export-panel .io-grid button:hover:enabled{border-color:var(--accent);background:var(--tint)}
+#export-panel .io-grid button[data-export="html"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#export-panel .io-grid button[data-export="html"] small{color:inherit}
+
+#export-panel .io-grid button[data-export="html"]:focus-visible{outline-color:var(--on-accent);outline-offset:-4px}
+#export-panel p{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+#export-panel #save-batch{color:var(--warn)}
+#export-panel h3{margin:16px 0 7px;white-space:nowrap}
+#export-panel h3 span{font-weight:400;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+#io-feedback{
+  position:fixed;inset:auto 20px 38px auto;max-width:min(440px,90vw);padding:12px 16px;
+  background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--accent);
+  font-size:13px;overflow-wrap:anywhere;color:var(--ink);border-radius:9px;
+  box-shadow:var(--shadow-pop);z-index:100;pointer-events:none;
+}
+#io-feedback.io-error{border-left-color:var(--danger)}
+#fcs-import-dialog{width:min(720px,calc(100vw - 28px));max-height:calc(100dvh - 30px);border-radius:15px}
+.import-summary{padding:12px 14px;background:var(--group-tint);border:1px solid var(--line);border-radius:9px;flex-wrap:wrap}
+.import-summary strong{color:var(--accent);font-size:15px}
+#fcs-import-dialog .import-summary label{display:flex;align-items:center;gap:9px;margin:0;flex-wrap:wrap}
+#fcs-import-dialog #import-group-name{margin:0;width:190px;max-width:100%;font-size:13px}
+#fcs-import-dialog h3{font-size:14px;margin:16px 0 9px}
+#fcs-import-dialog .fcs-import-option{margin:6px 0;overflow-wrap:anywhere;font-size:13px}
+#fcs-import-dialog input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+.fcs-import-list{list-style:none;max-height:clamp(94px,18vh,180px);margin:10px 0 14px;padding:0;border:1px solid var(--line);border-radius:8px}
+.fcs-import-list li{display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:6px 10px;font-size:13px;overflow-wrap:anywhere}
+.fcs-import-list li+li{border-top:1px solid var(--line)}
+.fcs-import-list small{color:var(--muted);font-size:12px;flex:none}
+#fcs-import-dialog .fcs-import-channels{
+  grid-template-columns:repeat(auto-fill,minmax(130px,1fr));padding:7px 12px 12px;gap:7px;
+  max-height:clamp(158px,28vh,260px);overflow:auto;
+}
+#fcs-import-dialog .fcs-import-channels legend{color:var(--ink);font-weight:650}
+#fcs-import-dialog .fcs-import-channels label{margin:0;overflow-wrap:anywhere;padding:4px 6px;border-radius:5px}
+#fcs-import-dialog .fcs-import-channels label:has(:checked){background:var(--group-tint);color:var(--group-ink)}
+.channel-actions{margin:12px 0 6px;gap:6px;flex-wrap:wrap}
+.channel-actions span{margin-right:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.channel-actions button{font-size:12px;min-height:27px;padding:3px 8px}
+#fcs-import-dialog .import-note{font-size:12px;color:var(--muted)}
+#fcs-import-dialog .dialog-actions{margin-top:12px}
+#fcs-import-dialog .dialog-actions button{padding:7px 16px;font-size:14px}
+@media(max-width:480px){
+  #export-panel{padding:12px}
+  .io-grid{grid-template-columns:1fr}
+}
+
+#export-panel #export-context button:hover:enabled{color:var(--group-ink)}
+#export-panel #export-context{gap:7px}
+#export-panel .io-grid button[data-export="html"]:hover:enabled{background:var(--accent-hover);color:var(--on-accent)}
+@media(max-width:1400px){
+  .app-header .identity p{gap:3px 5px;font-size:12px}
+  .app-header .identity #event-coverage{padding-inline:5px}
+}
 </style>
 </head>
 <body>
@@ -3285,12 +3381,12 @@ input::placeholder, textarea::placeholder { color:var(--muted); opacity:1 }
     </svg>
     <div>
       <h1><span class="wordmark" title="FlowLens · 流镜 · 流式细胞分析工作台" lang="en">Flow<span>Lens</span></span><span class="brand-cn">流镜</span><span id="experiment-title" hidden></span></h1>
-      <p><span class="offline-indicator">离线运行</span><span id="app-version" class="app-version" hidden></span><span id="draft-status" class="draft-status" data-state="file">文件版本</span></p>
+      <p><span class="offline-indicator">离线运行</span><span id="app-version" class="app-version" hidden></span><span id="draft-status" class="draft-status" data-state="file">文件版本</span><button hidden id="event-coverage" class="quiet-button" type="button"></button></p>
     </div>
   </div>
   <div class="header-center"><div class="header-facts"><button id="source-info" type="button" class="badge source-trigger" title="查看样本来源、仪器与采集元数据">数据来源</button><button id="comp-status" type="button" class="badge compensation-trigger" title="查看或调整当前组的补偿">补偿设置</button></div>
   <div id="analysis-job-host" class="analysis-job-host" aria-label="后台分析进度"></div></div>
-  <div class="header-actions"><button hidden id="event-coverage" class="quiet-button" type="button"></button><button id="command-trigger" type="button" class="command-trigger" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="搜索操作 (Ctrl / ⌘ + K)"><span>快速操作</span><kbd>Ctrl K</kbd></button><button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="settings" aria-label="外观与快捷键" title="外观与快捷键">设置</button><button id="export-trigger" class="primary" popovertarget="export-panel">保存 / 导出</button></div>
+  <div class="header-actions"><button id="command-trigger" type="button" class="command-trigger" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="搜索操作 (Ctrl / ⌘ + K)"><span>快速操作</span><kbd>Ctrl K</kbd></button><button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="settings" aria-label="外观与快捷键" title="外观与快捷键">设置</button><button id="save-now" class="primary" type="button" title="保存工作台 HTML 副本（Ctrl / ⌘ + S）" aria-keyshortcuts="Control+s Meta+s" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2-2V5a2 2 0 0 1 2-2ZM8 3v6h8V3M8 21v-7h8v7"/></svg>保存</button><button id="export-trigger" type="button" popovertarget="export-panel" aria-controls="export-panel" title="保存选项、导出图表与方案" disabled>导出<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
 </header>
 <div id="restore-banner" class="restore-banner" hidden><span id="restore-banner-text" aria-live="polite">发现这个报告的本地草稿。</span><button id="restore-draft">恢复草稿</button><button id="discard-draft" class="quiet-button">放弃草稿</button></div>
 <main class="workbench">
@@ -3298,7 +3394,8 @@ input::placeholder, textarea::placeholder { color:var(--muted); opacity:1 }
     <div class="pane-heading rail-heading"><h2><button id="toggle-samples-rail" class="rail-toggle quiet-button" type="button" aria-controls="samples-rail-content" aria-expanded="true"><span>样本</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m9.5 4-4 4 4 4"/></svg></button></h2><span id="sample-count" class="rail-heading-meta"></span></div>
     <div id="samples-rail-content" class="rail-content">
     <div class="search-wrap"><label class="sr-only" for="sample-search">筛选样本</label><div class="search-field"><input id="sample-search" type="search" placeholder="搜索样本或分组" autocomplete="off"><button id="clear-sample-search" type="button" class="quiet-button" aria-label="清除样本筛选" title="清除筛选" hidden>×</button></div></div>
-    <div class="sample-tools"><button id="import-fcs" type="button" class="primary" title="导入 FCS 文件或文件夹，也可直接拖入">导入 FCS</button><button id="new-group" type="button">新增分组</button></div>
+    <div class="sample-tools"><button id="import-fcs" type="button" class="primary" title="选择一个或多个 FCS 文件，新建分组">导入 FCS</button><button id="new-group" type="button">新增分组</button></div>
+    <div class="import-shortcuts"><button id="import-folder" type="button" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2-2ZM3 10h18"/></svg>导入文件夹</button><button id="import-plan" title="导入分析方案或全部分组 JSON，先载入对应 FCS" type="button" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H6v6l-3 3 3 3v6h2M16 3h2v6l3 3-3 3v6h-2"/></svg>导入方案</button></div>
     <div class="sample-filter-summary"><span id="sample-filter-count">0 个样本</span><button id="select-filtered-samples" type="button" class="quiet-button" title="选择当前筛选中可见的样本；保留活动图">选择可见</button></div>
     <div class="sample-selection-bar"><span id="selection-count" role="status">已选 0 个</span><button id="clear-sample-selection" type="button" class="quiet-button" title="取消选择并清空活动样本显示">取消选择</button><button id="copy-sample" type="button" class="quiet-button">复制所选</button><button id="delete-samples" type="button" class="quiet-button danger" title="移除所选分析条目，保留原 FCS，可撤销">删除所选</button></div><span id="sample-selection-hint" class="sr-only">按 Ctrl 切换多选，Shift 选择连续样本</span>
     <div class="sample-group-tools"><button id="expand-all-groups" type="button" class="quiet-button">全部展开</button><button id="collapse-all-groups" type="button" class="quiet-button">全部收起</button></div>
@@ -3414,8 +3511,8 @@ input::placeholder, textarea::placeholder { color:var(--muted); opacity:1 }
       <svg class="empty-workspace-icon" viewBox="0 0 48 48" aria-hidden="true"><use href="#flowlens-mark"/></svg>
       <h2>欢迎使用 <span lang="en">FlowLens</span></h2>
       <p>将 FCS 文件或文件夹拖到这里，或点击下方按钮开始分析。</p>
-      <div class="empty-workspace-actions"><button id="empty-import-fcs" type="button" class="primary">导入 FCS</button><button hidden id="restore-samples" type="button">恢复内嵌样本</button></div><ol class="empty-workspace-steps"><li><strong>整理样本</strong><span>导入数据，按实验分组</span></li><li><strong>圈门与比较</strong><span>多图对照，查看群体统计</span></li><li><strong>保存工作</strong><span>另存为 HTML，保留数据和分析</span></li></ol></div>
-<script id="facs-meta" type="application/json">{"format":"facs-html-1","title":"FlowLens · 流镜","report_id":"shell-a18b011b1554f42e","created_utc":"2027-01-01T11:41:07.149298+00:00","versions":{"skill":"1.40.1","python":"3.13.2","numpy":"2.2.3","scipy":"1.15.2","matplotlib":"3.10.1","plotly":"6.0.0"},"raw_definition":"FlowKit preprocess=True: gain/lin-log/time preprocessing; no compensation or display transform.","max_events":100000,"seed":42,"samples":[],"failures":[],"warnings":[]}</script>
+      <div class="empty-workspace-actions"><button id="empty-import-fcs" type="button" class="primary">导入 FCS</button><button type="button" id="empty-folder" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2-2ZM3 10h18"/></svg>选择文件夹</button><button hidden id="restore-samples" type="button">恢复内嵌样本</button></div><p class="reopen-tip">继续上次分析？用浏览器打开保存的 HTML 文件。</p><ol class="empty-workspace-steps"><li><strong>整理样本</strong><span>导入数据，按实验分组</span></li><li><strong>圈门与比较</strong><span>多图对照，查看群体统计</span></li><li><strong>保存工作</strong><span>另存为 HTML，保留数据和分析</span></li></ol></div>
+<script id="facs-meta" type="application/json">{"format":"facs-html-1","title":"FlowLens · 流镜","report_id":"shell-fd9b102ab86ad330","created_utc":"2027-01-01T12:06:12.049763+00:00","versions":{"skill":"1.40.1","python":"3.13.2","numpy":"2.2.3","scipy":"1.15.2","matplotlib":"3.10.1","plotly":"6.0.0"},"raw_definition":"FlowKit preprocess=True: gain/lin-log/time preprocessing; no compensation or display transform.","max_events":100000,"seed":42,"samples":[],"failures":[],"warnings":[]}</script>
 <script id="facs-startup">
 (() => {
   // Choose the first view before parsing the event blocks or starting the worker.
@@ -3446,7 +3543,34 @@ input::placeholder, textarea::placeholder { color:var(--muted); opacity:1 }
   </aside>
 </main>
 <footer class="app-footer"><span id="render-time"></span><span id="status" role="status" aria-live="polite">正在载入</span><span id="save-status" role="status" aria-live="polite">文件中的版本 · 浏览器草稿只保存方案与视图</span></footer>
-<div id="export-panel" popover="auto" class="action-panel"><h2>保存与导出</h2><div id="export-context"></div><button data-export="html"><strong>另存为 HTML</strong><small>只带当前分析引用的事件；适合精简分享</small></button><button data-export="html-archive"><strong>完整归档 HTML</strong><small>保留本报告全部事件来源，包括已从样本栏移除的来源</small></button><button data-export="plan"><strong>当前分析方案 JSON</strong><small>按当前模式导出分组或单样本的门和统计设置</small></button><button data-export="workspace"><strong>全部分组方案 JSON</strong><small>保留分组、逐样本方案与来源引用；需先加载 FCS</small></button><button id="import-plan"><strong>导入分析方案 JSON</strong><small>载入单份方案或工作区；应用前校验来源与通道</small></button><hr><button data-export="csv">当前分组统计 CSV（BFP/GFP 七列）</button><button data-export="csv-full">完整统计 CSV（按表格列）</button><button data-export="png">当前图 PNG（高分辨率）</button><button data-export="svg">当前图 SVG（可含位图）</button><button data-export="strategy">圈门树 SVG（含缩略图）</button></div>
+<div id="export-panel" popover="auto" class="action-panel" aria-labelledby="export-heading">
+  <div class="io-panel-head"><h2 id="export-heading">保存与导出</h2><button type="button" id="export-close" aria-label="关闭保存与导出">×</button></div>
+  <section class="save-options">
+    <label for="save-name">工作台文件名</label>
+    <div class="save-name-field"><input id="save-name" type="text" maxlength="112" autocomplete="off" spellcheck="false" aria-describedby="save-hint"><span>.html</span></div>
+    <div class="io-grid">
+      <button data-export="html"><strong>保存当前工作台</strong><small id="save-current"></small></button>
+      <button data-export="html-archive"><strong>完整归档</strong><small id="save-archive"></small></button>
+    </div>
+    <p id="save-hint"></p>
+    <p id="save-batch" hidden></p>
+  </section>
+  <p id="export-empty" hidden>请先导入 FCS，再导出图表和分析方案。</p>
+  <div id="export-results">
+    <section id="export-view" hidden><h3 id="export-view-title">当前视图</h3><div id="export-context" class="io-grid"></div></section>
+    <section><h3>图形与统计 <span id="export-sample"></span></h3>
+      <div class="io-grid">
+        <button data-export="png">主图 <b>PNG</b></button><button data-export="svg">主图 <b>SVG</b></button>
+        <button data-export="strategy">圈门树 <b>SVG</b></button><button data-export="csv-full" title="按当前统计表列导出">统计表 · 当前列 <b>CSV</b></button>
+        <button data-export="csv" class="io-wide">当前分组 · BFP / GFP 七列 <b>CSV</b></button>
+      </div>
+    </section>
+    <section><h3>分析方案 <span>不含事件数据</span></h3>
+      <div class="io-grid"><button data-export="plan"><span id="plan-scope">当前方案</span> <b>JSON</b></button><button data-export="workspace">全部分组 <b>JSON</b></button></div>
+    </section>
+  </div>
+</div>
+<div id="io-feedback" role="status" aria-live="polite" hidden></div>
 
 <input id="plan-file" type="file" accept=".json,application/json" hidden>
 <dialog id="axis-dialog" aria-labelledby="axis-title"><form id="axis-form" novalidate><h2 id="axis-title">坐标轴</h2><p id="axis-preview-status" class="axis-preview-status" role="status" aria-live="polite">只读预览 · 尚未应用</p><label>通道<select id="axis-channel" class="channel-select" autofocus></select></label><label>显示刻度<select id="axis-scale"><option value="linear">线性</option><option value="logicle">Logicle（含负值）</option><option value="log10">对数 log10(x + offset)</option><option value="asinh">arcsinh</option></select></label><div id="scale-parameters"></div><div id="axis-logicle-help" class="axis-logicle-help" hidden><p>T 是映射到归一化坐标 1 的顶端参考强度，不是显示上限。M 控制高正值区的对数十进位数；W 控制近零线性区宽度。显示上下限独立裁定视窗。</p><svg class="axis-transform-diagram" viewBox="0 0 300 76" role="img" aria-label="参数示意：近零线性区过渡到高正值对数区，T 对应归一化坐标 1；示意图不是样本数据"><path d="M14 48H286M14 52v-8M98 52v-8M282 52v-8"/><path d="M20 36h70M106 36h166"/><text x="18" y="22">W · 近零线性区</text><text x="113" y="22">M · 高正值对数区</text><text x="14" y="68">参数示意，非样本数据</text><text x="216" y="68">T → 坐标 1</text></svg></div><div class="field-pair"><label>显示下限（原强度）<input id="axis-min" type="number" step="any"></label><label>显示上限（原强度）<input id="axis-max" type="number" step="any"></label></div><p class="form-hint">显示范围不删除事件。已有 transformed 门锁定其物理通道的变换；可调整显示上下限。预览仅显示候选坐标，应用后才保存。</p><div class="axis-preview"><canvas id="axis-preview-canvas" role="img" aria-label="候选坐标轴下的实际事件与门，只读预览"></canvas></div><p id="axis-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="axis-dialog">取消</button><button type="submit" class="primary">应用坐标轴</button></div></form></dialog>
@@ -13046,19 +13170,28 @@ input::placeholder, textarea::placeholder { color:var(--muted); opacity:1 }
         rejectPreview = reject;
         dialog = document.createElement('dialog'); dialog.id = 'fcs-import-dialog'; dialog.className = 'fcs-import-dialog'; dialog.setAttribute('aria-label', '导入 FCS 确认');
         const heading = document.createElement('h2'); heading.textContent = '导入 FCS'; dialog.appendChild(heading);
-        const summary = document.createElement('p');
-        summary.textContent = (stage.groupId ? '使用目标分组方案。' : '新建独立分组。') + '本批 ' + session.items.length + ' 个文件使用相同的通道和命名选项。';
-        dialog.appendChild(summary);
+        const pending = session.items.filter(item => item.status === 'pending');
+        const summary = document.createElement('div'); summary.className = 'import-summary';
+        const count = document.createElement('strong'); count.textContent = pending.length + ' 个 FCS 文件';
+        const destination = document.createElement('label');
+        const group = document.createElement('input');
+        group.type = 'text'; group.id = 'import-group-name'; group.maxLength = 100;
+        group.placeholder = pending.length > 1 ? '导入 FCS' : '自动使用样本名';
+        group.value = session.groupName || '';
+        if (stage.groupId) destination.textContent = '加入分组 · ' + stage.destination.group.name;
+        else destination.append('新分组名称', group);
+        summary.append(count, destination); dialog.appendChild(summary);
+        const title = document.createElement('h3'); title.textContent = '样本名称预览'; dialog.appendChild(title);
         const strip = document.createElement('input'); strip.type = 'checkbox'; strip.id = 'fcs-import-strip-index'; strip.checked = session.stripIndex;
         const common = document.createElement('input'); common.type = 'checkbox'; common.id = 'fcs-import-strip-common';
         common.checked = !!session.sharedPart && session.stripCommon; common.disabled = !session.sharedPart;
-        for (const [input, text] of [[strip, '删除原文件名末尾的数字编号（保留 Experiment_Group 样本编号）'],
-          [common, session.sharedPart ? '删除样品名中相同的部分（' + session.sharedPart + '）' : '删除样品名中相同的部分（本批次未检测到）']]) {
+        for (const [input, text] of [[strip, '去掉文件名末尾编号，保留样本序号'],
+          [common, session.sharedPart ? '去掉共同部分「' + session.sharedPart + '」' : '未检测到共同部分']]) {
           const label = document.createElement('label'); label.className = 'fcs-import-option'; label.append(input, text); dialog.appendChild(label);
         }
         const list = document.createElement('ul'); list.className = 'fcs-import-list'; dialog.appendChild(list);
         const selectable = first.descriptor.sample.channels;
-        const section = document.createElement('fieldset'); section.className = 'fcs-import-channels'; dialog.appendChild(section);
+        const section = document.createElement('fieldset'); section.className = 'fcs-import-channels';
         const legend = document.createElement('legend');
         legend.textContent = stage.peers.length ? '导入通道（已按目标分组预设）' : '导入通道（默认全部）';
         section.appendChild(legend);
@@ -13070,38 +13203,57 @@ input::placeholder, textarea::placeholder { color:var(--muted); opacity:1 }
           label.append(input, pnn); section.appendChild(label); boxes.push(input);
         }
         const chosen = () => boxes.filter(box => box.checked).map(box => box.value);
+        const actions = document.createElement('div'); actions.className = 'channel-actions';
+        dialog.append(actions, section);
+        const counter = document.createElement('span'); counter.setAttribute('role','status'); actions.appendChild(counter);
+        const updateCount = () => {
+          counter.textContent = '已选通道 ' + chosen().length + ' / ' + boxes.length;
+          error.hidden = true;
+        };
+        for (const [label, apply] of [['全选', () => true], ['清空', () => false], ['恢复默认', box => session.channels.includes(box.value)]]) {
+          const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = label;
+          btn.onclick = () => { for (const box of boxes) box.checked = apply(box); updateCount(); };
+          actions.appendChild(btn);
+        }
         const fill = () => {
           list.replaceChildren();
           let prefix = session.prefixStart;
-          for (const item of session.items) {
-            if (item.status !== 'pending') continue;
+          for (const item of pending) {
             const li = document.createElement('li');
             const name = importName(item.file.name, strip.checked, common.checked ? session.sharedPart : '');
-            li.textContent = String(prefix++).padStart(3, '0') + '_' + name + (item === first
-              ? ' · 全量 ' + first.descriptor.sample.event_count + ' 事件 · ' + chosen().length + ' 通道' : '');
+            const nameLabel = document.createElement('span');
+            nameLabel.textContent = String(prefix++).padStart(3, '0') + '_' + name;
+            nameLabel.title = item.file.name;
+            const size = document.createElement('small');
+            size.textContent = item === first ? first.descriptor.sample.event_count.toLocaleString() + ' 事件' : '待读取';
+            li.append(nameLabel,size);
             list.appendChild(li);
           }
         };
         strip.onchange = common.onchange = fill;
-        for (const input of boxes) input.onchange = fill;
+        for (const input of boxes) input.onchange = updateCount;
         fill();
         const note = document.createElement('p');
         const excluded = session.items.filter(item => item.status === 'failed').length;
-        note.textContent = '确认后读取完整数据并计算 SHA256。原 FCS 保持只读。' + (excluded ? ' 已发现 ' + excluded + ' 个无法导入的文件。' : '') +
+        note.className = 'import-note';
+        note.textContent = '设置应用于本批文件。确认后读取完整数据并计算 SHA256，仅在本机处理。' + (excluded ? ' 已发现 ' + excluded + ' 个无法导入的文件。' : '') +
           (session.ignored ? ' 忽略 ' + session.ignored + ' 个非 FCS 文件。' : '');
         dialog.appendChild(note);
-        const error = document.createElement('p'); error.id = 'fcs-import-error'; error.className = 'form-error'; error.hidden = true; dialog.appendChild(error);
-        const yes = document.createElement('button'); yes.id = 'fcs-import-confirm'; yes.type = 'button'; yes.textContent = '导入';
+        const error = document.createElement('p'); error.id = 'fcs-import-error'; error.className = 'form-error'; error.setAttribute('role','alert'); updateCount(); dialog.appendChild(error);
+        const yes = document.createElement('button'); yes.id = 'fcs-import-confirm'; yes.type = 'button'; yes.className = 'primary'; yes.textContent = '导入 ' + pending.length + ' 个文件';
         yes.onclick = () => {
           try { guard(stage); }
           catch (e) { reject(e); return; }
           const channels = chosen();
+          if (!channels.length) { error.textContent = '请至少选择一个通道。'; error.hidden = false; return; }
+          if (!stage.groupId) session.groupName = group.value.trim();
           try { project(first.descriptor.sample, channels, stage.destination); }
           catch (e) { error.textContent = readable(e); error.hidden = false; return; }
           rejectPreview = null; closeDialog(); resolve({channels, stripIndex: strip.checked, stripCommon: common.checked});
         };
-        dialog.appendChild(yes);
-        const no = document.createElement('button'); no.id = 'fcs-import-cancel'; no.type = 'button'; no.textContent = '取消'; no.onclick = cancel; dialog.appendChild(no);
+        const no = document.createElement('button'); no.id = 'fcs-import-cancel'; no.type = 'button'; no.textContent = '取消'; no.onclick = cancel;
+        const footer = document.createElement('div'); footer.className = 'dialog-actions';
+        footer.append(no,yes); dialog.appendChild(footer);
         showDialog(heading);
       });
     }
@@ -25814,10 +25966,11 @@ function offerDraft(value,conflict=false){
 }
 function setSaveStatus(kind,text,at=null){
  const stamp=at?new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(at)):'';
- const labels={file:'文件版本',pending:'有待保存的修改',saved:'草稿已记录',error:'草稿未保存',download:'已生成 HTML 下载'};
- syncEventCoverage();const full=text+(stamp?' · '+stamp:'');
+ const labels={file:'文件版本',pending:'草稿待存',saved:'草稿已记录',error:'草稿未保存',download:'已发起下载'};
+ const full=text+(stamp?' · '+stamp:'');
  $('save-status').textContent=full;
  const badge=$('draft-status');if(badge){badge.textContent=labels[kind]||labels.file;badge.dataset.state=kind;badge.title=full;}
+ syncEventCoverage();
 }
 function saveDraft(){
 
@@ -27674,7 +27827,14 @@ function buildPlan(){
  if(local)p.html_note='仅导出普通 FCS 方案；UMAP 与其通道分支仅保存在完整 HTML 中。';
  return p;
 }
-function download(value,type,filename){const blob=value instanceof Blob?value:new Blob([value],{type});const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);message('已生成下载：'+filename);}
+let feedbackTimer;
+function ioFeedback(text,failed=false){
+ const box=$('io-feedback');if(!box)return;
+ clearTimeout(feedbackTimer);
+ box.textContent=text;box.hidden=false;box.classList.toggle('io-error',failed);
+ feedbackTimer=setTimeout(()=>{box.hidden=true;},failed?6500:4200);
+}
+function download(value,type,filename){const blob=value instanceof Blob?value:new Blob([value],{type});const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);message('已生成下载：'+filename);ioFeedback('已发起下载 · '+filename+' · '+sourceBytes(blob.size));}
 function safeFilename(){return (meta.title||'FACS').replace(/[\\/:*?"<>|]/g,'_').slice(0,90);}
 function csvValue(v,separator){let s=v==null?'':String(v);if(typeof v==='string'&&/^(?:[\t\r\n]|[\s\u0000-\u001f]*[=+@-])/.test(s))s="'"+s;return s.includes(separator)||/["\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
 let tableExportPending=false;
@@ -27830,6 +27990,17 @@ function savedHtml(saved,samples,archive){
  }
  return output;
 }
+function defaultSaveName(){
+ const date=new Date();
+ const day=[date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+ return (meta.title==='FlowLens · 流镜'?'FlowLens':safeFilename())+'_'+day;
+}
+function workbenchFilename(archive){
+ const value=($('save-name')?.value||'').trim().replace(/\.html?$/i,'')
+   .replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/[. ]+$/,'');
+ const name=value||defaultSaveName();
+ return name+(archive?'_archive':'')+'.html';
+}
 function saveWorkbench(archive=false){
  const saved=snapshot(),ids=savedSourceIds(saved),samples=archive?meta.samples.slice():meta.samples.filter(src=>ids.has(src.id));
  const omitted=meta.samples.length-samples.length,batch=importController?.getProgress?.(),notes=[];
@@ -27837,16 +28008,22 @@ function saveWorkbench(archive=false){
  if(batch&&batch.imported<batch.total)notes.push(`该批已导入 ${batch.imported}/${batch.total} 个文件。未完成或失败的文件不会写入 HTML，重新打开后不能接续这次导入。`);
  if((notes.length||archive)&&typeof window.confirm==='function'&&!window.confirm((notes.length?notes.join('\n\n'):'将完整报告和所有事件来源打包，包括样本栏已移除、但仍留在报告来源库中的文件。')+'\n\n继续保存？')){message('已取消保存');return;}
  const output=savedHtml(saved,samples,archive);
- download(output,'text/html;charset=utf-8',safeFilename()+(archive?'_archive.html':'_edited.html'));
+ // Let the pending draft finish first so it cannot immediately replace the download status.
+ flushDraft();
+ download(output,'text/html;charset=utf-8',workbenchFilename(archive));
  setSaveStatus('download',`已生成 HTML 下载 · ${samples.length} 份事件来源`+(omitted?` · 已省略 ${omitted} 份未引用来源`:'')+'；请确认下载已保留',Date.now());
 }
+function closeExports(){
+ const panel=$('export-panel');
+ if(panel.hidePopover)panel.hidePopover();else panel.classList.remove('fallback-open');
+}
 async function exportAction(kind){try{
- if($('export-panel').hidePopover)$('export-panel').hidePopover();else $('export-panel').classList.remove('fallback-open');
+ closeExports();
  if(kind==='plan')download(JSON.stringify(buildPlan(),null,2),'application/json',safeFilename()+'_plan.json');
  else if(kind==='workspace')download(JSON.stringify(WS.bundle(snapshot(),meta,{version:2}),null,2),'application/json',safeFilename()+'_workspace.json');
  else if(kind==='html'||kind==='html-archive')saveWorkbench(kind==='html-archive');
  else if(kind==='csv'||kind==='csv-full')await exportTable(kind);else if(kind==='strategy')await exportStrategy();else await exportFigure(kind);
-}catch(e){message('导出失败：'+e.message,true);}}
+}catch(e){const reason='导出失败：'+e.message;message(reason,true);ioFeedback(reason,true);}}
 function sourceText(value,fallback='—'){if(value===null||value===undefined)return fallback;const text=String(value).trim();return text||fallback;}
 function sourceNumber(value,fallback='—'){if(value===null||value===undefined||value==='')return fallback;const n=Number(value);return Number.isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:4}):sourceText(value);}
 function sourceBytes(value){const n=Number(value);if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(2)+' MB';}
@@ -28458,7 +28635,8 @@ if($('select-filtered-samples'))$('select-filtered-samples').onclick=selectVisib
 if($('expand-all-groups'))$('expand-all-groups').onclick=()=>setAllGroupsCollapsed(false);
 if($('collapse-all-groups'))$('collapse-all-groups').onclick=()=>setAllGroupsCollapsed(true);
 if($('ui-density'))$('ui-density').onchange=()=>{const before=snapshot();state.ui.uiDensity=$('ui-density').value;applyUiDensity();pushUndo(before,'界面密度');persist();};
-$('empty-workspace').addEventListener('click',event=>{if(event.target?.id==='empty-import-fcs')$('import-fcs').click();});
+$('empty-workspace').addEventListener('click',event=>{if(event.target?.id==='empty-import-fcs')$('import-fcs').click();
+ if(event.target?.closest?.('#empty-folder'))$('import-folder').click();});
 $('new-group').onclick=()=>groupDialog();$('copy-sample').onclick=copySelectedSamples;$('sample-actions').onclick=()=>sampleDialog();
 $('group-form').onsubmit=e=>{e.preventDefault();try{const before=snapshot(),n=$('group-name').value.trim();if(!n)throw new Error('请输入分组名称');if(editingGroupId)WS.renameGroup(state,editingGroupId,n);else WS.addGroup(state,n);$('group-dialog').close();commit(before,'分组已保存；可在样本设置中更改所属组');}catch(err){$('group-error').textContent=err.message;}};
 $('sample-form').onsubmit=e=>{e.preventDefault();try{const before=snapshot(),id=editingEntryId,n=$('sample-name').value.trim(),target=$('sample-group').value;if(!n)throw new Error('请输入样本名称');WS.renameEntry(state,id,n);WS.moveEntry(state,meta,id,target);$('sample-dialog').close();reply=null;mapping=null;commit(before,'样本设置已保存；当前组的门已加载');}catch(err){$('sample-error').textContent=err.message;}};
@@ -28483,7 +28661,13 @@ for(const key of uiPalettes){
 }
 $('theme-select').onchange=()=>{setTheme($('theme-select').value);persist();};$('source-info').onclick=sourceDialog;$('add-table-column').onclick=openColumn;
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();for(const b of document.querySelectorAll('[data-export]'))b.onclick=()=>exportAction(b.dataset.export);for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>setTab(b.dataset.tab);
-$('import-plan').onclick=()=>$('plan-file').click();
+$('import-plan').onclick=()=>{
+ if(!state.workspace.entries.length){
+  ioFeedback('JSON 方案不含数据，请先导入对应的 FCS 文件。',true);return;
+ }
+ $('plan-file').click();
+};
+$('import-folder').onclick=()=>importController?.open({folder:true});
 $('plan-file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  const owner=state, token=++importSeq, signature=JSON.stringify(owner), sourcesSignature=JSON.stringify(meta.samples), umap=activeUmapView;
@@ -28574,8 +28758,8 @@ $('plan-file').onchange=async e=>{
    history.undo.splice(0,history.undo.length,...undo);history.redo.splice(0,history.redo.length,...redo);
    syncHistoryButtons();throw error;
   }
-  $('export-panel').hidePopover?.();
- }catch(err){if(isCurrent())message('导入失败：'+err.message,true);}
+  closeExports();ioFeedback(notice);
+ }catch(err){if(isCurrent()){const text='导入失败：'+err.message;message(text,true);ioFeedback(text,true);}}
  finally{if(token===importSeq)e.target.value='';}
 };
 function draftMissingSamples(saved){
@@ -28635,8 +28819,9 @@ function syncEventCoverage(){
  const b=$('event-coverage');if(!b)return;
  const count=[...savedSourceIds(state)].filter(id=>!fileSourceIds.has(id)).length;
  b.hidden=!count;
- b.textContent=count?count+' 份新来源未存入原文件 · 另存 HTML':'';
- b.title='草稿只含方案和视图。下载后请保留新的 HTML 文件。';
+ const sent=$('draft-status')?.dataset.state==='download';
+ b.textContent=count?(sent?'请保留下载副本':count+' 份新数据 · 另存'):'';
+ b.title='原文件不含这 '+count+' 份新来源。草稿只记录方案和视图，点击另存 HTML 副本。';
 }
 function setTaskAppearance(tab){
  const wb=document.querySelector('.workbench'),pane=document.querySelector('.analysis-pane');
@@ -28755,10 +28940,34 @@ function updateExports(){
    for(const kind of ['svg','png'])add('合并图 '+kind.toUpperCase(),()=>mergeController.exportFigure(kind));
  }else if(tab==='batch')local('批量检查 · 整组 PNG','.batch-export-png');
  else if(tab==='table')local('统计表 · 当前列 CSV','#table-csv');
- if(box.children.length)box.append(document.createElement('hr'));
+ const count=state.workspace.entries.length;
+ const used=savedSourceIds(state).size,total=meta.samples.length;
+ const batch=importController?.getProgress?.();
+ $('save-name').placeholder=defaultSaveName();
+ $('save-current').textContent=used?'包含 '+used+' 份引用来源':'保存空白工作台';
+ $('save-archive').textContent='保留全部 '+total+' 份来源';
+ $('save-hint').textContent=total>used
+  ?'当前副本会略去 '+(total-used)+' 份未引用来源。完整归档包含已移除来源和原路径。'
+  :'浏览器草稿只保留方案和视图。打开 HTML 副本可继续分析。';
+ $('save-batch').hidden=!batch||batch.imported===batch.total;
+ if(batch)$('save-batch').textContent='本批已导入 '+batch.imported+'/'+batch.total+'，未完成和失败的文件不会写入副本。';
+ $('export-results').hidden=!count;
+ $('export-empty').hidden=!!count;
+ $('export-view').hidden=!box.children.length;
+ $('export-view-title').textContent=({stats:'统计绘图',layout:'组图',merged:'合并绘图',table:'统计表',batch:'批量检查'})[tab]||'当前视图';
+ const group=WS.activeGroup(state);
+ const single=group&&WS.usesEntryPlans(state,group);
+ $('plan-scope').textContent=single?'当前样本':'当前分组';
+ const label=entry?('P'+(index+1)+' · '+entry.name):'未选择主图';
+ $('export-sample').textContent=label;$('export-sample').title=label;
+ for(const kind of ['plan','strategy','csv','csv-full','html-archive']){
+   const target=panel.querySelector('[data-export="'+kind+'"]');if(!target)continue;
+   target.disabled=kind==='html-archive'?!total:kind==='plan'?(!group||!groupSamples().length||(single&&state.ui.noSample)):kind==='strategy'?(!count||state.ui.noSample):!group||!groupSamples().length;
+ }
+
  for(const kind of ['png','svg']){
    const target=panel.querySelector('[data-export="'+kind+'"]');if(!target)continue;
-   target.textContent='主图'+(index>=0?' P'+(index+1):'')+' · '+(entry?.name||'未选择样本')+' · '+kind.toUpperCase();
+   target.title=label+' · '+(kind==='png'?'高分辨率 PNG':'SVG 可包含位图');
    target.disabled=!active?.config;
  }
 }
@@ -28766,6 +28975,11 @@ function setupReviewControls(){
  const host=$('comparison-board'),toggle=$('show-view-options'),menu=$('view-options');if(!toggle||!host||!menu)return;
  syncEventCoverage();syncBrowseControls();
  $('event-coverage').onclick=()=>exportAction('html');
+ $('save-now').onclick=()=>exportAction('html');
+ $('export-close').onclick=()=>{closeExports();$('export-trigger').focus();};
+ $('save-name').onkeydown=e=>{
+   if(!e.isComposing&&(e.key==='Enter'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'))){e.preventDefault();exportAction('html');}
+ };
  $('export-trigger').addEventListener('click',updateExports,true);
  const expand=open=>{menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));};
  toggle.onclick=()=>expand(menu.hidden);
@@ -29307,7 +29521,10 @@ function workbenchCommands(){
  const hasSamples=state.workspace.entries.length>0,hasPlot=hasSamples&&!state.ui.noSample&&!emptyPanelActive(),ready=!booting;
  const action=(id,label,description,button,extra={})=>({id,label,description,disabled:!ready||!$(button)||$(button).disabled,run:()=>$(button).click(),...extra});
  return [
-  action('import','导入 FCS','选择文件或文件夹，追加到工作台','import-fcs',{keywords:'open file 数据 文件'}),
+  action('import','导入 FCS','选择一个或多个文件，新建分组','import-fcs',{keywords:'open file 数据 文件'}),
+  action('import-folder','导入文件夹','读取文件夹中的 FCS 文件','import-folder',{keywords:'folder 批量'}),
+  action('import-plan','导入分析方案','载入单份方案或全部分组 JSON','import-plan',{disabled:!ready||!hasSamples}),
+  action('exports','保存与导出','命名副本、完整归档、图表和方案','export-trigger',{keywords:'export CSV JSON HTML PNG SVG'}),
   action('save','另存为 HTML','打包当前分析和引用的事件来源','export-trigger',{shortcut:'Ctrl / ⌘ S',run:()=>exportAction('html')}),
   action('undo','撤销','撤销最近一次工作台编辑','undo',{shortcut:'Ctrl / ⌘ Z'}),
   action('redo','重做','恢复最近一次撤销的编辑','redo',{shortcut:'Ctrl / ⌘ Shift Z'}),
@@ -29350,9 +29567,14 @@ function setupWorkbenchUi(){
   await startWorker();
   $('plot-loading').textContent='正在绘图…';
   setupFeatureControllers();
-  importController=globalThis.FacsFcsImport?.createController({getState:()=>state,getMeta:()=>meta,request:call,snapshot,commit:importCommitted,notify:message,button:$('import-fcs')});
+  importController=globalThis.FacsFcsImport?.createController({getState:()=>state,getMeta:()=>meta,request:call,snapshot,commit:importCommitted,
+   notify:(text,error)=>{message(text,error);if(error||/^导入(结束|已暂停)/.test(text))ioFeedback(text,error);},
+   button:$('import-fcs')});
   importController?.wireRail?.();
-  if(importController)$('import-fcs').disabled=$('empty-import-fcs').disabled=false;
+  if(importController){
+   for(const id of ['import-fcs','empty-import-fcs','import-folder','empty-folder'])$(id).disabled=false;
+  }
+  $('import-plan').disabled=$('save-now').disabled=$('export-trigger').disabled=false;
   await refresh();draftBaseline=draftKey();
   if(shouldOfferDraft(draftSaved))offerDraft(draftStored);
   setupWorkbenchUi();booting=false;message('准备就绪 · 数据只在本机计算；原 FCS 保持只读');

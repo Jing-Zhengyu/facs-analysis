@@ -820,19 +820,28 @@
         rejectPreview = reject;
         dialog = document.createElement('dialog'); dialog.id = 'fcs-import-dialog'; dialog.className = 'fcs-import-dialog'; dialog.setAttribute('aria-label', '导入 FCS 确认');
         const heading = document.createElement('h2'); heading.textContent = '导入 FCS'; dialog.appendChild(heading);
-        const summary = document.createElement('p');
-        summary.textContent = (stage.groupId ? '使用目标分组方案。' : '新建独立分组。') + '本批 ' + session.items.length + ' 个文件使用相同的通道和命名选项。';
-        dialog.appendChild(summary);
+        const pending = session.items.filter(item => item.status === 'pending');
+        const summary = document.createElement('div'); summary.className = 'import-summary';
+        const count = document.createElement('strong'); count.textContent = pending.length + ' 个 FCS 文件';
+        const destination = document.createElement('label');
+        const group = document.createElement('input');
+        group.type = 'text'; group.id = 'import-group-name'; group.maxLength = 100;
+        group.placeholder = pending.length > 1 ? '导入 FCS' : '自动使用样本名';
+        group.value = session.groupName || '';
+        if (stage.groupId) destination.textContent = '加入分组 · ' + stage.destination.group.name;
+        else destination.append('新分组名称', group);
+        summary.append(count, destination); dialog.appendChild(summary);
+        const title = document.createElement('h3'); title.textContent = '样本名称预览'; dialog.appendChild(title);
         const strip = document.createElement('input'); strip.type = 'checkbox'; strip.id = 'fcs-import-strip-index'; strip.checked = session.stripIndex;
         const common = document.createElement('input'); common.type = 'checkbox'; common.id = 'fcs-import-strip-common';
         common.checked = !!session.sharedPart && session.stripCommon; common.disabled = !session.sharedPart;
-        for (const [input, text] of [[strip, '删除原文件名末尾的数字编号（保留 Experiment_Group 样本编号）'],
-          [common, session.sharedPart ? '删除样品名中相同的部分（' + session.sharedPart + '）' : '删除样品名中相同的部分（本批次未检测到）']]) {
+        for (const [input, text] of [[strip, '去掉文件名末尾编号，保留样本序号'],
+          [common, session.sharedPart ? '去掉共同部分「' + session.sharedPart + '」' : '未检测到共同部分']]) {
           const label = document.createElement('label'); label.className = 'fcs-import-option'; label.append(input, text); dialog.appendChild(label);
         }
         const list = document.createElement('ul'); list.className = 'fcs-import-list'; dialog.appendChild(list);
         const selectable = first.descriptor.sample.channels;
-        const section = document.createElement('fieldset'); section.className = 'fcs-import-channels'; dialog.appendChild(section);
+        const section = document.createElement('fieldset'); section.className = 'fcs-import-channels';
         const legend = document.createElement('legend');
         legend.textContent = stage.peers.length ? '导入通道（已按目标分组预设）' : '导入通道（默认全部）';
         section.appendChild(legend);
@@ -844,38 +853,57 @@
           label.append(input, pnn); section.appendChild(label); boxes.push(input);
         }
         const chosen = () => boxes.filter(box => box.checked).map(box => box.value);
+        const actions = document.createElement('div'); actions.className = 'channel-actions';
+        dialog.append(actions, section);
+        const counter = document.createElement('span'); counter.setAttribute('role','status'); actions.appendChild(counter);
+        const updateCount = () => {
+          counter.textContent = '已选通道 ' + chosen().length + ' / ' + boxes.length;
+          error.hidden = true;
+        };
+        for (const [label, apply] of [['全选', () => true], ['清空', () => false], ['恢复默认', box => session.channels.includes(box.value)]]) {
+          const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = label;
+          btn.onclick = () => { for (const box of boxes) box.checked = apply(box); updateCount(); };
+          actions.appendChild(btn);
+        }
         const fill = () => {
           list.replaceChildren();
           let prefix = session.prefixStart;
-          for (const item of session.items) {
-            if (item.status !== 'pending') continue;
+          for (const item of pending) {
             const li = document.createElement('li');
             const name = importName(item.file.name, strip.checked, common.checked ? session.sharedPart : '');
-            li.textContent = String(prefix++).padStart(3, '0') + '_' + name + (item === first
-              ? ' · 全量 ' + first.descriptor.sample.event_count + ' 事件 · ' + chosen().length + ' 通道' : '');
+            const nameLabel = document.createElement('span');
+            nameLabel.textContent = String(prefix++).padStart(3, '0') + '_' + name;
+            nameLabel.title = item.file.name;
+            const size = document.createElement('small');
+            size.textContent = item === first ? first.descriptor.sample.event_count.toLocaleString() + ' 事件' : '待读取';
+            li.append(nameLabel,size);
             list.appendChild(li);
           }
         };
         strip.onchange = common.onchange = fill;
-        for (const input of boxes) input.onchange = fill;
+        for (const input of boxes) input.onchange = updateCount;
         fill();
         const note = document.createElement('p');
         const excluded = session.items.filter(item => item.status === 'failed').length;
-        note.textContent = '确认后读取完整数据并计算 SHA256。原 FCS 保持只读。' + (excluded ? ' 已发现 ' + excluded + ' 个无法导入的文件。' : '') +
+        note.className = 'import-note';
+        note.textContent = '设置应用于本批文件。确认后读取完整数据并计算 SHA256，仅在本机处理。' + (excluded ? ' 已发现 ' + excluded + ' 个无法导入的文件。' : '') +
           (session.ignored ? ' 忽略 ' + session.ignored + ' 个非 FCS 文件。' : '');
         dialog.appendChild(note);
-        const error = document.createElement('p'); error.id = 'fcs-import-error'; error.className = 'form-error'; error.hidden = true; dialog.appendChild(error);
-        const yes = document.createElement('button'); yes.id = 'fcs-import-confirm'; yes.type = 'button'; yes.textContent = '导入';
+        const error = document.createElement('p'); error.id = 'fcs-import-error'; error.className = 'form-error'; error.setAttribute('role','alert'); updateCount(); dialog.appendChild(error);
+        const yes = document.createElement('button'); yes.id = 'fcs-import-confirm'; yes.type = 'button'; yes.className = 'primary'; yes.textContent = '导入 ' + pending.length + ' 个文件';
         yes.onclick = () => {
           try { guard(stage); }
           catch (e) { reject(e); return; }
           const channels = chosen();
+          if (!channels.length) { error.textContent = '请至少选择一个通道。'; error.hidden = false; return; }
+          if (!stage.groupId) session.groupName = group.value.trim();
           try { project(first.descriptor.sample, channels, stage.destination); }
           catch (e) { error.textContent = readable(e); error.hidden = false; return; }
           rejectPreview = null; closeDialog(); resolve({channels, stripIndex: strip.checked, stripCommon: common.checked});
         };
-        dialog.appendChild(yes);
-        const no = document.createElement('button'); no.id = 'fcs-import-cancel'; no.type = 'button'; no.textContent = '取消'; no.onclick = cancel; dialog.appendChild(no);
+        const no = document.createElement('button'); no.id = 'fcs-import-cancel'; no.type = 'button'; no.textContent = '取消'; no.onclick = cancel;
+        const footer = document.createElement('div'); footer.className = 'dialog-actions';
+        footer.append(no,yes); dialog.appendChild(footer);
         showDialog(heading);
       });
     }
