@@ -6,7 +6,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createHarness, scriptBody, plan } = require('./facs15_contract_harness.cjs');
+const { createHarness, scriptBody, plan, makeDocument, syntheticFixture } = require('./facs15_contract_harness.cjs');
 
 const assetDir = path.resolve(process.argv[2] || path.join(__dirname, '..', 'assets', 'report'));
 const flag = name => process.argv.slice(3).find(a => a.startsWith('--' + name + '='))?.slice(name.length + 3);
@@ -16,6 +16,22 @@ const test = (id, fn) => tests.push({ id, fn });
 // The bundled workbench ships with no samples and no event blocks.
 const blankHarness = (extra = {}) => createHarness(assetDir, {
   ids: [], ui: { sampleId: null, x: null, y: null, ranges: {} }, ...extra,
+});
+
+test('blank.first-paint-uses-the-current-file-before-worker-init', async () => {
+  for (const ids of [[], ['s1']]) {
+    const source=syntheticFixture(assetDir,{ids});
+    const doc=makeDocument(source), get=id=>doc.getElementById(id);
+    assert.ok(source.indexOf('id="facs-startup"') < source.indexOf('id="facs-engine"'));
+    assert.equal(get('plot-loading').hidden,true,'no loading text while parsing');
+    assert.equal(get('empty-workspace').hidden,true,'no empty state before reading metadata');
+    require('node:vm').runInNewContext(scriptBody(source,'facs-startup'),{document:doc});
+    assert.equal(get('plot-loading').hidden,ids.length===0);
+    assert.equal(get('plots-workspace').hidden,ids.length===0);
+    assert.equal(get('empty-workspace').hidden,ids.length>0);
+    assert.equal(get('empty-import-fcs').disabled,true);
+    if(!ids.length)assert.match(get('empty-workspace').textContent,/导入 FCS/);
+  }
 });
 
 test('blank.boots-without-events', async () => {

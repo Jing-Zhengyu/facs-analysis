@@ -44,7 +44,8 @@ def test_build_shell_html_is_data_free_but_ordinary():
     assert 'id="shell-banner"' not in text, 'No read-only banner in a copied workbench'
     assert 'name="referrer" content="no-referrer"' in text
     # Blank files guide the user to import rather than claiming embedded sources.
-    assert 'installBlankWorkspaceHints' in text
+    assert re.search(r'<div\b(?=[^>]*\bid="plot-loading")(?=[^>]*\bhidden\b)[^>]*>', text)
+    assert text.index('id="facs-meta"') < text.index('id="facs-startup"') < text.index('id="facs-engine"')
     assert '导入 FCS' in text
     assert digest == report.current_asset_digest()
 

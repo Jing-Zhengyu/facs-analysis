@@ -32,6 +32,13 @@ const clone = v => JSON.parse(JSON.stringify(v));
 const densityStyle = () => 'native';
 // Snapshot the pristine document now; serialize it only when saving HTML.
 const initialDocumentClone = typeof document.documentElement.cloneNode === 'function' ? document.documentElement.cloneNode(true) : null;
+// A saved file may have different sources. Keep both views hidden in the
+// serialized markup until its own startup script has read the new metadata.
+if(initialDocumentClone){
+ for(const id of ['plots-workspace','plot-loading','empty-workspace']){
+   initialDocumentClone.querySelector('#'+id).hidden=true;
+ }
+}
 const initialDocumentText = initialDocumentClone ? null : '<!doctype html>\n' + document.documentElement.outerHTML;
 const initialDocument = () => initialDocumentText ?? '<!doctype html>\n' + initialDocumentClone.outerHTML;
 const Core = globalThis.FacsCore;
@@ -51,7 +58,7 @@ if(!Array.isArray(state.ui.statsOptions.metrics)||!state.ui.statsOptions.metrics
 state.ui.autoFillSubplots=state.ui.autoFillSubplots!==false;state.ui.noSample=state.ui.noSample===true;state.ui.syncSampleSwitch=state.ui.syncSampleSwitch===true;state.ui.showPopulationBadge=state.ui.showPopulationBadge!==false;state.ui.gatesApplyToAll=state.ui.gatesApplyToAll!==false;applyPopulationBadgeVisibility();
 state.ui.showSampleRail=state.ui.showSampleRail!==false;state.ui.showPopulationRail=state.ui.showPopulationRail!==false;applyRailVisibility();
 WS.init(state,meta); WS.bind(state,meta);
-installBlankWorkspaceHints();
+syncEmptyWorkspaceHints();
 let worker, requestSeq = 0, viewSeq = 0, drawerSeq = 0, reply = null, mapping = null, lastOpts = null;
 let boardController=null, compensationController=null, advancedController=null, importController=null, layoutController=null, mergeController=null, umapController=null, umapMount=null,activeUmapView=null;
 let commandController=null;
@@ -3619,8 +3626,16 @@ function renderNoSampleSelection(){
 }
 // A blank workbench has no embedded sources: guide the user to import FCS and
 // hide the restore action. Copies are ordinary files and save like any report.
-function installBlankWorkspaceHints(){if(meta.samples.length)return;const restore=$('restore-samples');if(restore){restore.hidden=true;restore.disabled=true;}const empty=$('empty-workspace');if(empty){const heading=empty.querySelector('h2'),hint=empty.querySelector('p');if(heading)heading.textContent='尚无分析样本';if(hint)hint.textContent='点击左侧“导入 FCS”，或把 FCS 文件/文件夹拖入页面。导入后可圈门、出图；保存时使用“保存 / 导出 → 另存为 HTML”生成独立文件。';}}
-function paintEmptyWorkspace(){setTaskAppearance("strategy");layoutController?.unmount();setPlotControlsDisabled(true);$('plots-workspace').hidden=true;$('empty-workspace').hidden=false;$('plot-loading').hidden=true;$('plot-error').hidden=true;sampleRows();$('gate-tree').innerHTML='';$('drawer-content').innerHTML='<p class="empty-help">添加或恢复样本后，圈门树与统计会显示在这里。</p>';$('stat-count').textContent='—';$('stat-percent').textContent='—';$('intensity-stats').innerHTML='';$('view-count').textContent='0 个分析条目';$('sampling-note').textContent='原始文件和内嵌事件保持不变';for(const id of ['copy-sample','delete-samples','sample-actions','precise-new','up-population','not-gate','open-umap'])$(id).disabled=true;}
+function syncEmptyWorkspaceHints(){
+ const hasSources=meta.samples.length>0,restore=$('restore-samples');
+ restore.hidden=restore.disabled=!hasSources;
+ if(hasSources){
+   const empty=$('empty-workspace');
+   empty.querySelector('h2').textContent='工作台中没有分析样本';
+   empty.querySelector('p').textContent='可以撤销删除，或重新从内嵌来源建立样本。原 FCS 和内嵌事件均未删除。';
+ }
+}
+function paintEmptyWorkspace(){syncEmptyWorkspaceHints();setTaskAppearance("strategy");layoutController?.unmount();setPlotControlsDisabled(true);$('plots-workspace').hidden=true;$('empty-workspace').hidden=false;$('plot-loading').hidden=true;$('plot-error').hidden=true;sampleRows();$('gate-tree').innerHTML='';$('drawer-content').innerHTML='<p class="empty-help">添加或恢复样本后，圈门树与统计会显示在这里。</p>';$('stat-count').textContent='—';$('stat-percent').textContent='—';$('intensity-stats').innerHTML='';$('view-count').textContent='0 个分析条目';$('sampling-note').textContent='原始文件和内嵌事件保持不变';for(const id of ['copy-sample','delete-samples','sample-actions','precise-new','up-population','not-gate','open-umap'])$(id).disabled=true;}
 function renderEmptyWorkspace(){activeUmapView=null;umapController?.unmount();setUmapMode(false);reply=null;mapping=null;++drawerSeq;paintEmptyWorkspace();boardController?.render();compensationController?.refreshStatus();}
 function capturePlot(gateId){if(activeUmapView&&typeof gateId!=='string')return clone(activeUmapView);const explicit=typeof gateId==='string',g=explicit&&gateId!=='root'?gate(gateId):null;if(explicit&&gateId!=='root'&&!g)throw new Error('群体不存在');const v=g?definitionView(g):explicit&&gateId==='root'?(state.ui.views.root||currentView()):currentView();return {kind:activeBranch()?'subset':'fcs',...(activeBranch()?{branchId:activeBranch().id,runId:activeBranch().runId,sourceId:sample().sourceId}:{}),entryId:state.ui.sampleId,groupId:WS.activeGroup(state).id,gate:explicit?gateId:state.ui.parent,x:v.x,y:v.y,type:v.type,space:'transformed',ranges:clone(v.ranges||{}),colormap:v.colormap||state.ui.colormap,dotPalette:v.dotPalette||'blue',linePalette:v.linePalette||'auto',densityStyle:densityStyle(v.densityStyle),histMode:v.histMode||state.ui.histMode};}
 
@@ -4078,9 +4093,13 @@ function setupWorkbenchUi(){
   // its panel context so an untouched freshly opened report stays unprompted.
   try{draftStored=localStorage.getItem(draftKeyFor());draftSaved=JSON.parse(draftStored||'null');}catch{}
   legacyDraftBaseline=JSON.stringify(state.workspace||state.plan);appearanceBaseline=appearanceKey();
-  await startWorker();setupFeatureControllers();
+  await startWorker();
+  $('plot-loading').textContent='正在绘图…';
+  setupFeatureControllers();
   importController=globalThis.FacsFcsImport?.createController({getState:()=>state,getMeta:()=>meta,request:call,snapshot,commit:importCommitted,notify:message,button:$('import-fcs')});
-  importController?.wireRail?.();await refresh();draftBaseline=draftKey();
+  importController?.wireRail?.();
+  if(importController)$('import-fcs').disabled=$('empty-import-fcs').disabled=false;
+  await refresh();draftBaseline=draftKey();
   if(shouldOfferDraft(draftSaved))offerDraft(draftStored);
   setupWorkbenchUi();booting=false;message('准备就绪 · 数据只在本机计算；原 FCS 保持只读');
  }catch(e){booting=false;$('plot-loading').hidden=true;$('plot-error').hidden=false;$('plot-error').textContent=e.message;message(e.message,true);}

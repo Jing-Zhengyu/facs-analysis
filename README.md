@@ -6,9 +6,9 @@
 
 **FCS → gating → statistics → between-group tests → publication-ready figures — in one shareable HTML file**
 
-`v1.40.0` · Python 3.11–3.13 · Windows / macOS / Linux · Fully offline · No license server
+`v1.40.1` · Python 3.11–3.13 · Windows / macOS / Linux · Fully offline · No license server
 
-[![Version](https://img.shields.io/badge/version-1.40.0-2563eb?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.40.1-2563eb?style=flat-square)](#)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776ab?style=flat-square)](#)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](#)
 [![Offline](https://img.shields.io/badge/network-none-brightgreen?style=flat-square)](#)
@@ -288,7 +288,7 @@ This repository is licensed under the **MITNC-1.0 — MIT + NO CLAUDE License** 
 
 ## Version & contributing
 
-Current version **1.40.0**. See [CHANGELOG.md](CHANGELOG.md) for history and [SKILL.md](SKILL.md) for the usage entry.
+Current version **1.40.1**. See [CHANGELOG.md](CHANGELOG.md) for history and [SKILL.md](SKILL.md) for the usage entry.
 
 Version 1.40.0 adds independent scopes, board overview, spreadsheet paste, publication previews and context-sensitive export.
 

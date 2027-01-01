@@ -6,9 +6,9 @@
 
 **FCS → 圈门 → 统计 → 组间检验 → 出版级组图，一个可分享的 HTML 文件全部搞定**
 
-`v1.40.0` · Python 3.11–3.13 · Windows / macOS / Linux · 完全离线 · 无许可证服务器
+`v1.40.1` · Python 3.11–3.13 · Windows / macOS / Linux · 完全离线 · 无许可证服务器
 
-[![Version](https://img.shields.io/badge/version-1.40.0-2563eb?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.40.1-2563eb?style=flat-square)](#)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776ab?style=flat-square)](#)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](#)
 [![Offline](https://img.shields.io/badge/network-none-brightgreen?style=flat-square)](#)
@@ -288,7 +288,7 @@ facs-analysis/
 
 ## 版本与贡献
 
-当前版本 **1.40.0**。历史见 [CHANGELOG.md](CHANGELOG.md)，使用入口见 [SKILL.md](SKILL.md)。
+当前版本 **1.40.1**。历史见 [CHANGELOG.md](CHANGELOG.md)，使用入口见 [SKILL.md](SKILL.md)。
 
 1.40.0 更新了编辑范围、多图概览、统计绘图、组图和导出。旧版界面截图仅供参考。
 
