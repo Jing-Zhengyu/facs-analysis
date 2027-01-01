@@ -1,295 +1,141 @@
-<div align="center">
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-**English** · [简体中文](README.zh-CN.md)
+<h1 align="center"><img src="docs/images/flowlens.svg" alt="FlowLens · Flow cytometry workbench" width="100%"></h1>
 
-# FACS Analysis · Offline Flow Cytometry Workbench
+<p align="center">
+  <strong>Compare FCS samples and save your editable analysis in one HTML file.</strong><br>
+  FlowLens runs in your desktop browser. Your files stay on your computer.
+</p>
 
-**FCS → gating → statistics → between-group tests → publication-ready figures — in one shareable HTML file**
+<p align="center">
+  <a href="assets/workbench.html"><strong>Offline HTML</strong></a> ·
+  <a href="#first-session">Quick start</a> ·
+  <a href="#command-line">Python CLI</a> ·
+  <a href="CHANGELOG.md">v1.40.1</a>
+</p>
 
-`v1.40.1` · Python 3.11–3.13 · Windows / macOS / Linux · Fully offline · No license server
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flowlens-board-dark.png">
+  <img src="docs/images/flowlens-board.png" width="100%" alt="FlowLens showing four synthetic samples as a density plot, a histogram, a contour plot and a Viridis density plot. The sample list is on the left and population counts are on the right.">
+</picture>
 
-[![Version](https://img.shields.io/badge/version-1.40.1-2563eb?style=flat-square)](#)
-[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776ab?style=flat-square)](#)
-[![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](#)
-[![Offline](https://img.shields.io/badge/network-none-brightgreen?style=flat-square)](#)
-[![License](https://img.shields.io/badge/license-MITNC--1.0-orange?style=flat-square)](LICENSE)
+*Four of 39 synthetic samples. P1 stays pinned as the reference while you page through the others.* [Light view](docs/images/flowlens-board.png) · [Dark view](docs/images/flowlens-board-dark.png)
 
-</div>
+## First session
 
-![FACS offline workbench — 25-panel overview](docs/images/hero.webp)
+1. **Download [workbench.html](assets/workbench.html).** On the GitHub file page, click **Download raw file** in the upper right. GitHub may say the file is too large to display. Keep the `.html` extension and open the download in a current desktop browser. No Python setup or internet connection is needed after download.
+2. **Bring in your files.** Click **导入 FCS** for individual files or **选择文件夹** for a folder. You can also drop either onto the page. Preview sample names, set a group name and check the selected channels before confirming.
+3. **Compare samples.** Pick a layout under **布局**, then click **按样本填图** to fill the board in sample-list order. Select a panel and click **固定参考** to keep it in view. Double-click a panel to enlarge it and press <kbd>Esc</kbd> to return.
+4. **Keep your work.** Click **保存** or press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>S</kbd>. Open the downloaded HTML copy to resume editing. The original FCS files stay unchanged.
 
-> Bring the analysis you keep clicking through in desktop flow software into **one self-contained HTML workbench**. Double-click to open it, send it to a collaborator, run statistics in the page, and export a full figure board. The same workflow also runs as reproducible batch jobs through the CLI and JSON plans.
+The workbench interface is in Simplified Chinese. Use <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> for quick actions. A desktop window at least 1320 pixels wide fits the full workspace.
 
----
+<details>
+<summary><strong>See the import preview and the 25-panel board</strong></summary>
 
-## Why this tool
+The preview shows how each sample will be named. The channel count updates as you select or clear channels.
 
-Compared with a typical **FlowJo desktop** workflow:
+![Import dialog with a new group name, three sample names and six selected channels](docs/images/flowlens-import.png)
 
-| | FlowJo desktop | This tool |
-| --- | --- | --- |
-| **Install** | Desktop app + commercial license | Blank workbench = one HTML file; CLI = Python 3.11–3.13 |
-| **Share** | Recipients usually need a FlowJo license to re-gate | Send the HTML — open, inspect, re-gate, read statistics |
-| **Platforms** | Windows / macOS | Windows / macOS / Linux |
-| **Batch review** | Switch samples manually in the GUI | Import a group; thumbnail wall; 9 / 12 / 20 / 25 / 36-panel boards |
-| **Group tests** | Often exported to Prism / Excel / R | Mann-Whitney U, Wilcoxon, Welch t, paired t, Kruskal-Wallis, BH correction — in the page |
-| **Automation** | Mostly GUI-driven; plugins / scripts for batch | JSON plans + CLI + SHA-256 manifests + full-event re-evaluation |
-| **Dimensionality reduction** | Usually plugins or external tools | Offline UMAP + high-dimensional k-means++ (`umap-js`, no network) |
-| **Existing WSP** | Native | `wsp-analyze` reads FlowJo WSP, re-evaluates and compares counts (read-only) |
-| **Transparency** | Depends on GUI state | Explicit `raw` / `comp` / `transformed`, compensation mode, event scope and denominators |
+**整板概览** hides editing controls so you can scan a larger batch. Use the arrow keys to move between panels.
 
-> **Note** — FlowJo is a trademark of BD. Features vary by version, module and plugin; this table is not a benchmark. The goal is routine FACS analysis, reporting and sharing — not replacing every FlowJo module.
+![Twenty-five panels with a pinned reference in the top left](docs/images/flowlens-overview.png)
 
----
+</details>
 
-## At a glance
+## Reading a result
 
-![25-panel layout and gate tree](docs/images/hero.webp)
+In the screenshot above, **Region_B contains 401 events**. The population tree shows **37.03%** because its parent, Region_A, contains 1,083 events. Relative to all 1,400 events in the sample, the same population is **28.64%**. Check the denominator when comparing a plot label with a table.
 
-- **Top tabs** switch between gating, batch checks, tables, statistical plots, merged plots and layouts. Collapse the gate tree to reclaim space.
-- **Samples** support search, groups, multi-select, duplication and drag ordering. Set gating and compensation scopes independently. Review differences before sharing again.
-- **Canvas** supports density, contour, dot and histogram views. Fill panels in list order, pin a reference and page through samples. In overview, use arrows to select a panel, double-click or press Enter to enlarge it, and press Esc to return.
-- **Right pane** shows populations, statistical options or layout properties according to the current task. Drag the divider to resize the layout inspector.
-
-### Viewing, statistics and saving
-
-Open View options for auto-fill, synchronized sample switching, population details and highlights. Paste spreadsheet conditions and pairing keys without headers. Customize category order and color, then preview a figure in physical units before export. A draft stores settings and views. Save a new HTML file to keep imported events. Older screenshots illustrate earlier releases.
-
-### Gating & dragging
-
-| Action | How it works | Typical use |
-| --- | --- | --- |
-| **Drag a population to any plot** | Drag any population from the right list (or a card in the gating tree) onto the main plot, a panel slot or the figure canvas. The target lights up; drop to show that population there. In a multi-panel board it fills or replaces the target slot. | Compare several gates side by side, or build a figure board from existing gates without re-gating. |
-| **Tracking gate (追踪, T)** | One-stroke encircle a group of events. They stay highlighted while you return to the parent, change axes or keep gating deeper. | Follow a rare subset through downstream gates and see where it lands. |
-| **Exclude gate (排除, N)** | One-stroke draw a region to remove from the active population: result = parent minus the enclosed events (stored as a helper polygon + Boolean NOT). | Clean out debris, doublets, aggregates or artifacts while keeping the rest. |
-
-Other gates: polygon, freehand, rectangle, ellipse, numeric coordinates, quadrants, histogram range and bisect. Tracking is mutually exclusive with “Highlight selected population”; it stays within the same sample/source and is not cell-type calling.
-
----
-
-## Highlights
-
-### Plot types & quick actions
-
-| Switch plot types instantly | `Ctrl / ⌘ + K` quick actions |
+| Task | Where to look |
 | --- | --- |
-| <img src="docs/images/plot-types.gif" width="430" alt="Plot type switching"> | <img src="docs/images/quick-actions.gif" width="430" alt="Quick actions palette"> |
-| Density, contour, dot and histogram redraw instantly. Gates and statistics stay unchanged. | Search and run any existing command from the keyboard. |
+| Review a gate across samples | **圈门与门树** shows the hierarchy. Drag a population onto a panel to display it. Gating and compensation can be shared independently. |
+| Check a batch | **批量检查** shows the same view across the group. **统计表** lets you choose the measurements to export. |
+| Compare conditions | **统计绘图** accepts condition labels and pairing keys pasted from a spreadsheet. Inspect individual sample points alongside the summary. |
+| Assemble a figure | In **组图**, arrange plots once, reuse the layout across samples and preview the result before exporting. |
 
-### Batch check
+## Which file should I keep?
 
-![Batch check](docs/images/batch-check.png)
+**A browser draft stores settings and views. It cannot restore newly imported events on its own.** Keep the original FCS files, and use **导出** to name a copy or choose another format.
 
-- Review the whole group at once: each thumbnail shows `N` and `% of parent`.
-- Export the entire batch as PNG.
+| What you need | Choose | What travels with the file |
+| --- | --- | --- |
+| Reopen and edit the analysis | **保存当前工作台** · HTML | Current analysis and the event sources it still references |
+| Keep every embedded source | **完整归档** · HTML | All sources in the workbench, including those removed from the sample list |
+| Reuse settings with matching data | **分析方案** · JSON | Settings for a sample, a group or the whole workspace. Load the corresponding FCS files before using **导入方案**. |
+| Work in a spreadsheet | **统计表 · 当前列** · CSV | Rows for the current group with the selected columns |
+| Share a figure | **PNG** or **SVG** | A rendered image. SVG files may contain raster layers. |
 
-### Statistics plotting
+> **Before sharing** check source counts and sample names. HTML copies contain event data. A full archive can also retain original paths and removed sources. If only a chart is needed, export the chart.
 
-![Statistics plotting](docs/images/stats-plot.png)
+<details>
+<summary><strong>See the export menu in the statistics view</strong></summary>
 
-- **Metrics**: `% of parent`, `% of total`, count, Median, Mean, Geo mean, P25 / P75, SD, CV, Robust CV.
-- **Charts**: bar + points, dot plot, box plot, violin plot.
-- **Tests**: Mann-Whitney U, Wilcoxon, Welch t, paired t, Kruskal-Wallis, pairwise BH correction.
-- Duplicates from the same source are deduplicated; `n < 3` shows descriptive statistics only.
-- Export values CSV, tests CSV, SVG and PNG.
+The export menu follows the active view. Here it offers sample values, test results and a standalone statistics page alongside the workbench save options.
 
-### Figure layout
+![Statistics view with three synthetic groups and the export menu open](docs/images/flowlens-save.png)
 
-| Template editor | All samples from one template |
-| --- | --- |
-| <img src="docs/images/layout-editor.png" width="430" alt="Figure layout editor"> | <img src="docs/images/layout-all-samples.png" width="430" alt="All samples layout"> |
-| Drag populations in, connect parent–child gates, align, distribute, pan and zoom. | Apply one template to every sample in a grid; move or scale blocks. |
+</details>
 
-- Export **SVG** (vector axes, gates, text, connectors) and **PNG** (1× / 2× / 3×).
-- Borderless canvas; elements can be locked, hidden, moved or scaled proportionally.
+## Command line
 
-### Compensation & transforms
-
-![Compensation settings](docs/images/compensation.png)
-
-- Embedded `SPILL` / `SPILLOVER`, custom matrices, or explicit no-compensation.
-- Percent matrix editing with signed heat map; `comp = raw @ inv(S)` solved jointly.
-- Uncompensated vs candidate previews update live; sources are validated before applying.
-- Channels show `PnS (PnN)`; works with exports where `$PnN` is not a dye name (e.g. Attune `BL1-A`).
-
-> **Tip — tuning compensation:** you only need to watch the **first preview plot**. It shows the selected matrix row × column channel pair (X = row source, Y = column target), with uncompensated vs candidate side by side. The other channel pairs are just an overview.
-
-Transforms: `logicle`, `hyperlog`, FlowJo `biex`, `asinh`, `log10`, `linear` (the HTML workbench supports linear / log10 / asinh / logicle).
-
-### Offline UMAP & clustering
-
-![UMAP](docs/images/umap.png)
-
-- One joint run over all samples in the group; fixed-seed sampling, z-score, high-dimensional k-means++ and UMAP 2D.
-- Color by cluster, channel, sample or group; export selected events, CSV, JSON or PNG.
-- Gates drawn on UMAP can enter a regular channel subset branch for further gating.
-
-### Import & workspace
-
-- Import FCS with an optional channel subset; batch imports are numbered in filename order.
-- Drag-and-drop files / folders; each group keeps its own gates, layout and panels.
-- Auto-saved browser drafts store plans and views only; **Save as HTML** packs events and analysis state for offline reuse.
-- Undo / redo covers gating, editing, deleting, figure layout and statistics conditions.
-- Light / dark themes, theme colors, comfortable / compact density; 1320px minimum width.
-
----
-
-## Quick start
-
-### A. Zero install — open a blank workbench
+The Python CLI is optional. From the repository root, create a fresh blank copy with the standard library alone.
 
 ```bash
-# Only the system Python 3.11+ is needed (no numpy / flowkit / network)
-python scripts/facs.py shell --out out/facs-workbench.html
+python scripts/facs.py shell --out out/FlowLens.html
 ```
 
-Open the file in a browser, then click **Import FCS** or drag files / folders in.
+<details>
+<summary><strong>Set up Python 3.11–3.13 for batch work</strong></summary>
 
-### B. Install and build a data-embedded workbench
-
-**Windows (PowerShell)**
+**Windows PowerShell**
 
 ```powershell
-pwsh -File scripts/setup.ps1
-$py = ".venv/Scripts/python.exe"
-& $py -I -B scripts/facs.py doctor
-
-& $py -I -B scripts/facs.py html '<FCS folder or file>' `
-  --out out/report.html --compensation none --max-events 100000 --title 'Flow cytometry workbench'
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -I -B scripts/facs.py doctor
 ```
 
-**macOS / Linux**
+**macOS or Linux**
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -I -B scripts/facs.py html '<FCS folder or file>' \
-  --out out/report.html --compensation none --max-events 100000 --title 'Flow cytometry workbench'
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -I -B scripts/facs.py doctor
 ```
 
-- `--max-events` is the per-sample embedded event cap (default 100000; `0` = all events).
-- With an approved plan, pass `--plan '<plan.json>'` and omit `--compensation`.
-- To use the FCS-embedded compensation matrix, pass `--compensation embedded` explicitly.
+</details>
 
-### C. Reuse a FlowJo WSP
+<details>
+<summary><strong>Build a report and recalculate against the original files</strong></summary>
+
+With the environment active, replace `data/` with your FCS directory. Use a new output path for each report.
 
 ```bash
-.venv/bin/python -I -B scripts/facs.py wsp-analyze '<analysis.wsp>' \
-  --fcs-root '<folder with matching FCS>' --out out/wsp_run
+python -I -B scripts/facs.py html data/ --out out/review.html
 ```
 
-Re-evaluates the original gate tree, compensation and transforms, and reports per-gate differences. WSP is read-only; no lossless write-back.
+The `html` command embeds up to **100,000 events per sample** by default. Use `--max-events 0` for all events. This cap applies to the CLI report builder. A saved HTML copy can only carry events already in the workbench.
 
----
-
-## Command cheat sheet
-
-| Goal | Command |
-| --- | --- |
-| Blank workbench | `facs.py shell --out out/workbench.html` |
-| Data-embedded workbench | `facs.py html <FCS…> --out out/report.html` |
-| Full-event batch analysis | `facs.py analyze <FCS…> --plan plan.json --out run/` |
-| Full-event re-evaluation from a workbench plan | `facs.py workspace-analyze --workspace ws.json --fcs-root <FCS folder> --out full_run/` |
-| Reproduce a FlowJo WSP | `facs.py wsp-analyze <analysis.wsp> --fcs-root <FCS folder> --out out/wsp_run` |
-| Thresholds & sensitivity | `facs.py threshold` / `facs.py sensitivity` |
-| Multi-group overlay | `facs.py overlay <FCS…> --plan plan.json --gate live --channel GFP --out overlay.png` |
-| Export events in a gate | `facs.py export-events` |
-| Exploratory PCA / UMAP | `facs.py explore` |
-| Metadata check | `facs.py inspect <FCS folder> --out metadata.json` |
-
-Entry point: `python -I -B scripts/facs.py --help`. See [analysis plan](references/analysis-plan.md) and [workbench reference](references/html-workbench.md).
-
----
-
-## Reproducible flow
-
-1. **Gate in the browser** — `facs.py html` builds a self-contained workbench.
-2. **Export the plan** — **Save / Export** writes `workspace.json` (`format: facs-workspace-1`).
-3. **Re-evaluate on all original events**:
-
-   ```bash
-   .venv/bin/python -I -B scripts/facs.py workspace-analyze \
-     --workspace out/exported_workspace.json --fcs-root /data/fcs --out out/full_run
-   ```
-
-   Writes `summary.csv`, `statistics.csv`, `failures.json`, `manifest.json` and per-entry results. Exit codes: `0` all OK, `2` some entries failed, `1` command error.
-
-4. **Version everything** — plans are readable JSON (`schema_version: 1`) and can live in Git with sample groups, replicates and controls.
-
----
-
-## Use cases
-
-- Reporter genes / knock-ins: GFP, RFP, BFP positivity and MFI.
-- Immunophenotyping: CD4 / CD8 / marker quadrants and group comparisons.
-- CRISPR screen review: batch gates, positive-gate percentages, figure boards.
-- Lab sharing: give collaborators an offline HTML — no install, no license.
-- FlowJo migration: re-evaluate WSP results and compare differences.
-
----
-
-## Tests & quality
-
-- Python regression: `python -m pytest tests -q`; front-end contracts: Node.js (`tests/*.cjs`).
-- GitHub Actions runs the full suite on Windows and Ubuntu.
-- Changelog and validation records: [CHANGELOG.md](CHANGELOG.md), `references/*-validation.md`.
+To recalculate on the original events, choose **导出 → 全部分组** and save the JSON as `workspace.json`. Supply a new or empty output directory.
 
 ```bash
-TASK="$(mktemp -d)"
-.venv/bin/python -I -B -m pytest tests -q \
-  --basetemp="$TASK/run" -o cache_dir="$TASK/pytest_cache"
+python -I -B scripts/facs.py workspace-analyze --workspace workspace.json --fcs-root data/ --out out/full
 ```
 
----
+Check `failures.json` before using `summary.csv` and `statistics.csv`. The run also writes `manifest.json`. Counts can change if the original report used a subset of events.
 
-## Boundaries
+</details>
 
-- **WSP is read-only.** Ellipse gates are approximated as polygons; check the difference table.
-- **No spectral unmixing.** No AutoSpill, SSM or spectral unmixing; single-stain candidates need experimental controls.
-- **Event scope is explicit.** HTML embeds at most 100,000 events per sample by default. Full events: `--max-events 0` or `workspace-analyze`.
-- **Tests are exploratory.** They need proper design and biological replicates; duplicates do not add replicates; `n < 3` is not tested.
-- **UMAP is exploratory.** Clusters are not cell types; z-score is fitted on the current sample only.
-- **Browser import scope.** Single list-mode FCS 2.0 / 3.0 / 3.1 only; extract ZIP with `facs.py unpack` first.
-- **Desktop layout.** Minimum width 1320px; no mobile layout.
-- **Not a full FlowJo replacement.** Spectral cytometry, complex plugins and WSP write-back should stay in their original workflow.
+## Compatibility and scope
 
----
+- The browser reads single-dataset, list-mode **FCS 2.0, 3.0 and 3.1** files. Extract ZIP archives first.
+- The CLI can read FlowJo workspaces with `wsp-analyze`. It does not write back to WSP. Review count differences, particularly for ellipse gates approximated by polygons.
+- Compensation and display transforms are separate controls. Spectral unmixing is outside the scope of this project.
+- UMAP, clustering and statistical tests are exploratory. Copies of the same sample do not add independent replicates.
 
-## Repository layout
+[Workbench reference](references/html-workbench.md) · [Plan format](references/analysis-plan.md) · [Example plans](examples/) · [Agent instructions](SKILL.md) · [Contributing](CONTRIBUTING.md)
 
-```text
-facs-analysis/
-├─ SKILL.md                  # Agent / usage entry and version notes
-├─ CHANGELOG.md              # Full version history and validation results
-├─ README.md                 # English README (default)
-├─ README.zh-CN.md           # 简体中文 README
-├─ LICENSE                   # MITNC-1.0 (MIT + NO CLAUDE License)
-├─ scripts/                  # facs.py, analysis, HTML packaging, WSP tools
-├─ assets/
-│  ├─ workbench.html         # Bundled blank offline workbench
-│  ├─ workbench-<version>.html
-│  └─ report/                # Workbench front-end source and vendor files
-├─ tests/                    # pytest and Node contract tests
-├─ references/               # Plans, workbench rules, instruments, validation
-├─ examples/                 # Example plans
-└─ docs/images/              # README screenshots and GIFs
-```
-
----
-
-## License
-
-This repository is licensed under the **MITNC-1.0 — MIT + NO CLAUDE License** ([LICENSE](LICENSE)):
-
-- MIT-style permissions for everyone **except Anthropic, PBC** and its affiliates, personnel acting on its behalf, and Anthropic-operated crawlers, training/evaluation pipelines, products and internal models.
-- Anthropic is granted no rights to access, copy, train on, evaluate, benchmark, distill from or otherwise use this work — or datasets, benchmarks and weights derived from it.
-- Everyone else may use, modify, redistribute and sell the work, provided the copyright notice, license text and Section 2 remain with copies and derivatives.
-- MITNC-1.0 is a **source-available** license, not an OSI-approved open-source license, because it excludes a specific organization.
-
-## Version & contributing
-
-Current version **1.40.1**. See [CHANGELOG.md](CHANGELOG.md) for history and [SKILL.md](SKILL.md) for the usage entry.
-
-Version 1.40.0 adds independent scopes, board overview, spreadsheet paste, publication previews and context-sensitive export.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. Do not commit real FCS samples, patient / experimental data, local absolute paths or secrets. Screenshots and GIFs use synthetic / demo data only.
+**License** · [MITNC-1.0 — MIT + NO CLAUDE](LICENSE). This source-available license includes redistribution requirements in Section 1 and exclusions in Section 2.

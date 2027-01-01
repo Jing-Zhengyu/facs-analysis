@@ -1,295 +1,141 @@
-<div align="center">
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
 
-[English](README.md) · **简体中文**
+<h1 align="center"><img src="docs/images/flowlens.svg" alt="FlowLens · 流镜，流式细胞分析工作台" width="100%"></h1>
 
-# FACS Analysis · 离线流式细胞术工作台
+<p align="center">
+  <strong>同屏比较 FCS 样本，一个 HTML 文件就能保存分析进度。</strong><br>
+  FlowLens 流镜在本机浏览器中运行，样本文件留在本地。
+</p>
 
-**FCS → 圈门 → 统计 → 组间检验 → 出版级组图，一个可分享的 HTML 文件全部搞定**
+<p align="center">
+  <a href="assets/workbench.html"><strong>下载工作台</strong></a> ·
+  <a href="#第一次使用">快速上手</a> ·
+  <a href="#命令行">Python 命令行</a> ·
+  <a href="CHANGELOG.md">v1.40.1</a>
+</p>
 
-`v1.40.1` · Python 3.11–3.13 · Windows / macOS / Linux · 完全离线 · 无许可证服务器
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flowlens-board-dark.png">
+  <img src="docs/images/flowlens-board.png" width="100%" alt="流镜的四图工作区。左侧是样本列表，中间展示密度图、直方图、等高线图和 Viridis 密度图，右侧是群体树与统计值。">
+</picture>
 
-[![Version](https://img.shields.io/badge/version-1.40.1-2563eb?style=flat-square)](#)
-[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776ab?style=flat-square)](#)
-[![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](#)
-[![Offline](https://img.shields.io/badge/network-none-brightgreen?style=flat-square)](#)
-[![License](https://img.shields.io/badge/license-MITNC--1.0-orange?style=flat-square)](LICENSE)
+*从 39 份合成样本中选出 4 份同屏查看。翻页时，左上角的 P1 始终保留为参考。* [查看浅色大图](docs/images/flowlens-board.png) · [查看深色大图](docs/images/flowlens-board-dark.png)
 
-</div>
+## 第一次使用
 
-![FACS 离线工作台 — 25 图总览](docs/images/hero.webp)
+1. **下载 [workbench.html](assets/workbench.html)**。在 GitHub 文件页右上角点击 **Download raw file**。即使页面提示文件过大、无法预览，也可以下载。保留 `.html` 后缀，用新版桌面浏览器打开即可离线使用，无需安装 Python。
+2. **导入样本**。点击「导入 FCS」选择一个或多个文件，或点击「选择文件夹」整批导入。也可以直接拖到页面上。确认前能预览样本名、填写新分组名称、勾选要保留的通道。
+3. **同屏比较**。在「布局」中选好图数，点击「按样本填图」。选中一个图位，点击「固定参考」，翻页时就能一直看到它。双击图位放大，按 <kbd>Esc</kbd> 返回。
+4. **保存进度**。点击「保存」或按 <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>S</kbd>，浏览器会下载一个 HTML 副本。下次直接打开这个副本继续编辑，原始 FCS 文件保持不变。
 
-> 把桌面流式软件里反复点出来的分析，搬进**一个自包含的 HTML 工作台**。双击打开，发给合作者继续圈门，在页面里跑统计，再导出整版组图。同一条流程也能通过 CLI 和 JSON 方案做可复现的批处理。
+按 <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> 可搜索操作。建议使用宽度至少为 1320 像素的桌面窗口，方便同时查看两侧面板和画布。
 
----
+<details>
+<summary><strong>展开查看导入预览和 25 图概览</strong></summary>
 
-## 为什么选它
+导入前先看一遍样本名。切换命名选项时，列表会同步更新，通道区也会显示已选数量。
 
-和典型的 **FlowJo 桌面版**工作流相比：
+![导入确认窗口，含新分组名称、三份样本的名称预览与六个已选通道](docs/images/flowlens-import.png)
 
-| | FlowJo 桌面版 | 本工具 |
-| --- | --- | --- |
-| **安装** | 桌面软件 + 商业许可证 | 空白工作台 = 单个 HTML；CLI = Python 3.11–3.13 |
-| **分享** | 对方通常需要 FlowJo 许可才能继续改门 | 直接发 HTML——打开即可看门、改门、看统计 |
-| **平台** | Windows / macOS | Windows / macOS / Linux |
-| **批量看图** | 在 GUI 里逐个切换样本 | 一次导入整组；缩略图墙；9 / 12 / 20 / 25 / 36 图布局 |
-| **组间检验** | 常导出到 Prism / Excel / R | Mann-Whitney U、Wilcoxon、Welch t、配对 t、Kruskal-Wallis、BH 校正——页内完成 |
-| **自动化** | 以 GUI 为主，批处理常靠插件 / 脚本 | JSON 方案 + CLI + SHA-256 manifest + 原文件全事件复算 |
-| **降维聚类** | 通常依赖插件或外部工具 | 离线 UMAP + 高维 k-means++（`umap-js`，不联网） |
-| **已有 WSP** | 原生 | `wsp-analyze` 读取 FlowJo WSP，复算并对比计数（只读） |
-| **数据透明** | 依赖界面当前状态 | 明确区分 `raw` / `comp` / `transformed`、补偿模式、事件范围与分母 |
+开启「整板概览」收起编辑工具，使用方向键在图位之间切换。
 
-> **说明** — FlowJo 是 BD 的商标。功能随版本、模块和插件不同，本表不是性能基准。目标是覆盖日常 FACS 分析、报告与共享，而不是替代 FlowJo 的全部模块。
+![25 图同屏查看，左上角固定了参考样本](docs/images/flowlens-overview.png)
 
----
+</details>
 
-## 一图看懂
+## 读懂图里的百分比
 
-![25 图布局与门树](docs/images/hero.webp)
+首图右侧的 **Region_B 有 401 个事件**。它的父群体 Region_A 有 1,083 个事件，所以「% 父门」显示 **37.03%**。同一群体如果按样本的全部 1,400 个事件计算，占比就是 **28.64%**。对照图中标签和统计表时，先看两处用的是哪个分母。
 
-- **顶部导航**可切换圈门与门树、批量检查、统计表、统计绘图、合并绘图和组图。圈门树可折叠。
-- **左侧样本栏**可搜索、多选、复制和分组。圈门与补偿各自选择全组共享或逐样本独立，重新共享前确认差异。
-- **主图**支持伪彩密度、等高线、点图和直方图。多图模式下可按列表顺序填图、固定参考样本并翻页。整板概览下按方向键选图，双击或 Enter 放大，Esc 返回。
-- **右侧**随当前任务显示群体、统计参数或组图属性。组图的属性栏可拖动调宽。
-
-### 视图、统计与保存
-
-在「视图选项」中设置自动填充子图、同步切换、门信息和高亮。在统计绘图的样本表粘贴不含表头的 Excel 分组或配对信息，可调整颜色、顺序与连线。组图可按毫米、pt 和 dpi 设置出版画布，导出前预览尺寸和重叠提醒。草稿只保存方案与视图，导入新来源后请另存 HTML。详见[操作说明与验证](references/workbench1400-validation.md)。
-
-### 圈门与拖动
-
-| 操作 | 怎么用 | 典型用途 |
-| --- | --- | --- |
-| **把群体拖到任意图位** | 从右侧群体列表（或底部圈门树的卡片）拖动任意群体，放到主图、多图图位或组图画布上；落点会高亮，松手即可显示该群体。多图布局下会填入或替换目标图位。 | 并排比较多个门，或不重新圈门、直接用已有门拼组图。 |
-| **追踪群（追踪，T）** | 按住一笔圈出一批事件；之后返回上级、换坐标轴或继续往下圈门，这批事件始终保持高亮。 | 跟踪稀有亚群，看它在下游各门中落到哪里。 |
-| **排除门（排除，N）** | 一笔圈出要从当前群体中剔除的区域：结果是「父群体 − 圈内事件」，内部以辅助多边形 + Boolean NOT 保存。 | 去掉碎片、粘连体、聚集体或伪影，保留其余事件。 |
-
-其它圈门工具：多边形、手绘、矩形、椭圆、数值精确输入、四象限、直方图范围、二分。追踪与「高亮所选群体」互斥；追踪范围限定在同一样本 / 来源内，不代表细胞类型鉴定。
-
----
-
-## 功能亮点
-
-### 图形切换与快速操作
-
-| 图形类型一键切换 | `Ctrl / ⌘ + K` 快速操作 |
+| 想做什么 | 从哪里开始 |
 | --- | --- |
-| <img src="docs/images/plot-types.gif" width="430" alt="伪彩密度、等高线、点图、直方图切换"> | <img src="docs/images/quick-actions.gif" width="430" alt="快速操作面板"> |
-| 伪彩密度、等高线、点图、直方图即时重绘；门和统计不变。 | 用键盘搜索并执行已有命令。 |
+| 跨样本复查同一个门 | 在「圈门与门树」查看父子关系，把群体拖到图位上。圈门与补偿可以分别设置共享范围。 |
+| 检查整批样本 | 「批量检查」按同一视图展开各样本。在「统计表」中选择要导出的指标。 |
+| 比较不同条件 | 在「统计绘图」中从电子表格粘贴条件和配对编号，同时查看逐样本数据点和汇总值。 |
+| 组装多面板图片 | 在「组图」里排好一个模板，再套用到其他样本。导出前可以预览版面。 |
 
-### 批量检查
+## 保存和导出怎么选
 
-![批量检查](docs/images/batch-check.png)
+**浏览器草稿只记录方案和视图，单靠草稿无法恢复新导入的事件。** 请保留原始 FCS。要给副本命名、完整归档或单独导出图表，点击右上角「导出」。
 
-- 一次查看整组样本：每个缩略图显示 `N` 与 `% 父门`。
-- 整批导出 PNG。
+| 下次要做什么 | 选择 | 文件里有什么 |
+| --- | --- | --- |
+| 继续编辑本次分析 | 保存当前工作台 · HTML | 当前分析及仍被引用的事件来源 |
+| 保留全部内嵌来源 | 完整归档 · HTML | 工作台中的全部来源，包括已从样本列表移除的来源 |
+| 用相同数据复用设置 | 分析方案 · JSON | 当前样本、当前分组或全部分组的方案。先载入对应 FCS，再点击「导入方案」。 |
+| 交给电子表格处理 | 统计表 · 当前列 · CSV | 当前分组的样本与所选统计列 |
+| 只分享图片 | PNG 或 SVG | 当前图或组图。SVG 中可能包含位图图层。 |
 
-### 统计绘图
+> **分享前先核对来源数量和样本名。** HTML 副本包含事件数据，完整归档还可能保留原始路径和已移除的来源。对方只需要看图时，单独导出图片即可。
 
-![统计绘图](docs/images/stats-plot.png)
+<details>
+<summary><strong>展开查看统计绘图页的导出菜单</strong></summary>
 
-- **指标**：`% 父门`、`% 全部事件`、事件数、Median、Mean、Geo mean、P25 / P75、SD、CV、Robust CV。
-- **图型**：柱 + 点、点图、箱线图、小提琴图。
-- **检验**：Mann-Whitney U、Wilcoxon、Welch t、配对 t、Kruskal-Wallis、两两 BH 校正。
-- 同源副本自动去重；`n < 3` 只显示描述统计。
-- 导出数据 CSV、检验 CSV、SVG 和 PNG。
+导出菜单会随视图变化。在统计绘图页，可以单独下载逐样本数据、检验结果，或保存整页统计报告。
 
-### 组图 / 版面
+![三组合成样本的统计绘图与右上角展开的导出菜单](docs/images/flowlens-save.png)
 
-| 模板编辑 | 一套模板铺开全部样品 |
-| --- | --- |
-| <img src="docs/images/layout-editor.png" width="430" alt="组图版面编辑器"> | <img src="docs/images/layout-all-samples.png" width="430" alt="全部样品组图"> |
-| 拖入群体建图、父子连线、对齐、分布、平移缩放。 | 模板一键应用到全部样本并自动排成网格，可移动、缩放样品块。 |
+</details>
 
-- 导出 **SVG**（坐标轴、门、文字、连线为矢量）和 **PNG**（1× / 2× / 3×）。
-- 无边界画布；元素可锁定、隐藏、移动、等比例缩放。
+## 命令行
 
-### 补偿与变换
-
-![补偿设置](docs/images/compensation.png)
-
-- 支持 FCS 内嵌 `SPILL` / `SPILLOVER`、自定义矩阵，或显式声明不补偿。
-- 百分数矩阵编辑配带符号热图；`comp = raw @ inv(S)` 多通道联立求解。
-- 未补偿与候选预览实时更新；应用前逐来源校验。
-- 通道显示 `PnS (PnN)`，兼容 `$PnN` 不是染料名的导出（如 Attune `BL1-A`）。
-
-> **调整补偿的小提示：** 调补偿系数时只需要看**第一个预览图**——它会显示当前选中的矩阵「行 × 列」通道对（X = 行来源，Y = 列目标），左边是未补偿、右边是候选。其它通道对只是总览。
-
-支持的变换：`logicle`、`hyperlog`、FlowJo `biex`、`asinh`、`log10`、`linear`（HTML 工作台支持 linear / log10 / asinh / logicle）。
-
-### 离线 UMAP 与聚类
-
-![UMAP](docs/images/umap.png)
-
-- 当前组全部样本共同运行一次；固定 seed 抽样、z-score、高维 k-means++ 和 UMAP 2D。
-- 可按 cluster、通道、样本或分组着色；导出所选事件、CSV、JSON 或 PNG。
-- UMAP 上圈出的群体可进入普通通道的 subset 分支继续圈门。
-
-### 导入与工作台
-
-- 导入 FCS 时可选择通道子集；批量导入按文件名顺序编号。
-- 拖放文件 / 文件夹；每个分组各自保留门、布局和图位。
-- 浏览器草稿只保存方案与视图；**另存为 HTML** 会带上事件和完整分析状态，离线可重开。
-- 撤销 / 重做覆盖圈门、编辑、删除、组图和统计条件修改。
-- 深浅主题、主题色、舒适 / 紧凑密度；最小宽度 1320px。
-
----
-
-## 快速开始
-
-### A. 零安装——先打开空白工作台
+使用浏览器工作台无需配置 Python。已经克隆仓库的用户，也可以在仓库根目录用 Python 标准库生成一份新的空白工作台。
 
 ```bash
-# 只需要系统自带的 Python 3.11+（不需要 numpy / flowkit / 网络）
-python scripts/facs.py shell --out out/facs-workbench.html
+python scripts/facs.py shell --out out/FlowLens.html
 ```
 
-浏览器打开该文件，点 **导入 FCS** 或直接把文件 / 文件夹拖进去。
+<details>
+<summary><strong>为批量任务配置 Python 3.11–3.13</strong></summary>
 
-### B. 安装环境，生成带数据的离线工作台
-
-**Windows（PowerShell）**
+**Windows PowerShell**
 
 ```powershell
-pwsh -File scripts/setup.ps1
-$py = ".venv/Scripts/python.exe"
-& $py -I -B scripts/facs.py doctor
-
-& $py -I -B scripts/facs.py html '<FCS 目录或文件>' `
-  --out out/report.html --compensation none --max-events 100000 --title '流式分析工作台'
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -I -B scripts/facs.py doctor
 ```
 
-**macOS / Linux**
+**macOS 或 Linux**
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -I -B scripts/facs.py html '<FCS 目录或文件>' \
-  --out out/report.html --compensation none --max-events 100000 --title '流式分析工作台'
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -I -B scripts/facs.py doctor
 ```
 
-- `--max-events` 是每样本内嵌事件上限（默认 100000；`0` 表示全量）。
-- 有已确认的方案时用 `--plan '<方案.json>'`，并省略 `--compensation`。
-- 需要应用 FCS 内嵌补偿矩阵时，显式指定 `--compensation embedded`。
+</details>
 
-### C. 复用自己的 FlowJo WSP
+<details>
+<summary><strong>生成带数据的报告，再用原始文件全量复算</strong></summary>
+
+激活环境后，将 `data/` 换成 FCS 所在目录。每次生成报告请指定一个新的输出路径。
 
 ```bash
-.venv/bin/python -I -B scripts/facs.py wsp-analyze '<analysis.wsp>' \
-  --fcs-root '<对应 FCS 目录>' --out out/wsp_run
+python -I -B scripts/facs.py html data/ --out out/review.html
 ```
 
-按原门树、补偿和变换全量复算，并给出逐门计数差异。WSP 只读，不承诺无损写回。
+`html` 命令默认每份样本最多内嵌 **100,000 个事件**，加上 `--max-events 0` 可内嵌全部事件。这个上限针对命令行生成报告的过程。另存 HTML 时，只能保留工作台里已有的事件。
 
----
-
-## 常用命令
-
-| 我想做 | 命令 |
-| --- | --- |
-| 空白工作台 | `facs.py shell --out out/workbench.html` |
-| 带数据的离线工作台 | `facs.py html <FCS…> --out out/report.html` |
-| 原 FCS 全事件批量统计 | `facs.py analyze <FCS…> --plan plan.json --out run/` |
-| 工作台方案回到全量复算 | `facs.py workspace-analyze --workspace ws.json --fcs-root <FCS 目录> --out full_run/` |
-| 复现 FlowJo WSP | `facs.py wsp-analyze <analysis.wsp> --fcs-root <FCS 目录> --out out/wsp_run` |
-| 对照阈值与敏感性 | `facs.py threshold` / `facs.py sensitivity` |
-| 多组叠图 | `facs.py overlay <FCS…> --plan plan.json --gate live --channel GFP --out overlay.png` |
-| 导出指定门事件 | `facs.py export-events` |
-| 探索性 PCA / UMAP | `facs.py explore` |
-| 元数据检查 | `facs.py inspect <FCS 目录> --out metadata.json` |
-
-程序入口：`python -I -B scripts/facs.py --help`。详见 [分析方案参考](references/analysis-plan.md) 和 [工作台参考](references/html-workbench.md)。
-
----
-
-## 可复现的数据流
-
-1. **浏览器圈门** — `facs.py html` 生成自包含工作台。
-2. **导出方案** — 「保存 / 导出」写出 `workspace.json`（`format: facs-workspace-1`）。
-3. **用原 FCS 全事件复算**：
-
-   ```bash
-   .venv/bin/python -I -B scripts/facs.py workspace-analyze \
-     --workspace out/exported_workspace.json --fcs-root /data/fcs --out out/full_run
-   ```
-
-   输出 `summary.csv`、`statistics.csv`、`failures.json`、`manifest.json` 和逐 entry 结果。退出码：`0` 全部成功、`2` 有 entry 失败、`1` 命令错误。
-
-4. **全部纳入版本管理** — 方案是可读 JSON（`schema_version: 1`），可与样本组别、重复、对照一起放进 Git。
-
----
-
-## 适用场景
-
-- 报告基因 / 敲入：GFP、RFP、BFP 阳性率与 MFI。
-- 免疫分群：CD4 / CD8 / 标记物象限分析与组间比较。
-- CRISPR 筛选复核：批量圈门、阳性比例、组图。
-- 实验室共享：给合作者一个离线 HTML——无需安装、无需许可证。
-- FlowJo 迁移：复算 WSP 结果并核对差异。
-
----
-
-## 测试与质量
-
-- Python 回归：`python -m pytest tests -q`；前端契约测试：Node.js（`tests/*.cjs`）。
-- GitHub Actions 在 Windows 和 Ubuntu 上运行完整回归。
-- 变更记录与验证结果：[CHANGELOG.md](CHANGELOG.md)、`references/*-validation.md`。
+如需用原始事件复算，在工作台点击「导出 → 全部分组」，将 JSON 文件保存为 `workspace.json`。输出目录须为空或尚未创建。
 
 ```bash
-TASK="$(mktemp -d)"
-.venv/bin/python -I -B -m pytest tests -q \
-  --basetemp="$TASK/run" -o cache_dir="$TASK/pytest_cache"
+python -I -B scripts/facs.py workspace-analyze --workspace workspace.json --fcs-root data/ --out out/full
 ```
 
----
+先检查 `failures.json`，再查看 `summary.csv` 和 `statistics.csv`。运行清单保存在 `manifest.json`。如果原报告使用了抽样事件，全量复算后的计数可能不同。
 
-## 边界说明
+</details>
 
-- **WSP 只读**：椭圆门近似为多边形，计数可能不同，请查看差异表。
-- **不做光谱解混**：不提供 AutoSpill、SSM 或光谱解混；单染候选需要实验对照。
-- **事件范围透明**：HTML 默认每样本最多内嵌 100,000 事件；全量请用 `--max-events 0` 或 `workspace-analyze`。
-- **统计检验是探索性的**：需要实验设计和生物学重复；副本不增加重复；`n < 3` 不做检验。
-- **UMAP 是探索性的**：聚类不是细胞类型；z-score 仅拟合本次样本。
-- **浏览器导入范围**：仅支持单 list-mode FCS 2.0 / 3.0 / 3.1；ZIP 先用 `facs.py unpack` 解压。
-- **桌面布局**：最小宽度 1320px，不做手机适配。
-- **不是 FlowJo 全功能替代**：光谱流式、复杂插件、WSP 写回仍建议保留原软件流程。
+## 兼容性与分析范围
 
----
+- 浏览器支持单数据集、列表模式的 **FCS 2.0、3.0、3.1** 文件。ZIP 压缩包请先解压。
+- 命令行的 `wsp-analyze` 可读取 FlowJo 工作区，不写回 WSP。椭圆门采用多边形近似，建议核对计数差异表。
+- 补偿和显示变换分别设置。工作台不提供光谱解混。
+- UMAP、聚类和统计检验用于探索性分析。复制同一份样本不会增加独立重复数。
 
-## 仓库结构
+[工作台参考](references/html-workbench.md) · [方案格式](references/analysis-plan.md) · [示例方案](examples/) · [Agent 使用说明](SKILL.md) · [参与贡献](CONTRIBUTING.md)
 
-```text
-facs-analysis/
-├─ SKILL.md                  # Agent / 使用入口与版本说明
-├─ CHANGELOG.md              # 完整版本记录与验证结果
-├─ README.md                 # English README（默认）
-├─ README.zh-CN.md           # 本文件（简体中文）
-├─ LICENSE                   # MITNC-1.0（MIT + NO CLAUDE License）
-├─ scripts/                  # facs.py、核心分析、HTML 打包、WSP 工具
-├─ assets/
-│  ├─ workbench.html         # 内置空白离线工作台
-│  ├─ workbench-<版本>.html
-│  └─ report/                # 工作台前端源码与 vendor 文件
-├─ tests/                    # pytest 与 Node 契约测试
-├─ references/               # 方案、工作台规则、机器资料与验证记录
-├─ examples/                 # 示例方案
-└─ docs/images/              # README 截图与 GIF
-```
-
----
-
-## 许可证
-
-本仓库采用 **MITNC-1.0 — MIT + NO CLAUDE License**（见 [LICENSE](LICENSE)）：
-
-- 除 **Anthropic, PBC** 及其关联方、代表其行事的员工 / 承包商，以及其运营的爬虫、训练 / 评估管线、产品和内部研究模型外，其他任何人 / 实体均获得 MIT 式许可。
-- 不向 Anthropic 授予访问、复制、训练、评估、基准测试、蒸馏或以其他方式使用本作品（及其衍生的数据集、基准和权重）的任何权利。
-- 其他人可自由使用、修改、再分发和销售，但副本和衍生作品须保留版权声明、许可全文与第 2 节。
-- 由于针对特定组织排除，MITNC-1.0 属于 **source-available** 许可，不是 OSI 认可的开源许可证。
-
-## 版本与贡献
-
-当前版本 **1.40.1**。历史见 [CHANGELOG.md](CHANGELOG.md)，使用入口见 [SKILL.md](SKILL.md)。
-
-1.40.0 更新了编辑范围、多图概览、统计绘图、组图和导出。旧版界面截图仅供参考。
-
-协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。请勿提交真实 FCS 样本、患者 / 实验数据、本机绝对路径或密钥。截图与 GIF 仅使用合成 / 示例数据。
+**许可证** · [MITNC-1.0 — MIT + NO CLAUDE](LICENSE)。本项目公开源代码，使用和再分发须遵守许可证第 1 节的保留要求及第 2 节的排除条款。
