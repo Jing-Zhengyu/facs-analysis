@@ -2831,7 +2831,7 @@
       const signature = () => {
         const live = state(), ui = live.ui || {}, workspace = live.workspace;
         return JSON.stringify([currentLayout(), viewMode(), groupId(), ui.sampleId, ui.noSample,
-          ui.drawer, ui.x, ui.gateLabelPos, ui.gatePalette, ui.gateShade, options.getDark?.(),
+          ui.drawer, ui.x, ui.gateLabelPos, ui.gatePalette, ui.uiPalette, ui.gateShade, options.getDark?.(),
           live.plan, workspace?.groups?.find(group => group.id === id)?.plan,
           workspace?.entries?.filter(entry => entry.groupId === id), options.getEntries()]);
       };

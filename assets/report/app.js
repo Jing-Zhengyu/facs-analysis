@@ -50,7 +50,7 @@ const PV = globalThis.FacsPopulationViews;
 const Workbench = globalThis.FacsWorkbenchCore;
 const Quadrant = globalThis.FacsQuadrant;
 let state = clone(embedded);
-state.ui = Object.assign({sampleId:meta.samples[0]?.id ?? null,parent:'root',selected:'root',type:'density',densityStyle:'native',ranges:{},theme:'light',uiDensity:'comfortable',gatePalette:'auto',colormap:'classic',dotPalette:'blue',linePalette:'auto',histMode:'count',autoFillSubplots:true,syncSampleSwitch:false,showPopulationBadge:true,gatesApplyToAll:true,noSample:false,views:{},tableColumns:[]}, state.ui || {});
+state.ui = Object.assign({sampleId:meta.samples[0]?.id ?? null,parent:'root',selected:'root',type:'density',densityStyle:'native',ranges:{},theme:'light',uiDensity:'comfortable',uiPalette:'indigo',gatePalette:'theme',colormap:'classic',dotPalette:'blue',linePalette:'auto',histMode:'count',autoFillSubplots:true,syncSampleSwitch:false,showPopulationBadge:true,gatesApplyToAll:true,noSample:false,views:{},tableColumns:[]}, state.ui || {});
 state.ui.ranges ||= {}; state.ui.views ||= {}; state.ui.tableColumns ||= [];
 state.ui.statsDesign = state.ui.statsDesign && typeof state.ui.statsDesign === 'object' && !Array.isArray(state.ui.statsDesign) ? state.ui.statsDesign : {};
 state.ui.statsOptions = Object.assign({scope:'sample',gate:'root',channel:null,metric:'percent_parent',metrics:['percent_parent'],multiChart:'separate',chart:'bar',center:'median',error:'iqr',paired:false,test:'auto'}, state.ui.statsOptions || {});
@@ -500,7 +500,7 @@ function dimensions(g){return (g.dimensions||[]).map(resolveDim);}
 function ancestors(id){const a=[],seen=new Set();while(id&&id!=='root'&&!seen.has(id)){seen.add(id);const g=gate(id);if(!g)break;a.unshift(g);id=g.parent||'root';}return a;}
 let darkDuringDraw=null,gateStyleDuringDraw=null;
 function isMainGateMode(){return !activeUmapView&&!activeBranch()&&(state.ui.plotBoard?.layout||'single')==='single';}
-function gateTheme(){return gateStyleDuringDraw||Plot.gateStyle?.(dark(),state.ui.gatePalette)||{stroke:dark()?'#63c6ed':'#0074a6',fill:dark()?'#63c6ed24':'#0074a618',label:dark()?'#63c6ed':'#0074a6',background:dark()?'#142330f2':'#fffffff2'};}
+function gateTheme(){return gateStyleDuringDraw||Plot.gateStyle?.(dark(),resolvedGatePalette())||{stroke:dark()?'#63c6ed':'#0074a6',fill:dark()?'#63c6ed24':'#0074a618',label:dark()?'#63c6ed':'#0074a6',background:dark()?'#142330f2':'#fffffff2'};}
 function gateShadeStrength(value=state.ui.gateShade){return value==null||!Number.isFinite(Number(value)) ? .06 : Math.max(0,Math.min(.2,Number(value)));}
 function gateStrokeWidth(selected=false){return isMainGateMode()?(selected?2.6:2):(selected?1.8:1.25);}
 function syncGateShade(){const input=$('gate-shade'),output=$('gate-shade-value');if(input)input.value=String(Math.round(gateShadeStrength()*100));if(output)output.textContent=Math.round(gateShadeStrength()*100)+'%';}
@@ -535,14 +535,36 @@ function fillVisibleGates(){
  }
  gx.restore();
 }
-function appearanceKey(value=state){return JSON.stringify({theme:value.ui?.theme||'light',gatePalette:value.ui?.gatePalette||'auto',gateShade:gateShadeStrength(value.ui?.gateShade??.06),uiDensity:value.ui?.uiDensity||'comfortable'});}
+function appearanceKey(value=state){return JSON.stringify({theme:value.ui?.theme||'light',uiPalette:value.ui?.uiPalette||'indigo',gatePalette:value.ui?.gatePalette||'theme',gateShade:gateShadeStrength(value.ui?.gateShade??.06),uiDensity:value.ui?.uiDensity||'comfortable'});}
 function dark(){if(darkDuringDraw!==null)return darkDuringDraw;return getComputedStyle(document.documentElement).colorScheme==='dark' || state.ui.theme==='dark' || (state.ui.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);}
 function applyUiDensity(){
  state.ui.uiDensity=state.ui.uiDensity==='compact'?'compact':'comfortable';
  document.body.dataset.uiDensity=state.ui.uiDensity;
  if($('ui-density'))$('ui-density').value=state.ui.uiDensity;
 }
-function applyTheme(theme){applyUiDensity();state.ui.theme=theme;const scheme=document.querySelector('meta[name="color-scheme"]');if(scheme)scheme.content=theme==='system'?'light dark':theme;if($('theme-select'))$('theme-select').value=theme;if($('gate-palette'))$('gate-palette').value=state.ui.gatePalette||'auto';syncGateShade();}
+const uiPalettes = ['indigo','pine','iris','clay','slate'];
+function resolvedGatePalette(){
+ const choice=state.ui.gatePalette;
+ return !choice||choice==='theme' ? state.ui.uiPalette||'indigo' : choice;
+}
+function applyTheme(theme){
+ applyUiDensity();
+ state.ui.theme=theme;
+ const scheme=document.querySelector('meta[name="color-scheme"]');
+ if(scheme)scheme.content=theme==='system'?'light dark':theme;
+ if($('theme-select'))$('theme-select').value=theme;
+ const palette=uiPalettes.includes(state.ui.uiPalette)?state.ui.uiPalette:'indigo';
+ state.ui.uiPalette=palette;
+ document.body.dataset.palette=palette;
+ for(const key of uiPalettes){
+  const radio=$('palette-'+key);
+  if(radio)radio.checked=key===palette;
+ }
+ // Keep fixed gate colours in existing reports independent of the UI.
+ if($('gate-palette'))$('gate-palette').value=state.ui.gatePalette||'theme';
+ if($('gate-swatch'))$('gate-swatch').style.backgroundColor=gateTheme().stroke;
+ syncGateShade();
+}
 function setTheme(theme){boardPaintVersion++;applyTheme(theme);if(activeUmapView)umapMount?.render?.();else drawBase();boardController?.render();renderDrawer();}
 function message(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error);}
 function draftKey(value=state){
@@ -1402,7 +1424,7 @@ function axisGuard(entry,plan,ch,spec){
  // when gates exist, so do not block the edit based on gate presence.
  return equivalent;
 }
-function axisViewIdentity(){return JSON.stringify([state.ui.sampleId,sample().sourceId,boardController?.activePanel?.()?.id||null,capturePlot(),state.ui.activeViewId||null,state.ui.selected,state.ui.statSelected,activeBranch()?.revision||0,state.ui.theme,state.ui.gatePalette,highlightTarget()]);}
+function axisViewIdentity(){return JSON.stringify([state.ui.sampleId,sample().sourceId,boardController?.activePanel?.()?.id||null,capturePlot(),state.ui.activeViewId||null,state.ui.selected,state.ui.statSelected,activeBranch()?.revision||0,state.ui.theme,resolvedGatePalette(),highlightTarget()]);}
 function axisContextCurrent(s){
  if(!s||axisSession!==s||$('axis-dialog').open!==true||!currentPlan(s.context)||s.viewSeq!==viewSeq||s.identity!==axisViewIdentity())return false;
  try{return JSON.stringify(subsetPayload(activeBranch(),sample()))===s.subsetIdentity;}catch{return false;}
@@ -2340,7 +2362,7 @@ function setupDialogs(){if(!globalThis.FacsDialogs)return;for(const dialog of do
 // Preview boundaries use explicit logical ownership; event masks remain the caller's data.
 function contextualBoundaryId(g,plan){if(!g.ui_exclusionFor)return g.id;const logical=plan.gates.find(a=>a.id===g.ui_exclusionFor);return logical?.ui_exclusion?.boundaryId===g.id?logical.id:g.id;}
 function contextualGates(c,m,cfg,entry,plan,data,{onlyGate=null,gateIds=null,ownGateId=null,labels=false,labelFont=15,labelColor=null,themeDark=dark(),selectedId=null,selectionFill=false,labelsOnly=false,labelBoxes=null}={}){
-  const previewPalette=state.ui.gatePalette;
+  const previewPalette=resolvedGatePalette();
   const style=Plot.gateStyle?.(themeDark,previewPalette)||gateTheme(),r=m.rect,resolve=ch=>entry.channels[Core.resolveChannel(entry,ch,plan)].pnn,groups=new Set(),rows=data?.counts||[],labelItems=[];
   let axes,detectors=[];try{axes=[resolve(cfg.x),...(cfg.type==='histogram'?[]:[resolve(cfg.y)])];}catch{return;}
   if(plan.compensation!=='none')detectors=(typeof plan.compensation==='object'?plan.compensation?.detectors||[]:entry.spillover?.detectors||[]).map(ch=>{try{return resolve(ch);}catch{return null;}});
@@ -3234,6 +3256,18 @@ $('gate-tools').onclick=e=>{const b=e.target.closest('[data-tool]');if(b&&b.getA
 $('precise-new').onclick=()=>activeUmapView?umapMount?.openNumeric(true):openGateEditor(true);$('delete-gate').onclick=()=>activeUmapView?umapMount?.deleteSelected():(state.ui.statViewId&&deletePopulationDisplay(state.ui.statViewId))||deleteGate(statId());$('enter-population').onclick=()=>activeUmapView?umapMount?.enterSelected():state.ui.statViewId?enterDisplay(state.ui.statViewId):enterPopulation(statId());$('x-axis').onclick=()=>openAxis('x');$('y-axis').onclick=()=>openAxis('y');
 $('plot-type').onchange=()=>{const value=$('plot-type').value;state.ui.type=value;if(state.ui.type==='density')saveCurrentStyle();syncPaletteControls();draft=[];if(state.ui.type==='histogram'&&!['range','bisect','select'].includes(tool))setTool('select');rememberPopulationView();persist();refresh();};$('colormap').onchange=()=>{if(state.ui.type==='dots')state.ui.dotPalette=$('colormap').value;else if(state.ui.type==='density')state.ui.colormap=$('colormap').value;else state.ui.linePalette=$('colormap').value;saveCurrentStyle();persist();drawBase();boardPaintVersion++;boardController?.render();};$('hist-mode').onchange=()=>{state.ui.histMode=$('hist-mode').value;persist();drawBase();};$('backgate').onchange=()=>setHighlightMode({mode:'selected',enabled:$('backgate').checked});$('stat-channel').onchange=()=>activeUmapView?updateUmapStats():updateSelectedStats();$('stat-denominator').onchange=()=>{state.ui.denominator=$('stat-denominator').value;selectedStat();persist();};
 $('clear-gates').onclick=()=>clearGroupGates();$('reset-view').onclick=()=>{if(activeUmapView){umapMount?.resetView();return;}delete state.ui.ranges[state.ui.x];delete state.ui.ranges[state.ui.y];persist();drawBase();message('已复位显示范围；门与统计不变');};$('undo').onclick=()=>history('undo');$('redo').onclick=()=>history('redo');$('settings').onclick=()=>{applyTheme(state.ui.theme||'light');const ss=$('show-samples-rail'),sp=$('show-populations-rail');if(ss)ss.checked=state.ui.showSampleRail!==false;if(sp)sp.checked=state.ui.showPopulationRail!==false;applyRailVisibility();$('settings-dialog').showModal();};if($('gate-palette'))$('gate-palette').onchange=()=>{const before=snapshot();state.ui.gatePalette=$('gate-palette').value;pushUndo(before);persist();setTheme(state.ui.theme||'light');};if($('show-samples-rail'))$('show-samples-rail').onchange=()=>{const before=snapshot();state.ui.showSampleRail=$('show-samples-rail').checked;pushUndo(before);persist();applyRailVisibility();};if($('show-populations-rail'))$('show-populations-rail').onchange=()=>{const before=snapshot();state.ui.showPopulationRail=$('show-populations-rail').checked;pushUndo(before);persist();applyRailVisibility();};let shadeBefore=null;if($('gate-shade')){$('gate-shade').oninput=()=>{shadeBefore??=snapshot();state.ui.gateShade=gateShadeStrength(Number($('gate-shade').value)/100);syncGateShade();drawGates();};$('gate-shade').onchange=()=>{if(shadeBefore){pushUndo(shadeBefore);shadeBefore=null;}persist();};}
+for(const key of uiPalettes){
+ const radio=$('palette-'+key);
+ if(radio)radio.onchange=()=>{
+  if(!radio.checked||key===state.ui.uiPalette)return;
+  const before=snapshot();
+  state.ui.uiPalette=key;
+  pushUndo(before,'主题色');
+  if(state.ui.gatePalette==='theme'||!state.ui.gatePalette)setTheme(state.ui.theme);
+  else applyTheme(state.ui.theme);
+  persist();
+ };
+}
 $('theme-select').onchange=()=>{setTheme($('theme-select').value);persist();};$('source-info').onclick=sourceDialog;$('add-table-column').onclick=openColumn;
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();for(const b of document.querySelectorAll('[data-export]'))b.onclick=()=>exportAction(b.dataset.export);for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>setTab(b.dataset.tab);
 $('import-plan').onclick=()=>$('plan-file').click();
@@ -3973,7 +4007,7 @@ function setupToolbarDock(){
 function setupFeatureControllers(){
  setupToolbarDock();
  if(typeof ResizeObserver==='function'){const bar=document.querySelector('.plot-toolbar');if(bar)new ResizeObserver(entries=>{const height=entries[0]?.contentRect?.height;if(height>0)document.documentElement.style?.setProperty('--plot-toolbar-height',Math.ceil(height+24)+'px');}).observe(bar);}
- setupDialogs();setupPanelPointer();umapController=globalThis.FacsUmapView.create({document,getRuns:()=>state.embeddings||[],getState:()=>state,getGateModel:id=>state.embeddingGates?.[id],saveGateModel:(id,model,context)=>{const before=snapshot();state.embeddingGates||={};state.embeddingGates[id]=model;pushUndo(before);persist();boardController?.render();renderDrawer();},getSources:()=>meta.samples,getGroups:()=>state.workspace.groups,getDark:dark,getGatePalette:()=>state.ui.gatePalette||'auto',notify:message,download});mergeController=globalThis.FacsMergeAnalysis.create({document,getState:()=>state,getEntries:()=>groupSamples(),getGroups:()=>[WS.activeGroup(state)],getInitialContext:mergeInitialContext,getInputContext:mergeInputContext,getDark:dark,getGatePalette:()=>state.ui.gatePalette||'auto',request:call,notify:message,download,commit:(before,text)=>{pushUndo(before);persist();message(text);}}); layoutController=globalThis.FacsLayoutEditor.create({document,getState:()=>state,getEntries:()=>groupSamples(),activeGroupId:layoutGroupId,getRail:()=>document.querySelector('.populations-pane'),renderFigure:layoutRenderFigure,figureSvg:layoutFigureSvg,statValue:layoutStatValue,snapshot,commit:(before,text)=>{pushUndo(before);persist();message(text);},setLayouts:next=>{state.layouts=next;},persist, onFigureDrop:id=>{if(!id)return;const tree=$('gate-tree'),scroll=tree?.scrollTop||0;state.ui.selected=id;state.ui.statSelected=id;state.ui.statViewId=null;treeRows();if(tree)tree.scrollTop=scroll;}, getTemplates:()=>state.layoutTemplates||{version:1,items:[]},setTemplates:next=>{state.layoutTemplates=next;},notify:message,download,getDark:dark,gateLabel:id=>name(id),gateColor:id=>gate(id)?.color,parentGate:id=>id==='root'?null:(gate(id)?.parent||'root'),gateChoices:()=>analysisPlan().gates.map(g=>[g.id,name(g.id)]),channelChoices:()=>sample().channels.map(c=>[c.pnn,c.pnn]),gateArea:(item,childGate,entry)=>layoutGateBoxes.get((entry?.id||'')+':'+item.id+(childGate?':'+childGate:''))||null,plotArea:(item,entry)=>layoutGateBoxes.get((entry?.id||'')+':'+item.id)?.plotRect||null,axisArea:(item,entry)=>layoutAxisBoxes.get((entry?.id||'')+':'+item.id)||null});
+ setupDialogs();setupPanelPointer();umapController=globalThis.FacsUmapView.create({document,getRuns:()=>state.embeddings||[],getState:()=>state,getGateModel:id=>state.embeddingGates?.[id],saveGateModel:(id,model,context)=>{const before=snapshot();state.embeddingGates||={};state.embeddingGates[id]=model;pushUndo(before);persist();boardController?.render();renderDrawer();},getSources:()=>meta.samples,getGroups:()=>state.workspace.groups,getDark:dark,getGatePalette:resolvedGatePalette,notify:message,download});mergeController=globalThis.FacsMergeAnalysis.create({document,getState:()=>state,getEntries:()=>groupSamples(),getGroups:()=>[WS.activeGroup(state)],getInitialContext:mergeInitialContext,getInputContext:mergeInputContext,getDark:dark,getGatePalette:resolvedGatePalette,request:call,notify:message,download,commit:(before,text)=>{pushUndo(before);persist();message(text);}}); layoutController=globalThis.FacsLayoutEditor.create({document,getState:()=>state,getEntries:()=>groupSamples(),activeGroupId:layoutGroupId,getRail:()=>document.querySelector('.populations-pane'),renderFigure:layoutRenderFigure,figureSvg:layoutFigureSvg,statValue:layoutStatValue,snapshot,commit:(before,text)=>{pushUndo(before);persist();message(text);},setLayouts:next=>{state.layouts=next;},persist, onFigureDrop:id=>{if(!id)return;const tree=$('gate-tree'),scroll=tree?.scrollTop||0;state.ui.selected=id;state.ui.statSelected=id;state.ui.statViewId=null;treeRows();if(tree)tree.scrollTop=scroll;}, getTemplates:()=>state.layoutTemplates||{version:1,items:[]},setTemplates:next=>{state.layoutTemplates=next;},notify:message,download,getDark:dark,gateLabel:id=>name(id),gateColor:id=>gate(id)?.color,parentGate:id=>id==='root'?null:(gate(id)?.parent||'root'),gateChoices:()=>analysisPlan().gates.map(g=>[g.id,name(g.id)]),channelChoices:()=>sample().channels.map(c=>[c.pnn,c.pnn]),gateArea:(item,childGate,entry)=>layoutGateBoxes.get((entry?.id||'')+':'+item.id+(childGate?':'+childGate:''))||null,plotArea:(item,entry)=>layoutGateBoxes.get((entry?.id||'')+':'+item.id)?.plotRect||null,axisArea:(item,entry)=>layoutAxisBoxes.get((entry?.id||'')+':'+item.id)||null});
  boardController=globalThis.FacsPlotBoard.create({host:$('comparison-board'),mainPanel:$('main-plot-panel'),capturePanelUI,onActivate:(cfg,panel)=>loadPanel(cfg,panel),requestView:payload=>call('view',payload),onSampleStep:cyclePanelSample,getSampleChoices:sampleChoices,isFiltering:()=>!!$('sample-search').value,onSampleSelect:changePanelSample,getParentConfig:parentPanelConfig,layoutSelect:$('plot-layout'),addButton:$('add-current-plot'),getBoard:()=>state.ui.plotBoard,isPinned:isReference,compactTitles:overviewBoard,getPaintVersion:()=>boardPaintVersion,setBoard:(next,context={})=>{if(context.silent){state.ui.plotBoard=next;return;}const before=pendingBoardUndo||clone(state);pendingBoardUndo=null;if(!emptyPanelActive())WS.saveActive(before);state.ui.plotBoard=next;applyBoardLayout();if(!['activate-panel','sample-change','sync-sample-change'].includes(context.reason))pushUndo(before);if(!emptyPanelActive())WS.saveActive(state);queueDraft();if(['clear-panel','clear-panels','swap-panels','drop-panel','sample-change','sync-sample-change'].includes(context.reason))setTimeout(()=>{if(prunePopulationDisplays()){persist();treeRows();if((state.ui.drawer||'strategy')==='strategy')renderFullGateTree(++drawerSeq);}},0);},captureCurrent:()=>capturePlot(),getCopySource:copySource,captureGate:config=>clone(config),getSyncSampleSwitch:()=>!!state.ui.syncSampleSwitch,getRuns:()=>state.embeddings||[],describePlot:cfg=>cfg.kind==='umap'?(allSamples().find(e=>e.id===cfg.entryId)?.name||'来源样本')+' / UMAP':(allSamples().find(s=>s.id===cfg.entryId)?.name||'来源已删除').replace(/\.fcs$/i,'')+' / '+name(cfg.gate),activeAccent:()=>gateTheme().stroke,describePlotParts:cfg=>{const entry=allSamples().find(e=>e.id===cfg.entryId),sample=cfg.kind==='umap'?(entry?.name||'来源样本'):(entry?.name||'来源已删除').replace(/\.fcs$/i,'');return {sample,sampleHtml:entry?entryNameMarkup(overviewBoard()?overviewName(sample):sample):html(sample)};},renderPlot:renderBoardPlot,activatePlot:activateBoardPlot,isValid:boardValid,notify:message,sourceRoot:document});
  compensationController=globalThis.FacsCompensation.create({getState:()=>state,getSample:()=>state.ui.sampleId?sample():null,getEntries:()=>groupSamples(),getGroups:()=>[WS.activeGroup(state)],getSampleById:id=>meta.samples.find(s=>s.id===id),request:call,getGroupId:()=>WS.activeGroup(state).id,validate:validateScopeSource,getEntryPlan:planForEntry,getScopes:()=>WS.scopes(state),commitPlan:(candidate,context)=>{if(state!==context.stateIdentity||state.plan!==context.planIdentity||WS.activeGroup(state).id!==context.groupId||JSON.stringify(state.plan)!==context.planSignature)return false;if(state.ui.sampleId!==context.sampleId||WS.scopes(state).compensation!==context.shared)return false;const before=snapshot();state.plan=candidate;WS.saveActive(state);reply=null;mapping=null;statsReply=null;panelReplyCache.clear();statsCache.clear();commit(before,(context.shared?'当前组':'当前样本')+'补偿已应用，请重新检查门和对照');return true;},notify:message,document});
  advancedController=globalThis.FacsAdvanced.create({getState:()=>state,getSample:()=>sample(),getEntries:()=>groupSamples(),getSources:()=>meta.samples,getLaunchView:()=>currentView(),jobHost:$('analysis-job-host'),getGroupId:()=>WS.activeGroup(state).id,request:call,createWorker:()=>{const url=URL.createObjectURL(new Blob([$('facs-umap-vendor').textContent,'\n',$('facs-display-labels').textContent,'\n',$('facs-group-umap').textContent,'\n',$('facs-umap-worker').textContent],{type:'text/javascript'}));const w=new Worker(url);URL.revokeObjectURL(url);return w;},getGroups:()=>[WS.activeGroup(state)],onRunsChanged:()=>{if(reply||activeUmapView){if(reply)treeRows();renderDrawer();}},getRuns:()=>state.embeddings||[],saveRun:run=>{const before=snapshot();state.embeddings||=[];state.embeddings.push(run);if(globalThis.FacsEmbeddingGates){const mounted=globalThis.FacsEmbeddingGates.mount(state.embeddingAttachments,run,{parentGate:run.provenance?.gate||'root',parentDisplayId:run.provenance?.parentDisplayId||null});state.embeddingAttachments=mounted.model;}pushUndo(before);persist();},notify:message,download});
@@ -4026,7 +4060,7 @@ function applyBoardLayout(){const board=globalThis.FacsPlotBoard.normalizeBoard(
 
 // The header shows which build produced this file. A saved report keeps its
 // own recorded version instead of whatever build the reader is running.
-function paintAppVersion(){const badge=$('app-version');if(!badge)return;const v=meta.versions||{};if(!v.skill){badge.hidden=true;return;}badge.hidden=false;badge.textContent='v'+v.skill;badge.title=['FACS 工作台 '+v.skill,v.python&&'Python '+v.python,v.flowkit&&'flowkit '+v.flowkit,v.flowio&&'flowio '+v.flowio].filter(Boolean).join(' · ');}
+function paintAppVersion(){const badge=$('app-version');if(!badge)return;const v=meta.versions||{};if(!v.skill){badge.hidden=true;return;}badge.hidden=false;badge.textContent='v'+v.skill;badge.title=['FlowLens · 流镜 '+v.skill,v.python&&'Python '+v.python,v.flowkit&&'flowkit '+v.flowkit,v.flowio&&'flowio '+v.flowio].filter(Boolean).join(' · ');}
 window.FacsWorkbench={enterSubset,enterClusterSubset,analysisPlan:()=>clone(analysisPlan()),getState:()=>clone(state),getMeta:()=>meta,refresh,exportPlan:buildPlan,request:call,selectGate,enterPopulation,createExclusionGate,requestGroupDeletion,capturePlot,captureDisplay,enterDisplay,populationProjection,displayTreeLayout,embeddingProjection,enterEmbedding,capturePanelUI,merge:()=>mergeController,umap:()=>umapMount,board:()=>boardController,importer:()=>importController};
 function importCommitted(before,text,{activate=true,groupId,batchId=null}={}){
  syncPhysicalSources();
@@ -4086,7 +4120,14 @@ function setupWorkbenchUi(){
 }
 (async()=>{
  try{
-  repairState();$('experiment-title').textContent=meta.title;paintAppVersion();$('sample-count').textContent=meta.samples.length;
+  repairState();
+  const experiment=$('experiment-title');
+  if(meta.title&&meta.title!=='FlowLens · 流镜'){
+   experiment.textContent=meta.title;
+   experiment.title=meta.title;
+   experiment.hidden=false;
+  }
+  paintAppVersion();$('sample-count').textContent=meta.samples.length;
   $('sample-total').textContent=nf.format(meta.samples.reduce((a,s)=>a+s.total_count,0))+' 原始事件';
   syncHistoryButtons();applyTheme(state.ui.theme||'light');
   // Read local data at boot, comparing after the starter view has normalized

@@ -50,6 +50,17 @@ def test_build_shell_html_is_data_free_but_ordinary():
     assert digest == report.current_asset_digest()
 
 
+def test_flowlens_title_and_experiment_are_separate():
+    blank = report.build_shell_html()[0].decode()
+    assert '<title>FlowLens · 流镜</title>' in blank
+    assert '欢迎使用' in blank and 'id="flowlens-mark"' in blank
+    assert 'FACS 离线工作台' not in blank
+    for name in ['A & B <01>', 'A & B <01> — FlowLens']:
+        doc = report.build_shell_html(title=name)[0].decode()
+        assert '<title>A &amp; B &lt;01&gt; — FlowLens</title>' in doc
+        assert _meta(doc)['title'] == name
+
+
 def test_bundled_shell_matches_current_assets():
     """A stale bundled copy would ship behaviour that no longer matches the assets."""
     manifest_path = ASSETS / report.SHELL_MANIFEST

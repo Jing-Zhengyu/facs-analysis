@@ -41,7 +41,7 @@ def main(argv=None):
     p.add_argument('--plan')
     p.add_argument('--out', required=True)
     p.add_argument('--max-events', type=int, default=100000, help='Per-sample embedded event cap; 0 embeds all events')
-    p.add_argument('--title', default='FACS analysis workbench')
+    p.add_argument('--title', default=None)
     p.add_argument('--compensation', choices=['none', 'embedded'])
     p.add_argument('--channels', nargs='+')
     p.add_argument('--seed', type=int)
@@ -188,9 +188,9 @@ def main(argv=None):
             from workspace_batch import analyze_workspace
             result = analyze_workspace(args.workspace, args.out, args.fcs_root)
         elif cmd == 'html':
-            from html_report import export_html
+            from html_report import export_html, SHELL_TITLE
             result = export_html(args.inputs, args.out, args.plan, max_events=args.max_events,
-                                 title=args.title, compensation=args.compensation, channels=args.channels,
+                                 title=SHELL_TITLE if args.title is None else args.title, compensation=args.compensation, channels=args.channels,
                                  seed=args.seed, recursive=not args.no_recursive)
         elif cmd in {'shell', 'workbench'}:
             from html_report import export_shell, SHELL_TITLE

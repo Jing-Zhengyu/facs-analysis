@@ -6,12 +6,25 @@
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="application-name" content="FlowLens · 流镜">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-5%20-5%2058%2058%22%20color%3D%22white%22%3E%3Crect%20x%3D%22-5%22%20y%3D%22-5%22%20width%3D%2258%22%20height%3D%2258%22%20rx%3D%2214%22%20fill%3D%22%23414fc0%22/%3E%3Cpath%20d%3D%22M4.1%2028A20.3%2020.3%200%200%201%2035.5%207.3M43.9%2020A20.3%2020.3%200%200%201%2012.5%2040.7%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%20%20%3Cg%20fill%3D%22currentColor%22%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2236%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2230%22%20r%3D%223.6%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2233%22%20cy%3D%2218%22%20r%3D%223.6%22/%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2212%22%20r%3D%222.5%22/%3E%0A%20%20%20%20%20%20%20%20%3Cg%20opacity%3D%22.65%22%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%2221%22%20r%3D%222%22/%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%2214%22%20r%3D%222.6%22/%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%2234%22%20r%3D%222.6%22/%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2227%22%20r%3D%222%22/%3E%3C/g%3E%0A%20%20%20%20%20%20%3C/g%3E%3C/svg%3E">
 <title>@@TITLE@@</title>
 <style>@@STYLE@@</style>
 </head>
 <body>
 <header class="app-header">
-  <div class="identity"><svg aria-hidden="true" class="app-mark" viewBox="0 0 32 32"><path d="M4 26V6M4 26h24" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="13" cy="19" r="2"/><circle cx="18" cy="14" r="3"/><circle cx="22" cy="10" r="2"/><circle cx="12" cy="12" r="1"/><circle cx="24" cy="19" r="1.3"/></g></svg><div><h1 id="experiment-title">@@TITLE@@</h1><p>流式工作台 <span class="offline-indicator">离线文件</span><span id="app-version" class="app-version" hidden></span><span id="draft-status" class="draft-status" data-state="file">文件版本</span></p></div></div>
+  <div class="identity">
+    <svg aria-hidden="true" class="app-mark" viewBox="0 0 48 48">
+      <g id="flowlens-mark"><path d="M4.1 28A20.3 20.3 0 0 1 35.5 7.3M43.9 20A20.3 20.3 0 0 1 12.5 40.7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+      <g fill="currentColor"><circle cx="6" cy="36" r="2.5"/><circle cx="15" cy="30" r="3.6"/><circle cx="24" cy="24" r="5"/><circle cx="33" cy="18" r="3.6"/><circle cx="42" cy="12" r="2.5"/>
+        <g opacity=".65"><circle cx="14" cy="21" r="2"/><circle cx="23" cy="14" r="2.6"/><circle cx="25" cy="34" r="2.6"/><circle cx="34" cy="27" r="2"/></g>
+      </g></g>
+    </svg>
+    <div>
+      <h1><span class="wordmark" title="FlowLens · 流镜 · 流式细胞分析工作台" lang="en">Flow<span>Lens</span></span><span class="brand-cn">流镜</span><span id="experiment-title" hidden></span></h1>
+      <p><span class="offline-indicator">离线运行</span><span id="app-version" class="app-version" hidden></span><span id="draft-status" class="draft-status" data-state="file">文件版本</span></p>
+    </div>
+  </div>
   <div class="header-center"><div class="header-facts"><button id="source-info" type="button" class="badge source-trigger" title="查看样本来源、仪器与采集元数据">数据来源</button><button id="comp-status" type="button" class="badge compensation-trigger" title="查看或调整当前组的补偿">补偿设置</button></div>
   <div id="analysis-job-host" class="analysis-job-host" aria-label="后台分析进度"></div></div>
   <div class="header-actions"><button hidden id="event-coverage" class="quiet-button" type="button"></button><button id="command-trigger" type="button" class="command-trigger" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="搜索操作 (Ctrl / ⌘ + K)"><span>快速操作</span><kbd>Ctrl K</kbd></button><button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销">↶</button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做">↷</button><button id="settings" aria-label="外观与快捷键" title="外观与快捷键">设置</button><button id="export-trigger" class="primary" popovertarget="export-panel">保存 / 导出</button></div>
@@ -122,7 +135,23 @@
     <div hidden id="plots-workspace" class="plots-workspace" data-layout="single"><div class="board-focus-bar"><button id="exit-board-focus" type="button" class="quiet-button" hidden>返回多图 <kbd>Esc</kbd></button></div><section id="main-plot-panel" class="main-plot-panel" aria-label="当前可编辑图"><div class="plot-panel-title"><button id="current-plot-grip" type="button" draggable="true" data-plot-source="current" title="拖到多图空位" aria-label="拖动当前图到布局">⠿</button><span>当前图</span><button type="button" id="reset-board" class="quiet-button" title="清空比较图位">清空图位</button></div>
     <div id="umap-panel-host" class="umap-panel-host" hidden></div><div id="plot-container" class="plot-container"><canvas id="plot-canvas" aria-label="事件分布图"></canvas><canvas id="gate-canvas" tabindex="0" aria-label="圈门交互画布：使用工具绘制，或用精确边界按钮输入坐标"></canvas><div hidden id="plot-loading" class="plot-loading">正在解压内嵌事件…</div><div id="plot-error" class="plot-error" hidden></div><div id="gate-tooltip" class="gate-tooltip" hidden></div><button id="x-axis" class="axis-label-hit" aria-label="调整 X 轴" title="单击调整通道与坐标轴"></button><button id="y-axis" class="axis-label-hit axis-label-y" aria-label="调整 Y 轴" title="单击调整通道与坐标轴"></button></div>
     </section><div id="comparison-board" class="comparison-board" aria-label="并排观察图位"></div></div>
-    <div id="empty-workspace" class="empty-workspace" hidden><svg class="empty-workspace-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 8v32h32M14 30l7-8 8 4 9-14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="22" r="3" fill="currentColor"/><circle cx="29" cy="26" r="3" fill="currentColor"/><circle cx="38" cy="12" r="3" fill="currentColor"/></svg><h2>尚无分析样本</h2><p>点击“导入 FCS”，或把 FCS 文件或文件夹拖入页面。</p><div class="empty-workspace-actions"><button id="empty-import-fcs" type="button" class="primary">导入 FCS</button><button hidden id="restore-samples" type="button">恢复内嵌样本</button></div><ol class="empty-workspace-steps"><li><strong>导入数据</strong><span>选择 FCS 或直接拖入文件夹</span></li><li><strong>圈门与比较</strong><span>切换样本、多图和统计视图</span></li><li><strong>保存工作</strong><span>另存 HTML，连同事件一起保留</span></li></ol></div>
+    <div id="empty-workspace" class="empty-workspace" hidden>
+      <svg class="flow-ribbon" viewBox="0 0 880 168" preserveAspectRatio="none" aria-hidden="true">
+        <g id="flow-traces" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.6" stroke-dasharray=".1 9">
+          <path d="M-12 26 C80 32 115 162 254 94 S344 66 391 75"/>
+          <path d="M-11 44 C100 48 124 151 249 88 S339 62 391 77"/>
+          <path d="M-14 65 C108 60 139 141 239 84 S337 56 393 78"/>
+          <path d="M-14 86 C101 77 145 124 236 80 S328 49 395 80"/>
+          <path d="M-12 107 C103 91 157 105 233 76 S324 43 398 82"/>
+          <path d="M-14 130 C102 108 152 94 230 71 S319 37 398 84"/>
+          <path d="M-12 153 C110 125 126 83 227 65 S313 31 399 86"/>
+        </g>
+        <use href="#flow-traces" transform="translate(880 168) rotate(180)"/>
+      </svg>
+      <svg class="empty-workspace-icon" viewBox="0 0 48 48" aria-hidden="true"><use href="#flowlens-mark"/></svg>
+      <h2>欢迎使用 <span lang="en">FlowLens</span></h2>
+      <p>将 FCS 文件或文件夹拖到这里，或点击下方按钮开始分析。</p>
+      <div class="empty-workspace-actions"><button id="empty-import-fcs" type="button" class="primary">导入 FCS</button><button hidden id="restore-samples" type="button">恢复内嵌样本</button></div><ol class="empty-workspace-steps"><li><strong>整理样本</strong><span>导入数据，按实验分组</span></li><li><strong>圈门与比较</strong><span>多图对照，查看群体统计</span></li><li><strong>保存工作</strong><span>另存为 HTML，保留数据和分析</span></li></ol></div>
 <script id="facs-meta" type="application/json">@@META@@</script>
 <script id="facs-startup">
 (() => {
@@ -159,7 +188,53 @@
 <input id="plan-file" type="file" accept=".json,application/json" hidden>
 <dialog id="axis-dialog" aria-labelledby="axis-title"><form id="axis-form" novalidate><h2 id="axis-title">坐标轴</h2><p id="axis-preview-status" class="axis-preview-status" role="status" aria-live="polite">只读预览 · 尚未应用</p><label>通道<select id="axis-channel" class="channel-select" autofocus></select></label><label>显示刻度<select id="axis-scale"><option value="linear">线性</option><option value="logicle">Logicle（含负值）</option><option value="log10">对数 log10(x + offset)</option><option value="asinh">arcsinh</option></select></label><div id="scale-parameters"></div><div id="axis-logicle-help" class="axis-logicle-help" hidden><p>T 是映射到归一化坐标 1 的顶端参考强度，不是显示上限。M 控制高正值区的对数十进位数；W 控制近零线性区宽度。显示上下限独立裁定视窗。</p><svg class="axis-transform-diagram" viewBox="0 0 300 76" role="img" aria-label="参数示意：近零线性区过渡到高正值对数区，T 对应归一化坐标 1；示意图不是样本数据"><path d="M14 48H286M14 52v-8M98 52v-8M282 52v-8"/><path d="M20 36h70M106 36h166"/><text x="18" y="22">W · 近零线性区</text><text x="113" y="22">M · 高正值对数区</text><text x="14" y="68">参数示意，非样本数据</text><text x="216" y="68">T → 坐标 1</text></svg></div><div class="field-pair"><label>显示下限（原强度）<input id="axis-min" type="number" step="any"></label><label>显示上限（原强度）<input id="axis-max" type="number" step="any"></label></div><p class="form-hint">显示范围不删除事件。已有 transformed 门锁定其物理通道的变换；可调整显示上下限。预览仅显示候选坐标，应用后才保存。</p><div class="axis-preview"><canvas id="axis-preview-canvas" role="img" aria-label="候选坐标轴下的实际事件与门，只读预览"></canvas></div><p id="axis-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="axis-dialog">取消</button><button type="submit" class="primary">应用坐标轴</button></div></form></dialog>
 <dialog id="gate-dialog" aria-labelledby="gate-title"><form id="gate-form"><h2 id="gate-title">编辑门</h2><div class="field-pair gate-head-fields"><label>门名称<input id="gate-name" maxlength="100" required autofocus></label><label>形状<select id="gate-kind"><option value="rectangle">矩形 / 范围</option><option value="polygon">多边形</option><option value="ellipse">椭圆</option><option value="quadrant">四段象限</option></select></label></div><div class="field-pair gate-style-fields"><label>颜色<input id="gate-color" type="color" value="#0e7cb5"></label></div><div id="gate-bound-fields"></div><details id="gate-advanced"><summary>高级几何参数 JSON</summary><label>精确几何参数<textarea id="gate-geometry" rows="9" spellcheck="false"></textarea></label></details><p id="gate-coordinate-hint" class="form-hint">参数在门定义的数据空间中。空白 min / max 表示该侧无界。</p><p id="gate-form-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="gate-dialog">取消</button><button type="submit" class="primary">保存门</button></div></form></dialog>
-<dialog id="settings-dialog" aria-labelledby="settings-title"><h2 id="settings-title">外观与操作</h2><div class="settings-grid"><label>主题<select id="theme-select"><option value="light">浅色（适合出图）</option><option value="dark">深色</option><option value="system">跟随系统</option></select></label><label for="gate-palette">主题色<select id="gate-palette"><option value="auto">网站主题蓝（默认）</option><option value="teal">青绿</option><option value="violet">柔紫</option><option value="rose">玫瑰</option></select></label><label for="ui-density">界面密度<select id="ui-density"><option value="comfortable">舒适</option><option value="compact">紧凑</option></select></label><label for="show-samples-rail"><input id="show-samples-rail" type="checkbox" checked> 显示样本栏</label><label for="show-populations-rail"><input id="show-populations-rail" type="checkbox" checked> 显示群体栏</label></div><p class="form-hint">样本栏与群体栏只影响常规工作台，不影响全屏组图。</p><label for="gate-shade">门阴影不透明度 <output id="gate-shade-value" for="gate-shade">6%</output><input id="gate-shade" type="range" min="0" max="20" step="1" value="6" aria-describedby="gate-shade-note"></label><p id="gate-shade-note" class="form-hint">所有普通门的阴影按此不透明度常显；0% 关闭；象限门不填充，排除门用斜线。</p><details class="settings-shortcuts"><summary>快捷键</summary><dl class="shortcuts"><dt>Ctrl / ⌘ + K</dt><dd>搜索并执行工作台操作</dd><dt>Ctrl / ⌘ + S</dt><dd>另存含事件的 HTML 工作台</dd><dt>V / P / F / R / E / Q</dt><dd>选择 / 多边形 / 手绘 / 矩形 / 椭圆 / 象限</dd><dt>H / B</dt><dd>直方图范围 / 二分阈值</dd><dt>Enter / 双击</dt><dd>闭合多边形 / 进入门内群体</dd><dt>Esc / Backspace</dt><dd>取消绘制 / 删除最后一个多边形顶点</dd><dt>Delete</dt><dd>删除所选门及其下游（可撤销）</dd><dt>Ctrl+Z / Ctrl+Shift+Z</dt><dd>撤销 / 重做</dd><dt>Alt + 单击顶点</dt><dd>删除多边形顶点（至少保留 3 个）</dd><dt>双击多边形边</dt><dd>添加顶点；在门内部双击进入群体</dd><dt>[ / ]</dt><dd>上一个 / 下一个样本</dd></dl></details><form method="dialog" class="dialog-actions"><button class="primary">完成</button></form></dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-title"><h2 id="settings-title">外观与操作</h2>
+  <div class="palette-heading">
+    <strong id="palette-title">主题色</strong>
+    <label for="theme-select">显示模式<select id="theme-select"><option value="light">浅色</option><option value="dark">深色</option><option value="system">跟随系统</option></select></label>
+  </div>
+  <div class="palette-grid" role="radiogroup" aria-labelledby="palette-title">
+    <label data-palette="indigo">
+      <input type="radio" name="ui-palette" id="palette-indigo" value="indigo" checked>
+      <span class="palette-preview" aria-hidden="true"><i></i></span>
+      <span class="palette-name">靛蓝</span>
+    </label>
+    <label data-palette="pine">
+      <input type="radio" name="ui-palette" id="palette-pine" value="pine">
+      <span class="palette-preview" aria-hidden="true"><i></i></span>
+      <span class="palette-name">松绿</span>
+    </label>
+    <label data-palette="iris">
+      <input type="radio" name="ui-palette" id="palette-iris" value="iris">
+      <span class="palette-preview" aria-hidden="true"><i></i></span>
+      <span class="palette-name">鸢紫</span>
+    </label>
+    <label data-palette="clay">
+      <input type="radio" name="ui-palette" id="palette-clay" value="clay">
+      <span class="palette-preview" aria-hidden="true"><i></i></span>
+      <span class="palette-name">陶红</span>
+    </label>
+    <label data-palette="slate">
+      <input type="radio" name="ui-palette" id="palette-slate" value="slate">
+      <span class="palette-preview" aria-hidden="true"><i></i></span>
+      <span class="palette-name">石墨</span>
+    </label>
+  </div>
+  <div class="settings-grid">
+    <label for="gate-palette">圈门颜色
+      <span class="gate-picker"><i id="gate-swatch" aria-hidden="true"></i>
+        <select id="gate-palette"><option value="theme">跟随主题</option><option value="indigo">靛蓝</option><option value="pine">松绿</option><option value="iris">鸢紫</option><option value="clay">陶红</option><option value="slate">石墨</option><option value="auto">经典蓝</option><option value="teal">青绿</option><option value="violet">柔紫</option><option value="rose">玫瑰</option></select>
+      </span>
+    </label>
+    <label for="gate-shade">门阴影不透明度 <output id="gate-shade-value" for="gate-shade">6%</output><input id="gate-shade" type="range" min="0" max="20" step="1" value="6" aria-describedby="gate-shade-note"></label>
+  </div>
+  <p id="gate-shade-note" class="form-hint">设为 0% 可关闭阴影。象限门不填充，排除门用斜线。</p>
+  <div class="settings-grid settings-display">
+    <label for="ui-density">界面密度<select id="ui-density"><option value="comfortable">舒适</option><option value="compact">紧凑</option></select></label>
+    <div class="rail-choices"><label for="show-samples-rail"><input id="show-samples-rail" type="checkbox" checked> 样本栏</label><label for="show-populations-rail"><input id="show-populations-rail" type="checkbox" checked> 群体栏</label></div>
+  </div>
+  <p class="form-hint">侧栏设置不影响全屏组图。</p>
+  <details class="settings-shortcuts"><summary>快捷键</summary><dl class="shortcuts"><dt>Ctrl / ⌘ + K</dt><dd>搜索并执行工作台操作</dd><dt>Ctrl / ⌘ + S</dt><dd>另存含事件的 HTML 工作台</dd><dt>V / P / F / R / E / Q</dt><dd>选择 / 多边形 / 手绘 / 矩形 / 椭圆 / 象限</dd><dt>H / B</dt><dd>直方图范围 / 二分阈值</dd><dt>Enter / 双击</dt><dd>闭合多边形 / 进入门内群体</dd><dt>Esc / Backspace</dt><dd>取消绘制 / 删除最后一个多边形顶点</dd><dt>Delete</dt><dd>删除所选门及其下游（可撤销）</dd><dt>Ctrl+Z / Ctrl+Shift+Z</dt><dd>撤销 / 重做</dd><dt>Alt + 单击顶点</dt><dd>删除多边形顶点（至少保留 3 个）</dd><dt>双击多边形边</dt><dd>添加顶点；在门内部双击进入群体</dd><dt>[ / ]</dt><dd>上一个 / 下一个样本</dd></dl></details><form method="dialog" class="dialog-actions"><button class="primary">完成</button></form></dialog>
 <dialog id="source-dialog" aria-labelledby="source-title"><h2 id="source-title">数据来源与采集元数据</h2><div id="source-content"></div><form method="dialog" class="dialog-actions"><button class="primary">关闭</button></form></dialog>
 <dialog id="column-dialog" aria-labelledby="column-title"><form id="column-form"><h2 id="column-title">统计表列</h2><label>群体<select id="column-gate" autofocus></select></label><label>指标<select id="column-metric"><option value="count">事件数</option><option value="percent_parent">% 父门</option><option value="percent_total">% 全部事件</option><option value="percent_reference">% 指定分母</option><option value="median">Median</option><option value="mean">Mean</option><option value="geometric_mean">Geometric mean</option><option value="std">SD</option><option value="cv">CV (%)</option><option value="rcv">Robust CV (%)</option><option value="q01">P01</option><option value="q05">P05</option><option value="q25">P25</option><option value="q75">P75</option><option value="q95">P95</option><option value="q99">P99</option></select></label><label>通道<select id="column-channel" class="channel-select"></select></label><label id="column-denominator-field" hidden>分母<select id="column-denominator"></select></label><p class="form-hint">强度使用补偿后、未显示变换的值。CV = SD / mean；Robust CV = IQR / 1.349 / |median|。</p><div class="dialog-actions"><button type="button" data-close="column-dialog">取消</button><button type="submit" class="primary">添加列</button></div></form></dialog>
 <dialog id="group-dialog" aria-labelledby="group-title"><form id="group-form"><h2 id="group-title">分组</h2><label>分组名称<input id="group-name" maxlength="100" required autofocus></label><p id="group-hint" class="form-hint">默认同组共享门，不同组独立。新分组以当前门树为起点。</p><p id="group-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close="group-dialog">取消</button><button type="submit" class="primary">保存分组</button></div></form></dialog>

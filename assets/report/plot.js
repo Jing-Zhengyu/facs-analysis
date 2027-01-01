@@ -163,7 +163,13 @@
   function isCompact(w, h) { return w < 380 || h < 260; }
 
   function gateStyle(dark, palette = 'auto') {
-    const colors = {auto:['#0074a6','#63c6ed'],teal:['#087f78','#68d9c7'],violet:['#7155a8','#baa4ee'],rose:['#ad4c72','#ed9cbc']};
+    const colors = {
+      indigo:['#414fc0','#adbaff'],
+      pine:['#096858','#78dfc3'],
+      iris:['#7641ac','#d3adff'],
+      clay:['#a6412b','#ffa990'],
+      slate:['#395065','#c0d1e1'],
+      auto:['#0074a6','#63c6ed'],teal:['#087f78','#68d9c7'],violet:['#7155a8','#baa4ee'],rose:['#ad4c72','#ed9cbc']};
     const pair = Object.prototype.hasOwnProperty.call(colors, palette) ? colors[palette] : colors.auto;
     const stroke = pair[dark ? 1 : 0];
     return {stroke, fill:stroke + (dark ? '24' : '18'), label:stroke, background:dark ? '#142330f2' : '#fffffff2'};

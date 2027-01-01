@@ -169,10 +169,10 @@ def _load_assets(asset_dir=None):
 # report first; each copy gets its own report_id and behaves like any report.
 SHELL_ASSET = 'workbench.html'
 SHELL_MANIFEST = 'workbench.json'
-SHELL_TITLE = 'FACS 离线工作台'
+SHELL_TITLE = 'FlowLens · 流镜'
 # Bump when the blank workbench meta/state or its build logic changes: the asset
 # digest cannot see Python-side edits, and a stale bundled copy must not be served.
-SHELL_SCHEMA = 4
+SHELL_SCHEMA = 5
 META_BLOCK = re.compile(r'(<script id="facs-meta" type="application/json">)[\s\S]*?(</script>)')
 
 
@@ -207,6 +207,13 @@ def _shell_plan():
             'panel': {}, 'transforms': {}, 'gates': [], 'statistics': [], 'plots': [], 'seed': 42}
 
 
+def _page_title(title):
+    # Keep the experiment name intact in metadata, downloads and figure labels.
+    if title != SHELL_TITLE and not title.endswith(' — FlowLens'):
+        title += ' — FlowLens'
+    return html.escape(title, quote=True)
+
+
 def _shell_meta(title, report_id):
     return {'format': 'facs-html-1', 'title': title, 'report_id': report_id,
             'created_utc': datetime.now(timezone.utc).isoformat(), 'versions': _versions(),
@@ -232,7 +239,7 @@ def build_shell_html(title=SHELL_TITLE, asset_dir=None, report_id=None):
         raise ValueError('title must be nonempty text')
     template, assets = _load_assets(asset_dir)
     digest = _assets_digest(template, assets)
-    replacements = {**assets, 'TITLE': html.escape(title, quote=True),
+    replacements = {**assets, 'TITLE': _page_title(title),
                     'META': safe_json(_shell_meta(title, report_id or 'shell-' + digest[:16])),
                     'STATE': safe_json(_shell_state()), 'EVENTS': ''}
     return TOKEN_PATTERN.sub(lambda match: replacements[match.group(1)], template).encode('utf-8'), digest
@@ -494,7 +501,7 @@ def _write_new(path, content):
 
 
 def export_html(inputs, out_file, plan=None, *, max_events=100000,
-                title='FACS analysis workbench', compensation=None, channels=None,
+                title=SHELL_TITLE, compensation=None, channels=None,
                 seed=None, recursive=True, asset_dir=None):
     """Create a single offline HTML file; return counts, failures and warnings.
 
@@ -658,7 +665,7 @@ def export_html(inputs, out_file, plan=None, *, max_events=100000,
             'created_utc': datetime.now(timezone.utc).isoformat(), 'versions': _versions(),
             'raw_definition': RAW_DEFINITION, 'max_events': max_events, 'seed': seed,
             'samples': samples, 'failures': failures, 'warnings': warnings}
-    replacements = {**assets, 'TITLE': html.escape(title, quote=True), 'META': safe_json(meta),
+    replacements = {**assets, 'TITLE': _page_title(title), 'META': safe_json(meta),
                     'STATE': safe_json(state), 'EVENTS': '\n'.join(event_blocks)}
     # A single pass prevents titles/JSON/assets that contain @@TOKENS@@ from
     # becoming executable template replacements.
